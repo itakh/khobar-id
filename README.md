@@ -28,6 +28,7 @@ Masuk dengan akun admin. Menunya ada tiga:
 
 - **Angkatan**: buat atau ubah angkatan (tanggal mulai, grup WA, buka/tutup pendaftaran). Tombol **Dashboard** menampilkan tabel peserta (bab, tes, nilai, status), filter *tertinggal > 3 hari* dan *tinggal ujian*, serta tombol **Unduh rekap** (CSV). Ketuk satu peserta untuk tindakan berikut: chat WA, pindahkan ke angkatan lain, perpanjang batas waktu, atur ulang password, batalkan pendaftaran, dan reset percobaan tes terakhir.
 - **Kelas & Materi**: aturan kelas (hari aktif, jam rilis, masa normal/toleransi, batas lulus, bobot, kesempatan), lalu tiap unit: judul, audio, dan ringkasan (dengan pratinjau). Unit tes punya tombol **Soal** untuk impor TSV, dengan format sama seperti menu Impor Soal KHOBAR.
+- **Sertifikat**: nama lembaga, kota, tampilan nilai (predikat / predikat + nilai / tanpa nilai), nama pengajar dan pimpinan, serta unggah tanda tangan dan stempel (latar putih dihapus otomatis). Ada tombol **Lihat contoh**.
 - **Akun Saya**.
 
 Sheet tetap bisa diedit langsung sebagai cadangan. Bila perubahan belum terlihat, pakai menu **KHOBAR → Terapkan perubahan sekarang**.
@@ -46,6 +47,14 @@ Isi kolom di Sheet (bila mengedit langsung):
 **Soal uraian** tidak dinilai otomatis, jadi jangan dipakai di tes kelas ini.
 
 **Lupa password**: menu **KHOBAR → Atur ulang password peserta…**, masukkan nomor WA. Password baru 6 angka akan tampil dan bisa dikirim ke peserta.
+
+## Sertifikat & transkrip
+
+- Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.
+- Peserta mengunduh sertifikat dari Beranda atau Riwayat, lalu memilih Simpan PDF di dialog cetak (A4 mendatar, margin Tidak ada, centang Grafis latar). Pilihan "Keduanya" menghasilkan halaman depan sertifikat dan halaman belakang transkrip.
+- Admin bisa mencetak semua sertifikat satu angkatan dari Dashboard, atau milik satu peserta dari lembar peserta.
+- QR di sertifikat dan transkrip membuka halaman `?kode=…` yang menampilkan status: asli, tidak berlaku (pendaftaran dibatalkan), atau tidak terdaftar. Halaman ini juga bisa dibuka dari tautan "Cek keaslian sertifikat" di layar masuk.
+- Predikat: 100 Mumtaz Murtafi', 90–99 Mumtaz, 80–89 Jayyid Jiddan, 70–79 Jayyid, 60–69 Maqbul.
 
 ## Keamanan kode yang publik
 
@@ -67,5 +76,5 @@ Setelah mengganti `Kode.gs`, terapkan dengan **Kelola deployment → Edit → Ve
 
 - [x] Fase 1: repo + tema, Sheet + Apps Script, daftar/masuk/beranda, materi dua kunci, tes dengan penilaian di server, status otomatis.
 - [x] Fase 2 (bagian 7–8): dashboard admin, kelola angkatan/kelas/unit/soal dari aplikasi, tindakan manual, kuis latihan.
-- [ ] Fase 2 (bagian 9): transkrip & sertifikat PDF + halaman verifikasi (menunggu keputusan desain).
+- [x] Fase 2 (bagian 9): sertifikat (desain sertifikat KHOBAR) + transkrip nilai, keduanya A4 mendatar untuk cetak bolak-balik, nomor `KHOBAR/PIS/A01/007`, QR dan halaman cek keaslian `?kode=`.
 - [ ] Fase 3: riwayat lintas angkatan, ekspor, penyempurnaan.

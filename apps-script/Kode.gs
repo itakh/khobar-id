@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.1.0';
+var VERSI = '1.2.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -15,7 +15,7 @@ var UMUR_SESI = 60 * 864e5; /* 60 hari */
 var FITUR_KUIS = true;       /* kuis latihan: opsional, tidak dinilai, boleh diulang */
 
 var TABEL = {
-  Akun: ['id', 'nama', 'nama_sertifikat', 'jenis_kelamin', 'no_wa', 'kota', 'email', 'pengalaman_belajar', 'peran', 'sandi_hash', 'dibuat_pada', 'terakhir_masuk'],
+  Akun: ['id', 'nama', 'nama_sertifikat', 'jenis_kelamin', 'no_wa', 'kota', 'email', 'pengalaman_belajar', 'peran', 'sandi_hash', 'dibuat_pada', 'terakhir_masuk', 'nama_arab'],
   Kelas: ['id', 'kode', 'nama', 'deskripsi', 'aturan_json', 'aktif'],
   Unit: ['id', 'kelas_id', 'urutan', 'tipe', 'hari_ke', 'pekan', 'bab', 'judul', 'audio_url', 'konten', 'paket_soal_id', 'wajib'],
   Soal: ['paket_soal_id', 'Tipe', 'Bab', 'Soal', 'A', 'B', 'C', 'D', 'E', 'F', 'Kunci', 'Pembahasan', 'Poin'],
@@ -23,10 +23,11 @@ var TABEL = {
   Pendaftaran: ['id', 'akun_id', 'angkatan_id', 'kelas_id', 'percobaan_ke', 'status', 'nilai_akhir', 'tanggal_daftar', 'tanggal_lulus', 'no_sertifikat', 'batas_khusus'],
   Progres: ['pendaftaran_id', 'unit_id', 'selesai_pada', 'posisi_audio'],
   Percobaan: ['id', 'pendaftaran_id', 'unit_id', 'ke', 'nilai', 'jawaban_json', 'dikirim_pada'],
-  Sesi: ['token', 'akun_id', 'dibuat_pada', 'terakhir_pakai']
+  Sesi: ['token', 'akun_id', 'dibuat_pada', 'terakhir_pakai'],
+  Pengaturan: ['kunci', 'nilai']
 };
 /* Tabel yang jarang berubah: disimpan sementara di cache (dibersihkan otomatis saat Sheet diedit). */
-var TABEL_TETAP = ['Kelas', 'Unit', 'Soal', 'Angkatan'];
+var TABEL_TETAP = ['Kelas', 'Unit', 'Soal', 'Angkatan', 'Pengaturan'];
 
 var ATURAN_BAWAAN = {
   hari_aktif: [1, 2, 3, 4, 5, 6],   /* 0 = Ahad … 6 = Sabtu. hari_ke dihitung hanya pada hari-hari ini. */
@@ -60,7 +61,7 @@ function doPost(e) {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function Galat(pesan, kode) { var e = new Error(pesan); e.galat = true; e.kode = kode || ''; return e; }
 
-var PUBLIK = { status: 1, setup: 1, daftar: 1, login: 1 };
+var PUBLIK = { status: 1, setup: 1, daftar: 1, login: 1, sertifikatCek: 1 };
 var AKSI = {};
 function jalankan_(aksi, d, token) {
   var f = AKSI[aksi];
@@ -118,9 +119,21 @@ function ss_() {
   var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
   return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
 }
+var KOLOM_DICEK = {};
+/** Ambil tab. Tab atau kolom baru dari pembaruan aplikasi ditambahkan otomatis (tanpa perlu menjalankan Siapkan Sheet lagi). */
 function lembar_(nama) {
-  var s = ss_().getSheetByName(nama);
+  var ss = ss_(), s = ss.getSheetByName(nama);
+  if (!s && TABEL[nama] && nama !== 'Kelas' && ss.getSheetByName('Kelas')) {
+    s = ss.insertSheet(nama); s.getRange(1, 1, 1, TABEL[nama].length).setValues([TABEL[nama]]).setFontWeight('bold'); s.setFrozenRows(1);
+    if (nama === 'Pengaturan') s.getRange('A:B').setNumberFormat('@');
+  }
   if (!s) throw Galat('Tab "' + nama + '" belum ada. Jalankan menu KHOBAR → Siapkan Sheet.', 'SETUP');
+  if (TABEL[nama] && !KOLOM_DICEK[nama]) {
+    KOLOM_DICEK[nama] = true;
+    var lc = Math.max(1, s.getLastColumn()), ada = s.getRange(1, 1, 1, lc).getValues()[0].map(function (x) { return String(x).trim(); });
+    var kurang = TABEL[nama].filter(function (k) { return ada.indexOf(k) < 0; });
+    if (kurang.length && ada.join('')) s.getRange(1, lc + 1, 1, kurang.length).setValues([kurang]).setFontWeight('bold');
+  }
   return s;
 }
 function sel_(v) {
@@ -228,7 +241,7 @@ function adaAdmin_() { return baca_('Akun').some(function (a) { return String(a.
 function isAdmin_(a) { return String(a.peran || '').indexOf('admin') >= 0; }
 function cekPw_(pw) { if (String(pw || '').length < 6) throw Galat('Password minimal 6 karakter.'); }
 function akunPublik_(a) {
-  return { id: a.id, nama: a.nama, namaSertifikat: a.nama_sertifikat, jk: a.jenis_kelamin, wa: String(a.no_wa), kota: a.kota, email: a.email, pengalaman: a.pengalaman_belajar, admin: isAdmin_(a) };
+  return { id: a.id, nama: a.nama, namaSertifikat: a.nama_sertifikat, namaArab: a.nama_arab || '', jk: a.jenis_kelamin, wa: String(a.no_wa), kota: a.kota, email: a.email, pengalaman: a.pengalaman_belajar, admin: isAdmin_(a) };
 }
 
 AKSI.status = function () {
@@ -295,7 +308,7 @@ AKSI.profilSimpan = function (d, saya) {
   if (!String(d.nama || '').trim() || !String(d.namaSertifikat || '').trim()) throw Galat('Nama dan nama untuk sertifikat wajib diisi.');
   return kunciTulis_(function () {
     var a = baca_('Akun').filter(function (x) { return x.id === saya.id; })[0];
-    ubah_('Akun', a, { nama: String(d.nama).trim(), nama_sertifikat: String(d.namaSertifikat).trim(), kota: d.kota || '', email: d.email || '' });
+    ubah_('Akun', a, { nama: String(d.nama).trim(), nama_sertifikat: String(d.namaSertifikat).trim(), nama_arab: String(d.namaArab || '').trim(), kota: d.kota || '', email: d.email || '' });
     return akunPublik_(a);
   });
 };
@@ -445,7 +458,12 @@ function hitung_(p, opsi) {
   if (status !== p.status) patch.status = status;
   if (String(nilaiAkhir) !== String(p.nilai_akhir)) patch.nilai_akhir = nilaiAkhir;
   if (status === 'lulus' && !p.tanggal_lulus) patch.tanggal_lulus = kini;
-  if (Object.keys(patch).length && !opsi.tanpaSimpan) kunciTulis_(function () { var b = baca_('Pendaftaran').filter(function (x) { return x.id === p.id; })[0]; if (b) ubah_('Pendaftaran', b, patch); });
+  var perluNomor = status === 'lulus' && !p.no_sertifikat;
+  if ((Object.keys(patch).length || perluNomor) && !opsi.tanpaSimpan) kunciTulis_(function () {
+    var b = baca_('Pendaftaran').filter(function (x) { return x.id === p.id; })[0]; if (!b) return;
+    if (perluNomor && !b.no_sertifikat) patch.no_sertifikat = nomorSertifikat_(k, ak);
+    ubah_('Pendaftaran', b, patch);
+  });
   Object.keys(patch).forEach(function (x) { p[x] = patch[x]; });
 
   return { p: p, kelas: k, aturan: at, angkatan: ak, periode: per, fase: fase, units: hasil, nilaiAkhir: nilaiAkhir, rinci: rinci, status: status, semuaTes: semua };
@@ -969,4 +987,106 @@ adminAksi_('adminSoalImpor', function (d) {
   });
   bersihkanCache();
   return r;
+});
+
+/* ================= sertifikat & transkrip (Fase 2 bagian 9) ================= */
+/** Nomor: KHOBAR/[kode kelas]/A[angkatan]/[urut], mis. KHOBAR/PIS/A01/007. */
+function nomorSertifikat_(k, ak) {
+  var m = String(ak && ak.id || '').match(/-A(\d+)$/), no = m ? +m[1] : angkatanKelas_(k.id).map(function (x) { return x.id; }).indexOf(ak && ak.id) + 1;
+  var awal = 'KHOBAR/' + k.kode + '/A' + ('0' + Math.max(1, no)).slice(-2) + '/';
+  var urut = baca_('Pendaftaran').reduce(function (mx, p) { var t = String(p.no_sertifikat || ''); return t.indexOf(awal) === 0 ? Math.max(mx, +t.slice(awal.length) || 0) : mx; }, 0) + 1;
+  return awal + ('00' + urut).slice(-3);
+}
+function predikat_(n) { n = +n || 0; return n >= 100 ? "Mumtaz Murtafi'" : n >= 90 ? 'Mumtaz' : n >= 80 ? 'Jayyid Jiddan' : n >= 70 ? 'Jayyid' : n >= 60 ? 'Maqbul' : 'Rasib'; }
+var BAWAAN_SERT = { namaLembaga: 'KHOBAR', subjudul: 'Kelas Halaqoh Bahasa Arab', kota: '', tampilNilai: 'predikat', pengajarNama: '', pengajarJabatan: 'Pengajar', pimpinanNama: '', pimpinanJabatan: '' };
+var GAMBAR_SERT = ['pengajar', 'pimpinan', 'stempel'];
+function pengaturan_() {
+  var o = {}; Object.keys(BAWAAN_SERT).forEach(function (k) { o[k] = BAWAAN_SERT[k]; });
+  baca_('Pengaturan').forEach(function (r) { var k = String(r.kunci); if (k && k.indexOf('img_') !== 0) o[k] = String(r.nilai === undefined ? '' : r.nilai); });
+  return o;
+}
+function simpanPengaturan_(o) {
+  var s = lembar_('Pengaturan'), ada = baca_('Pengaturan');
+  Object.keys(o).forEach(function (k) {
+    var r = ada.filter(function (x) { return x.kunci === k; })[0];
+    if (r) s.getRange(r._r, 2).setValue(o[k]); else { s.appendRow([k, o[k]]); }
+  });
+  delete MEMO.Pengaturan; bersihkanCache();
+}
+/** Gambar tanda tangan/stempel disimpan di tab Pengaturan, dipecah per 40.000 karakter (batas isi satu sel). */
+function gambar_(jenis) {
+  var bag = baca_('Pengaturan').filter(function (r) { return String(r.kunci).indexOf('img_' + jenis + '#') === 0; })
+    .sort(function (a, b) { return (+String(a.kunci).split('#')[1]) - (+String(b.kunci).split('#')[1]); });
+  return bag.map(function (r) { return String(r.nilai); }).join('');
+}
+function paketGambar_() {
+  var p = pengaturan_(), g = {}; GAMBAR_SERT.forEach(function (j) { g[j] = gambar_(j); });
+  return { guru: { pengajar: g.pengajar }, pimpinan: p.pimpinanNama ? { nama: p.pimpinanNama, jabatan: p.pimpinanJabatan || 'Pimpinan', img: g.pimpinan } : null, stempel: g.stempel };
+}
+function lembagaSert_() { var p = pengaturan_(); return { namaLembaga: p.namaLembaga || 'KHOBAR', subjudul: p.subjudul, kota: p.kota, tampilNilai: p.tampilNilai || 'predikat' }; }
+
+/** Data satu sertifikat + transkrip dari pendaftaran yang lulus. */
+function dataSertifikat_(p) {
+  var st = hitung_(p);
+  if (st.status !== 'lulus') throw Galat('Sertifikat tersedia setelah dinyatakan lulus.');
+  if (!st.p.no_sertifikat) { MEMO = {}; st = hitung_(baca_('Pendaftaran').filter(function (x) { return x.id === p.id; })[0]); }
+  var a = baca_('Akun').filter(function (x) { return x.id === p.akun_id; })[0] || {}, set = pengaturan_(), per = st.periode;
+  var lulus = tglDariMs_(+st.p.tanggal_lulus || Date.now());
+  var judulBab = {}; st.units.forEach(function (x) { if (x.tipe === 'materi') judulBab[x.bab] = x.judul && x.judul !== x.nama ? x.judul : ''; });
+  var baris = function (tp) { return st.units.filter(function (x) { return x.tipe === tp && x.wajib; }).map(function (x) { return { nama: x.nama, judul: tp === 'tes_harian' ? judulBab[x.bab] || '' : x.judul && x.judul !== x.nama ? x.judul : '', nilai: x.nilai, dikerjakan: x.dikerjakan }; }); };
+  return {
+    nomor: st.p.no_sertifikat, nama: a.nama_sertifikat || a.nama || '', namaArab: a.nama_arab || '', jk: a.jenis_kelamin, kitab: st.kelas.nama, kitabArab: '', online: true,
+    frasa: 'yang telah menyelesaikan kelas', mulai: per ? per.mulai : '', selesai: lulus, tanggal: lulus, nilai: st.nilaiAkhir, predikat: predikat_(st.nilaiAkhir), status: 'sah',
+    guru: [{ id: 'pengajar', nama: set.pengajarNama || 'Pengajar KHOBAR', jabatan: set.pengajarJabatan || 'Pengajar' }],
+    angkatan: st.angkatan ? st.angkatan.nama : '', kodeKelas: st.kelas.kode, batasLulus: st.aturan.batas_lulus, bobot: st.aturan.bobot, rinci: st.rinci,
+    tesHarian: baris('tes_harian'), tesPekanan: baris('tes_pekanan'), ujian: baris('ujian'), bab: st.units.filter(function (x) { return x.tipe === 'materi'; }).length
+  };
+}
+AKSI.sertifikatSaya = function (d, saya) {
+  var p = baca_('Pendaftaran').filter(function (x) { return x.id === d.pid; })[0];
+  if (!p || (p.akun_id !== saya.id && !isAdmin_(saya))) throw Galat('Data pendaftaran tidak ditemukan.');
+  return { sertifikat: [dataSertifikat_(p)], lembaga: lembagaSert_(), gambar: paketGambar_() };
+};
+adminAksi_('adminSertifikatAngkatan', function (d) {
+  var ps = baca_('Pendaftaran').filter(function (p) { return p.angkatan_id === d.id && STATUS_TUTUP.indexOf(p.status) < 0; });
+  var list = []; ps.forEach(function (p) { if (hitung_(p).status === 'lulus') list.push(dataSertifikat_(baca_('Pendaftaran').filter(function (x) { return x.id === p.id; })[0])); });
+  list.sort(function (a, b) { return a.nomor < b.nomor ? -1 : 1; });
+  return { sertifikat: list, lembaga: lembagaSert_(), gambar: paketGambar_() };
+});
+/** Cek keaslian (publik, dipakai halaman ?kode=). */
+AKSI.sertifikatCek = function (d) {
+  var kode = String(d.kode || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!/^KHOBAR\/[A-Z0-9]{2,8}\/A\d{2,}\/\d{3,}$/.test(kode)) return { hasil: 'format' };
+  var p = baca_('Pendaftaran').filter(function (x) { return String(x.no_sertifikat).toUpperCase() === kode; })[0];
+  if (!p) return { hasil: 'tidak' };
+  var a = baca_('Akun').filter(function (x) { return x.id === p.akun_id; })[0] || {}, k = baca_('Kelas').filter(function (x) { return x.id === p.kelas_id; })[0] || {};
+  var ak = baca_('Angkatan').filter(function (x) { return x.id === p.angkatan_id; })[0] || {};
+  var sah = p.status === 'lulus';
+  return { hasil: sah ? 'sah' : 'dicabut', sertifikat: { nomor: p.no_sertifikat, nama: a.nama_sertifikat || a.nama || '', namaArab: a.nama_arab || '', kelas: k.nama || '', angkatan: ak.nama || '',
+    predikat: predikat_(p.nilai_akhir), nilai: +p.nilai_akhir || 0, tanggal: p.tanggal_lulus ? tglDariMs_(+p.tanggal_lulus) : '', alasan: sah ? '' : 'Pendaftaran ini sudah dibatalkan admin.' } };
+};
+adminAksi_('adminPengaturan', function () {
+  var p = pengaturan_(), ada = {}; GAMBAR_SERT.forEach(function (j) { ada[j] = gambar_(j); });
+  return { pengaturan: p, gambar: ada };
+});
+adminAksi_('adminPengaturanSimpan', function (d) {
+  var o = {}; Object.keys(BAWAAN_SERT).forEach(function (k) { if (d[k] !== undefined) o[k] = teks_(d[k]); });
+  if (o.tampilNilai && ['predikat', 'lengkap', 'tidak'].indexOf(o.tampilNilai) < 0) o.tampilNilai = 'predikat';
+  kunciTulis_(function () { simpanPengaturan_(o); });
+  return pengaturan_();
+});
+adminAksi_('adminGambarSimpan', function (d) {
+  if (GAMBAR_SERT.indexOf(d.jenis) < 0) throw Galat('Jenis gambar tidak dikenal.');
+  var data = String(d.data || '');
+  if (data && !/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(data)) throw Galat('Gambar harus PNG.');
+  if (data.length > 600000) throw Galat('Gambar terlalu besar. Pakai foto yang lebih kecil.');
+  kunciTulis_(function () {
+    hapusBaris_('Pengaturan', baca_('Pengaturan').filter(function (r) { return String(r.kunci).indexOf('img_' + d.jenis + '#') === 0; }));
+    var s = lembar_('Pengaturan'), rows = [];
+    for (var i = 0; i * 40000 < data.length; i++) rows.push(['img_' + d.jenis + '#' + i, data.slice(i * 40000, (i + 1) * 40000)]);
+    if (rows.length) s.getRange(s.getLastRow() + 1, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
+    delete MEMO.Pengaturan;
+  });
+  bersihkanCache();
+  return true;
 });
