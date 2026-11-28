@@ -70,6 +70,11 @@ Isi kolom di Sheet (bila mengedit langsung):
 - Menu **Peserta & Alumni** (admin): semua akun lintas kelas dan angkatan, dengan badge *Alumni ×n*, *Ikut n kelas*, dan *Sedang belajar*. Ada filter (alumni, ikut > 1 kelas, per kelas), pencarian, detail riwayat tiap orang (beserta tautan ke dashboard angkatan dan sertifikat), dan unduh CSV. Peserta juga melihat badge alumninya di Profil.
 - "Akun Saya" admin ada di menu Pengaturan dan di tombol avatar.
 
+## Pengingat WA & format ringkasan (versi 1.6)
+
+- **Dashboard angkatan → Pengingat (n)**: daftar peserta yang perlu diingatkan, disusun otomatis dari progres masing-masing. Jenis pesan dipilih otomatis (belum mulai, materi hari ini, tes harian belum dikerjakan, tertinggal, tes pekanan, ujian, masa toleransi, remedial, belum bayar, selamat lulus, ajak daftar lagi). Tombol WA membuka WhatsApp dengan pesan yang sudah terisi nama dan detailnya; Anda tinggal menekan kirim. Yang sudah dikirim hari ini ditandai. Dari lembar peserta juga ada tombol **Kirim WA** dengan pilihan template. Template bisa diubah di **Pengaturan → Template pesan WA**.
+- **Format ringkasan materi**: `# Judul kecil`, `- butir`, `1. butir bernomor`, `> catatan` (kotak hijau), `**tebal**`, `*miring*` atau `_miring_`, dan baris kosong untuk jarak. Teks Arab otomatis memakai huruf Arab. Baris campuran (Indonesia + Arab) dibaca kiri-ke-kanan.
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.

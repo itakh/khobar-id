@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.5.0';
+var VERSI = '1.6.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -811,7 +811,9 @@ function barisPeserta_(p, akun) {
     tertinggal: berjalan && STATUS_IKUT.indexOf(st.status) >= 0 ? Math.max(0, babRilis - babSelesai.length) : 0,
     tinggalUjian: belum.length === 1 && belum[0].tipe === 'ujian', tesSelesai: tesWajib.length - belum.length, totalTes: tesWajib.length,
     batasKhusus: tgl_(p.batas_khusus), tanggalDaftar: +p.tanggal_daftar || 0, tanggalLulus: +p.tanggal_lulus || 0,
-    bayar: +st.kelas.biaya > 0 ? (p.bayar_status || 'belum') : '', bayarCatatan: p.bayar_catatan || '', adaUlasan: baca_('Ulasan').some(function (u) { return u.pendaftaran_id === p.id; }) };
+    bayar: +st.kelas.biaya > 0 ? (p.bayar_status || 'belum') : '', bayarCatatan: p.bayar_catatan || '', saran: saranPengingat_(st, babRilis, babSelesai.length, p), babTerbuka: babRilis,
+    tesBerikut: (u.filter(function (x) { return x.wajib && TIPE_TES.indexOf(x.tipe) >= 0 && x.terbuka && !x.dikerjakan; })[0] || {}).nama || '',
+    mulaiLabel: st.periode ? labelTgl_(st.periode.mulai, true) : '', tolLabel: st.periode ? labelTgl_(st.periode.tol, true) : '', normalLabel: st.periode ? labelTgl_(st.periode.normal, true) : '', adaUlasan: baca_('Ulasan').some(function (u) { return u.pendaftaran_id === p.id; }) };
 }
 function petaAkun_() { var m = {}; baca_('Akun').forEach(function (a) { m[a.id] = a; }); return m; }
 function angkatanPublik_(ak) {
@@ -844,7 +846,8 @@ adminAksi_('adminAngkatan', function (d) {
   var akun = petaAkun_();
   var peserta = baca_('Pendaftaran').filter(function (p) { return p.angkatan_id === ak.id && STATUS_TUTUP.indexOf(p.status) < 0; }).map(function (p) { return barisPeserta_(p, akun); });
   var lain = baca_('Angkatan').filter(function (x) { return x.kelas_id === ak.kelas_id && x.id !== ak.id; }).map(function (x) { return { id: x.id, nama: x.nama, mulai: tgl_(x.tanggal_mulai) }; });
-  return { angkatan: angkatanPublik_(ak), peserta: peserta.sort(function (a, b) { return a.nama < b.nama ? -1 : 1; }), angkatanLain: lain };
+  var tpl = {}, set = pengaturan_(); Object.keys(set).forEach(function (k) { if (k.indexOf('tpl_') === 0) tpl[k.slice(4)] = set[k]; });
+  return { angkatan: angkatanPublik_(ak), peserta: peserta.sort(function (a, b) { return a.nama < b.nama ? -1 : 1; }), angkatanLain: lain, template: tpl };
 });
 adminAksi_('adminPeserta', function (d) {
   var p = baca_('Pendaftaran').filter(function (x) { return x.id === d.pid; })[0];
@@ -1126,6 +1129,7 @@ adminAksi_('adminPengaturan', function () {
 });
 adminAksi_('adminPengaturanSimpan', function (d) {
   var o = {}; Object.keys(BAWAAN_SERT).forEach(function (k) { if (d[k] !== undefined) o[k] = teks_(d[k]); });
+  Object.keys(d).forEach(function (k) { if (/^tpl_[a-z_]{2,20}$/.test(k)) o[k] = String(d[k] || '').slice(0, 2000); });
   if (o.tampilNilai && ['predikat', 'lengkap', 'tidak'].indexOf(o.tampilNilai) < 0) o.tampilNilai = 'predikat';
   kunciTulis_(function () { simpanPengaturan_(o); });
   return pengaturan_();
@@ -1282,7 +1286,9 @@ function peringkat_(ak) {
 AKSI.peringkat = function (d, saya) {
   var p = pendaftaranSaya_(saya, d.pid), ak = baca_('Angkatan').filter(function (x) { return x.id === p.angkatan_id; })[0];
   if (!ak) throw Galat('Peringkat tampil setelah Anda masuk angkatan.');
-  var r = peringkat_(ak);
+  var c = CacheService.getScriptCache(), kc = 'rk_' + ak.id, r = null;
+  try { r = JSON.parse(c.get(kc) || 'null'); } catch (e) { r = null; }
+  if (!r) { r = peringkat_(ak); try { c.put(kc, JSON.stringify(r), 120); } catch (e) {} }   /* disimpan 2 menit agar ringan saat banyak yang membuka */
   r.daftar = r.daftar.map(function (x) { return { peringkat: x.peringkat, nama: x.nama, kota: x.kota, nilai: x.nilai, percobaan: x.percobaan, durasi: x.durasi, tesSelesai: x.tesSelesai, totalTes: x.totalTes, lulus: x.status === 'lulus', saya: x.pid === p.id }; });
   if (!r.mulai) r.daftar = [];
   return r;
@@ -1379,3 +1385,22 @@ adminAksi_('adminAkun', function () {
     akun: baca_('Akun').filter(function (a) { return !isAdmin_(a); }).map(function (a) { return ringkasAkun_(a, ps, kelas, ak); }).sort(function (x, y) { return y.kelasLulus.length - x.kelasLulus.length || (x.nama < y.nama ? -1 : 1); })
   };
 });
+
+/** Jenis pengingat WA yang paling cocok untuk satu peserta (null = tidak perlu diingatkan). */
+function saranPengingat_(st, babRilis, babSelesai, p) {
+  if (STATUS_TUTUP.indexOf(st.status) >= 0) return null;
+  if (st.fase === 'bayar') return p.bayar_status === 'menunggu' ? null : 'bayar';
+  if (st.status === 'lulus') return 'lulus';
+  if (['tidak_lulus', 'tidak_selesai'].indexOf(st.status) >= 0) return 'daftar_lagi';
+  if (st.fase === 'menunggu' || st.fase === 'antre') return 'mulai';
+  var terbuka = st.units.filter(function (x) { return x.wajib && x.terbuka && !x.selesai; });
+  var ada = function (tp) { return terbuka.some(function (x) { return x.tipe === tp; }); };
+  if (ada('ujian')) return 'ujian';
+  if (st.fase === 'toleransi') return 'toleransi';
+  if (babRilis - babSelesai >= 2) return 'tertinggal';
+  if (ada('tes_pekanan')) return 'tes_pekanan';
+  if (ada('tes_harian')) return 'tes_harian';
+  if (babRilis > babSelesai) return 'materi';
+  if (st.semuaTes && st.nilaiAkhir < st.aturan.batas_lulus) return 'remedial';
+  return null;
+}

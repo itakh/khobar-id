@@ -703,6 +703,9 @@ iframe.drive-pemutar{width:100%;height:360px;border:0;border-radius:10px;backgro
 /* KHOBAR Kelas Online: huruf Arab Scheherazade New (tema lain tetap sama dengan KHOBAR). */
 :root{--font-arab:'Scheherazade New','Traditional Arabic',serif;--skala-arab:1.45;--lh-arab:1.7}
 .grid2 .input,.grid3 .input{min-width:0;width:100%}
+/* daftar bernomor di ringkasan */
+.ringkasan ol{margin:2px 0 8px 22px}.ringkasan ol li{margin:2px 0}
+@media (max-width:420px){.lembar-kaki .btn{min-width:0;flex:1 1 auto;padding-left:12px;padding-right:12px}.lembar-kaki .btn-teks{flex:0 0 auto}}
 </style>
 </head>
 <body>
@@ -1587,6 +1590,7 @@ function layarDaftar(kelasAwal) {
       fld('Kota', 'kota', '', { ph: 'contoh: Bandung' }) +
       pilihChip('Pengalaman belajar sharaf', 'pengalaman', '', ['Belum pernah', 'Pernah sedikit', 'Sudah pernah belajar']) +
       fld('Email (opsional)', 'email', '', { tipe: 'email', ac: 'email' }) +
+      '<p class="hint" style="margin:-4px 0 12px">Nama Anda akan tampil di papan peringkat angkatan bersama nilai, untuk saling memotivasi. Nomor WA tidak ditampilkan.</p>' +
       fldPw('Buat password (minimal 6 karakter)', 'password', 'new-password') + fldPw('Ulangi password', 'ulang', 'new-password') +
       '<button class="btn btn-utama btn-blok" type="submit">' + ik('daftar') + 'Daftar</button></form>' +
       '<div class="atau"><span>sudah punya akun?</span></div><button class="btn btn-garis btn-blok" id="b-ke-masuk">Masuk</button></div>');
@@ -1733,7 +1737,13 @@ function kartuHariIni(d) {
   if (d.status === 'lulus') return '<div class="kartu banner">' + '<span class="bulat">' + ik('piala') + '</span><div class="isi"><b>Alhamdulillah, Anda lulus</b><span>Nilai akhir ' + fNilai(d.nilaiAkhir) + '. Sertifikat dan transkrip siap diunduh.</span></div><button class="btn btn-aksen btn-kecil" data-sert="' + d.id + '">' + ik('unduh', 'mini') + 'Unduh</button></div>';
   if (['tidak_lulus', 'tidak_selesai', 'dipindah', 'batal'].indexOf(d.status) >= 0)
     return '<div class="kartu"><b>' + h(LABEL_STATUS[d.status][0]) + '</b><p class="hint" style="margin-top:4px">' + (d.status === 'tidak_lulus' ? 'Nilai akhir ' + fNilai(d.nilaiAkhir) + ', belum mencapai ' + d.aturan.batasLulus + '. ' : d.status === 'tidak_selesai' ? 'Masa angkatan berakhir sebelum semua tes dikerjakan. ' : '') + 'Anda bisa mendaftar lagi di angkatan berikutnya.</p></div>';
-  if (!u) return '<div class="kartu"><b>Semua sudah dikerjakan</b><p class="hint" style="margin-top:4px">Nilai akhir Anda sedang dihitung.</p></div>';
+  if (!u) {
+    var ulang = d.units.filter(function (x) { return x.wajib && x.sisa > 0 && x.terbuka && x.nilai < 100; });
+    if (d.semuaTes && d.nilaiAkhir < d.aturan.batasLulus) return '<div class="kartu"><b>Nilai akhir ' + fNilai(d.nilaiAkhir) + ', sedikit lagi menuju ' + d.aturan.batasLulus + '</b><p class="hint" style="margin-top:4px">' +
+      (ulang.length ? 'Masih ada kesempatan kedua di ' + ulang.length + ' tes, dan nilai tertinggi yang dipakai. Pilih tes yang nilainya paling rendah di menu Materi & Tes.' : 'Semua kesempatan sudah dipakai.') + '</p>' +
+      (ulang.length ? '<button class="btn btn-utama btn-blok" data-ke="unit" style="margin-top:12px">' + ik('ujian') + 'Lihat tes yang bisa diulang</button>' : '') + '</div>';
+    return '<div class="kartu"><b>Semua sudah dikerjakan</b><p class="hint" style="margin-top:4px">Nilai akhir Anda sedang dihitung.</p></div>';
+  }
   var aksi = u.terbuka ? '<button class="btn btn-utama btn-blok" data-unit="' + u.id + '" style="margin-top:12px">' + ik(u.tipe === 'materi' ? 'putar' : 'ujian') + (u.tipe === 'materi' ? 'Mulai belajar' : 'Kerjakan tes') + '</button>' : '';
   return '<div class="kartu"><div class="sub-judul" style="margin-top:0">Hari ini</div><div style="display:flex;gap:12px;align-items:center"><span class="inisial kotak">' + ik(u.terbuka ? IKON_TIPE[u.tipe] : 'kunci2') + '</span><div style="flex:1;min-width:0"><b style="display:block;font-size:15.5px">' + h(judulUnit(u)) + '</b>' +
     '<span class="hint">' + (u.terbuka ? (u.tipe === 'materi' ? (u.adaAudio ? 'Audio ±10 menit + ringkasan' : 'Ringkasan materi') : 'Kesempatan ' + (u.dikerjakan + 1) + (u.maks ? ' dari ' + u.maks : '')) : h(u.pesan)) + '</span></div></div>' + aksi + '</div>';
@@ -1841,7 +1851,7 @@ function bukaMateri(u) {
       if (!audio || m.selesai) return;
       var pos = Math.floor(audio.currentTime || 0);
       try { store.set('kho_pos_' + pid + '_' + u.id, String(pos)); } catch (e) {}
-      if (paksa || Math.abs(pos - simpanTerakhir) >= 20) { simpanTerakhir = pos; call('posisiSimpan', { pid: pid, unitId: u.id, posisi: pos }).catch(function () {}); }
+      if (paksa || Math.abs(pos - simpanTerakhir) >= 60) { simpanTerakhir = pos; call('posisiSimpan', { pid: pid, unitId: u.id, posisi: pos }).catch(function () {}); }
     };
     lembar({ judulHtml: h(m.nama) + (m.judul && m.judul !== m.nama ? ' <span style="font-weight:500;color:var(--muted)">· ' + h(m.judul) + '</span>' : ''), lebar: true, tanpaFokus: true,
       isi: (m.adaAudio ? '<div class="kartu" style="box-shadow:none;background:var(--bg);margin-bottom:14px" id="kotak-audio"><div style="display:flex;gap:12px;align-items:center"><span class="inisial kotak">' + ik('audio') + '</span><div style="flex:1"><b>Audio materi</b><div class="hint">Dengarkan sampai habis untuk menandai selesai.</div></div></div>' +
@@ -1867,7 +1877,7 @@ function bukaMateri(u) {
             audio.addEventListener('timeupdate', function () { if (audio.duration && audio.currentTime / audio.duration >= 0.95) aktifkan(); });
             audio.addEventListener('ended', aktifkan);
             audio.addEventListener('pause', function () { simpanPosisi(true); });
-            tSimpan = setInterval(function () { simpanPosisi(false); }, 10000);
+            tSimpan = setInterval(function () { simpanPosisi(false); }, 15000);
           }, function () {});
         };
         tombol.onclick = function () {
@@ -2109,11 +2119,11 @@ VIEW.angkatan = function (el) {
     el.innerHTML = '<button class="btn btn-teks btn-kecil" id="b-kembali-ak" style="margin-bottom:6px">' + ik('kiri', 'mini') + 'Semua angkatan</button>' +
       '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:16px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + chipFase(a.fase) + '</div>' +
       '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal sampai ' + h(a.normalLabel) + ' · toleransi sampai ' + h(a.tolLabel) : '') + '</div></div>' +
-      '<div class="judul-bag"><h2>' + d.peserta.length + ' peserta</h2><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-garis btn-kecil" id="b-peringkat">' + ik('piala', 'mini') + 'Peringkat</button>' + (d.peserta.some(function (p) { return p.status === 'lulus'; }) ? '<button class="btn btn-garis btn-kecil" id="b-sert-ak">' + ik('piagam', 'mini') + 'Sertifikat</button>' : '') + '<button class="btn btn-garis btn-kecil" id="b-csv"' + (d.peserta.length ? '' : ' disabled') + '>' + ik('unduh', 'mini') + 'Rekap</button></div></div>' +
+      '<div class="judul-bag"><h2>' + d.peserta.length + ' peserta</h2><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-wa btn-kecil" id="b-pengingat">' + ik('pesan', 'mini') + 'Pengingat (' + d.peserta.filter(function (p) { return p.saran; }).length + ')</button><button class="btn btn-garis btn-kecil" id="b-peringkat">' + ik('piala', 'mini') + 'Peringkat</button>' + (d.peserta.some(function (p) { return p.status === 'lulus'; }) ? '<button class="btn btn-garis btn-kecil" id="b-sert-ak">' + ik('piagam', 'mini') + 'Sertifikat</button>' : '') + '<button class="btn btn-garis btn-kecil" id="b-csv"' + (d.peserta.length ? '' : ' disabled') + '>' + ik('unduh', 'mini') + 'Rekap</button></div></div>' +
       '<div class="filter" style="margin-bottom:10px">' + FILTER_PESERTA.map(function (f) { return '<button data-fp="' + f.v + '" class="' + (S.filterPeserta === f.v ? 'on' : '') + '">' + h(f.t) + ' (' + hitung(f.v) + ')</button>'; }).join('') + '</div>' +
       '<input class="input" id="cari-peserta" placeholder="Cari nama, WA, atau kota" value="' + h(cari) + '" style="margin-bottom:12px">' +
       (list.length ? '<div class="gulir-x"><table class="tabel-mini"><thead><tr><th>Nama</th><th>Bab</th><th>Tes</th><th>Nilai</th><th>Status</th></tr></thead><tbody>' + list.map(function (p) {
-        return '<tr data-p="' + p.pid + '" style="cursor:pointer"><td><b>' + h(p.nama) + '</b><br><span class="hint">' + (p.jk === 'P' ? 'Akhawat' : 'Ikhwan') + (p.kota ? ' · ' + h(p.kota) : '') + '</span></td>' +
+        return '<tr data-p="' + p.pid + '" style="cursor:pointer"><td style="min-width:120px;max-width:150px;white-space:normal"><b>' + h(p.nama) + '</b><br><span class="hint">' + (p.jk === 'P' ? 'Akhawat' : 'Ikhwan') + (p.kota ? ' · ' + h(p.kota) : '') + '</span></td>' +
           '<td>' + p.babSelesai + '/' + p.totalBab + (p.tertinggal ? '<br><span style="color:var(--' + (p.tertinggal > 3 ? 'merah' : 'oranye') + ');font-size:12px">tertinggal ' + p.tertinggal + '</span>' : '') + '</td>' +
           '<td>' + p.tesSelesai + '/' + p.totalTes + '</td><td>' + fNilai(p.nilaiAkhir) + '</td><td>' + (p.bayar && p.bayar !== 'terverifikasi' ? chipBayar(p.bayar) : chipStatus(p.status)) + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="hint" style="margin-top:8px">"Tertinggal" = jumlah bab yang sudah terbuka tetapi belum disimak (satu bab per hari aktif). Ketuk baris untuk tindakan.</p>' :
@@ -2123,6 +2133,8 @@ VIEW.angkatan = function (el) {
     var ci = $('#cari-peserta', el), tmr;
     ci.oninput = function () { clearTimeout(tmr); tmr = setTimeout(function () { S.cariPeserta = ci.value; VIEW.angkatan(el); setTimeout(function () { var c = $('#cari-peserta', el); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }, 0); }, 350); };
     $('#b-csv', el).onclick = function () { unduhRekap(a, d.peserta); };
+    a.kelasKode = (S.adminRingkas && (S.adminRingkas.kelas.filter(function (k) { return k.id === a.kelasId; })[0] || {}).kode) || a.kelasId;
+    $('#b-pengingat', el).onclick = function () { lembarPengingat(a, d, function () { VIEW.angkatan(el); }); };
     $('#b-peringkat', el).onclick = function () { lembarPeringkatAdmin(a, d, function () { hapusLokal(); VIEW.angkatan(el); }); };
     if ($('#b-sert-ak', el)) $('#b-sert-ak', el).onclick = function () { lembarPilihCetak(function () { return call('adminSertifikatAngkatan', { id: a.id }); }, 'Sertifikat ' + a.kelas + ' ' + a.nama); };
     $$('[data-p]', el).forEach(function (tr) { tr.onclick = function () { lembarPeserta(tr.dataset.p, d, function () { delete S.cache; hapusLokal(); VIEW.angkatan(el); }); }; });
@@ -2151,7 +2163,7 @@ function lembarPeserta(pid, dash, segarkan) {
         '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' + chipStatus(p.status) + '<span class="hint">percobaan ke-' + p.percobaanKe + ' · nilai akhir ' + fNilai(p.nilaiAkhir) + '</span></div>' +
         [['Nama sertifikat', p.namaSertifikat], ['WhatsApp', fWa(p.wa)], ['Kota', p.kota], ['Pengalaman', p.pengalaman], ['Bab', p.babSelesai + ' dari ' + p.totalBab + (p.tertinggal ? ' (tertinggal ' + p.tertinggal + ')' : '')],
           ['Tes wajib', p.tesSelesai + ' dari ' + p.totalTes], ['Batas waktu', d.periode ? 'toleransi sampai ' + d.periode.tol + (p.batasKhusus ? ' (diperpanjang)' : '') : '-']].map(function (r) { return '<div class="detail-row"><span>' + r[0] + '</span><b>' + h(r[1] || '-') + '</b></div>'; }).join('') +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px">' + (p.status === 'lulus' ? '<button class="btn btn-aksen btn-kecil" data-aksi="sert">' + ik('piagam', 'mini') + 'Sertifikat</button>' : '') + '<a class="btn btn-wa btn-kecil" target="_blank" rel="noopener" href="' + waLink(p.wa, 'Assalamu\'alaikum ' + p.nama + ', ') + '">' + ik('pesan', 'mini') + 'Chat WA</a>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px">' + (p.status === 'lulus' ? '<button class="btn btn-aksen btn-kecil" data-aksi="sert">' + ik('piagam', 'mini') + 'Sertifikat</button>' : '') + '<button class="btn btn-wa btn-kecil" data-aksi="wa">' + ik('pesan', 'mini') + 'Kirim WA' + (p.saran ? ' (pengingat)' : '') + '</button>' +
         '<button class="btn btn-garis btn-kecil" data-aksi="pindah">' + ik('lapis', 'mini') + 'Pindahkan</button><button class="btn btn-garis btn-kecil" data-aksi="perpanjang">' + ik('jam', 'mini') + 'Perpanjang</button>' +
         '<button class="btn btn-garis btn-kecil" data-aksi="pw">' + ik('kunci2', 'mini') + 'Atur ulang password</button><button class="btn btn-garis btn-kecil" data-aksi="batal" style="color:var(--merah)">' + ik('x', 'mini') + 'Batalkan</button></div>' +
         '<div class="sub-judul">Tes</div><div class="gulir-x"><table class="tabel-mini"><thead><tr><th>Tes</th><th>Percobaan</th><th>Tertinggi</th><th></th></tr></thead><tbody>' + tesList.map(function (u) {
@@ -2181,6 +2193,7 @@ function lembarPeserta(pid, dash, segarkan) {
               pasang: function (l2) { l2.$('[data-ok]').onclick = function () { var x = nilaiForm(l2.$('form')); proses(this, function () { return call('adminBayar', { pid: pid, terima: false, catatan: x.catatan }); }).then(function () { l2.tutup(true); ulang('Bukti ditolak, peserta diminta mengirim ulang'); }, function () {}); }; } });
           };
         });
+        l.$('[data-aksi=wa]').onclick = function () { var ak = Object.assign({}, dash.angkatan); ak.kelasKode = (S.adminRingkas && (S.adminRingkas.kelas.filter(function (k) { return k.id === ak.kelasId; })[0] || {}).kode) || ak.kelasId; lembarIngatkan(p, ak, dash.template, p.saran); };
         if (l.$('[data-aksi=sert]')) l.$('[data-aksi=sert]').onclick = function () { cetakSertifikatSaya(pid, p.nama); };
         l.$('[data-aksi=pindah]').onclick = function () {
           if (!dash.angkatanLain.length) return toast('Belum ada angkatan lain di kelas ini. Buat dulu angkatan baru.', 'galat');
@@ -2290,8 +2303,8 @@ function formUnit(u, k, selesai) {
     '<div class="grid2">' + fld('Urutan tampil', 'urutan', u.urutan, { tipe: 'number', hint: baru ? 'Kosongkan: ditaruh paling akhir.' : '' }) + '</div>' +
     pilihChip('Wajib', 'wajib', u.wajib ? 'Y' : 'N', [{ v: 'Y', t: 'Wajib' }, { v: 'N', t: 'Opsional' }], { seg: 1 }) + '</form>' +
     (!baru && tes ? '<div class="info" style="margin-top:6px">' + ik('ujian') + '<span><b>' + (u.soal || 'Belum ada') + ' soal</b> di paket ' + h(u.paket) + '.</span></div>' : ''),
-    kaki: (!baru ? '<button class="btn btn-teks" data-hapus style="color:var(--merah);margin-right:auto">Hapus</button>' : '') + (!baru && tes ? '<button class="btn btn-garis" data-soal>' + ik('ujian') + 'Soal</button>' : '') +
-      '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-simpan>Simpan</button>',
+    kaki: (!baru ? '<button class="btn btn-teks" data-hapus style="color:var(--merah);margin-right:auto">Hapus</button>' : '') + (!baru && tes ? '<button class="btn btn-garis" data-soal>' + ik('ujian') + 'Soal</button>' : '<button class="btn btn-garis" data-batal>Batal</button>') +
+      '<button class="btn btn-utama" data-simpan>Simpan</button>',
     pasang: function (l) {
       pasangPilih(l.el);
       var atur = function () { var t = l.$('[name=tipe]').value; l.$('[data-hanya=materi]').style.display = t === 'materi' ? '' : 'none'; };
@@ -2413,6 +2426,7 @@ function htmlTranskrip(s, L, G) {
 }
 function rataTk(list) { if (!list.length) return null; return Math.round(list.reduce(function (a, x) { return a + (+x.nilai || 0); }, 0) / list.length * 10) / 10; }
 /** Pratinjau cetak: tiap peserta = halaman sertifikat lalu halaman transkrip (cocok untuk cetak bolak-balik). */
+function dalamAplikasiLain() { return /\bwv\b|FBAN|FBAV|Instagram|Line\/|; ?wv\)/i.test(navigator.userAgent); }
 function bukaSertifikat(d, judul, pilihan) {
   pilihan = pilihan || 'keduanya';
   var hal = [];
@@ -2423,6 +2437,7 @@ function bukaSertifikat(d, judul, pilihan) {
   });
   if (!hal.length) return toast('Belum ada sertifikat.', 'galat');
   cetakSertifikat(hal, d.lembaga, judul, d.gambar);
+  if (dalamAplikasiLain()) { var p = document.querySelector('#cetak .ct-petunjuk'); if (p) p.insertAdjacentHTML('beforebegin', '<p class="ct-petunjuk" style="background:#FFF3E0;color:#8A4A00;border-radius:10px;padding:8px 10px">Anda membuka aplikasi dari dalam aplikasi lain (mis. Instagram/Facebook). Bila tombol Simpan PDF tidak bekerja, buka tautan aplikasi di Chrome atau Safari.</p>'); }
 }
 function lembarPilihCetak(muat, judul) {
   lembar({ judul: judul, isi: '<p class="hint" style="margin:-4px 0 12px">Sertifikat dan transkrip sama-sama A4 mendatar. Pilih "Keduanya" untuk mencetak bolak-balik: depan sertifikat, belakang transkrip.</p>' +
@@ -2488,11 +2503,13 @@ VIEW.sertifikat = function (el) {
       fld('Pesan donasi', 'donasiPesan', p.donasiPesan, { tipe: 'textarea', ph: 'Kosongkan untuk memakai pesan bawaan: kelas tetap gratis, donasi sukarela, boleh dilewati.' }) +
       '<div class="grid2">' + fld('Akun media sosial', 'sosmed', p.sosmed, { ph: '@khobar.id', hint: 'Tampil di flyer dan landing page.' }) + fld('WA admin (untuk pertanyaan)', 'kontakWa', p.kontakWa, { mode: 'tel', ph: '0812…' }) + '</div>' +
       '<button type="button" class="btn btn-utama" id="b-simpan-bayar">' + ik('centang') + 'Simpan</button></form>' +
-      '<div style="margin-top:14px">' + kotakTtd('qris', 'Gambar QRIS (opsional)', 'Tampil di bawah info rekening.', g.qris) + '</div></div>';
+      '<div style="margin-top:14px">' + kotakTtd('qris', 'Gambar QRIS (opsional)', 'Tampil di bawah info rekening.', g.qris) + '</div></div>' + bagianTemplateWa(p);
     var f = $('#f-sert', el); pasangPilih(f);
     $('#b-akun-saya', el).onclick = function () { buka('saya'); };
     $('#b-simpan-sert', el).onclick = function () { proses(this, function () { return call('adminPengaturanSimpan', nilaiForm(f)); }).then(function () { toast('Pengaturan sertifikat tersimpan', 'sukses'); hapusLokal(); }, function () {}); };
     var fb = $('#f-bayar', el); pasangPilih(fb);
+    $$('#f-tpl textarea', el).forEach(function (t) { t.style.minHeight = '110px'; });
+    $('#b-simpan-tpl', el).onclick = function () { var x = nilaiForm($('#f-tpl', el)); proses(this, function () { return call('adminPengaturanSimpan', x); }).then(function () { toast('Template tersimpan', 'sukses'); hapusLokal(); }, function () {}); };
     $('#b-simpan-bayar', el).onclick = function () { proses(this, function () { return call('adminPengaturanSimpan', nilaiForm(fb)); }).then(function () { toast('Tersimpan', 'sukses'); hapusLokal(); }, function () {}); };
     $('#b-contoh', el).onclick = function () {
       var x = nilaiForm(f);
@@ -3010,6 +3027,98 @@ function lembarAkun(a) {
       l.$$('[data-ke-ak]').forEach(function (b) { b.onclick = function () { l.tutup(true); S.akId = b.dataset.keAk; buka('angkatan'); }; });
       l.$$('[data-sert-a]').forEach(function (b) { b.onclick = function () { cetakSertifikatSaya(b.dataset.sertA, a.nama); }; });
     } });
+}
+
+/* ================= pengingat WhatsApp (admin) ================= */
+var JENIS_WA = [
+  ['mulai', 'Kelas segera dimulai'], ['materi', 'Materi hari ini'], ['tes_harian', 'Tes harian belum dikerjakan'], ['tertinggal', 'Tertinggal beberapa bab'],
+  ['tes_pekanan', 'Tes pekanan (Sabtu)'], ['ujian', 'Ujian akhir dibuka'], ['toleransi', 'Masa toleransi'], ['remedial', 'Nilai belum cukup, masih ada kesempatan'],
+  ['bayar', 'Pembayaran belum diterima'], ['lulus', 'Selamat lulus & unduh sertifikat'], ['daftar_lagi', 'Ajak daftar angkatan berikutnya'], ['umum', 'Pesan umum']
+];
+var TEMPLATE_WA = {
+  mulai: "Assalamu'alaikum {nama},\n\nJazakumullahu khairan sudah mendaftar {kelas} ({angkatan}). Kelas dimulai {mulai} pukul 08.00 WIB. Bab 1 akan terbuka otomatis di aplikasi.\n\nSilakan simpan tautan ini: {tautan}\nSampai jumpa di Bab 1, insyaallah.",
+  materi: "Assalamu'alaikum {nama},\n\nMateri {kelas} hari ini sudah terbuka. Cukup ±10 menit: dengarkan audionya, baca ringkasannya, lalu kerjakan tes hariannya.\n\nBuka aplikasi: {tautan}\nSemangat, sedikit demi sedikit lama-lama menjadi bukit.",
+  tes_harian: "Assalamu'alaikum {nama},\n\nAlhamdulillah materinya sudah disimak. Tinggal satu langkah lagi: {tes} belum dikerjakan. Bab berikutnya terbuka setelah tes ini selesai.\n\nBuka aplikasi: {tautan}",
+  tertinggal: "Assalamu'alaikum {nama},\n\nSemoga Anda sehat selalu. Di {kelas}, Anda {progres}, sementara materi sudah terbuka sampai Bab {bab_terbuka}. Tidak apa-apa, masih bisa dikejar. Boleh menyelesaikan beberapa bab dalam sehari asalkan berurutan, dan satu bab cukup ±10 menit.\n\nBuka aplikasi: {tautan}\nKami tunggu, insyaallah bisa!",
+  tes_pekanan: "Assalamu'alaikum {nama},\n\nHari ini waktunya muraja'ah: {tes} sudah dibuka, dan ada kuis latihan yang seru untuk pemanasan. Yuk kerjakan selagi materi pekan ini masih segar.\n\nBuka aplikasi: {tautan}",
+  ujian: "Assalamu'alaikum {nama},\n\nMasyaAllah, Anda sudah sampai di ujung perjalanan: Ujian akhir {kelas} sudah dibuka. Kerjakan dengan tenang, insyaallah hasilnya baik.\n\nBuka aplikasi: {tautan}",
+  toleransi: "Assalamu'alaikum {nama},\n\nMasa belajar {kelas} sudah berakhir, dan sekarang masa toleransi sampai {batas}. Setelah tanggal itu materi dan tes ditutup. Masih ada waktu untuk menyelesaikan, termasuk {tes}.\n\nBuka aplikasi: {tautan}",
+  remedial: "Assalamu'alaikum {nama},\n\nSemua tes sudah Anda kerjakan, jazakumullahu khairan. Nilai akhir saat ini {nilai}, sedikit lagi menuju batas lulus {batas_lulus}. Masih ada kesempatan kedua di beberapa tes, dan nilai tertinggi yang dipakai.\n\nBuka aplikasi: {tautan}",
+  bayar: "Assalamu'alaikum {nama},\n\nTerima kasih sudah mendaftar {kelas}. Pembayaran Anda belum kami terima. Setelah transfer, mohon kirim bukti transfer dari Beranda aplikasi agar materi bisa segera dibuka.\n\nBuka aplikasi: {tautan}",
+  lulus: "Assalamu'alaikum {nama},\n\nBarakallahu fiik! Anda lulus {kelas} dengan nilai akhir {nilai}. Sertifikat dan transkrip bisa diunduh dari menu Riwayat di aplikasi.\n\n{tautan}\nSemoga ilmunya bermanfaat dan menjadi pemberat timbangan kebaikan.",
+  daftar_lagi: "Assalamu'alaikum {nama},\n\nTerima kasih sudah mengikuti {kelas}. Anda bisa mendaftar lagi di angkatan berikutnya, dan akun yang sama tetap dipakai. Info kelas: {info}",
+  umum: "Assalamu'alaikum {nama},\n\n"
+};
+function teksTemplate(jenis, tpl) { var x = tpl && tpl[jenis]; return x && String(x).trim() ? x : TEMPLATE_WA[jenis] || TEMPLATE_WA.umum; }
+function isiTemplate(teks, p, a) {
+  var nama = String(p.nama || '').split(' ')[0];
+  var data = { nama: nama, nama_lengkap: p.nama, kelas: a.kelas, angkatan: a.nama, mulai: p.mulaiLabel || a.mulaiLabel, batas: p.tolLabel || a.tolLabel, tes: p.tesBerikut || 'tes berikutnya',
+    bab_terakhir: p.babTerakhir, bab_terbuka: p.babTerbuka, progres: p.babTerakhir ? 'baru sampai Bab ' + p.babTerakhir : 'belum memulai Bab 1', nilai: fNilai(p.nilaiAkhir), batas_lulus: 60, tautan: location.origin + location.pathname, info: urlLanding(a.kelasKode || a.kelasId || '') };
+  return String(teks).replace(/\{([a-z_]+)\}/g, function (m, k) { return data[k] !== undefined && data[k] !== '' ? data[k] : m; });
+}
+function kunciKirim(pid, jenis) { var d = new Date(Date.now() + 7 * 3600e3); return 'kho_wa_' + pid + '_' + jenis + '_' + d.toISOString().slice(0, 10); }
+function lembarIngatkan(p, a, tpl, jenisAwal, selesai) {
+  var jenis = jenisAwal || p.saran || 'umum';
+  lembar({ judul: 'Kirim WA ke ' + p.nama, lebar: true, isi: '<form>' + fld('Jenis pesan', 'jenis', jenis, { pilihan: JENIS_WA.map(function (x) { return { v: x[0], t: x[1] + (x[0] === p.saran ? ' (disarankan)' : '') }; }) }) +
+    fld('Isi pesan (bisa diubah sebelum dikirim)', 'teks', isiTemplate(teksTemplate(jenis, tpl), p, a), { tipe: 'textarea' }) + '</form><p class="hint">Tombol di bawah membuka WhatsApp dengan pesan ini; Anda tinggal menekan kirim. Template diatur di menu Pengaturan.</p>',
+    kaki: '<button class="btn btn-garis" data-batal>Batal</button><a class="btn btn-wa" data-kirim target="_blank" rel="noopener" href="#">' + ik('pesan') + 'Buka WhatsApp</a>',
+    pasang: function (l) {
+      var ta = l.$('[name=teks]'); ta.style.minHeight = '220px';
+      l.$('[name=jenis]').onchange = function () { jenis = this.value; ta.value = isiTemplate(teksTemplate(jenis, tpl), p, a); };
+      l.$('[data-kirim]').onclick = function () { this.href = waLink(p.wa, ta.value); try { store.set(kunciKirim(p.pid, jenis), '1'); } catch (e) {} setTimeout(function () { l.tutup(true); if (selesai) selesai(); }, 300); };
+    } });
+}
+/** Daftar peserta yang perlu diingatkan hari ini, satu tombol WA per orang. */
+function lembarPengingat(a, d, segarkan) {
+  var perlu = d.peserta.filter(function (p) { return p.saran; });
+  var label = {}; JENIS_WA.forEach(function (x) { label[x[0]] = x[1]; });
+  var gambar = function (l) {
+    var urut = perlu.slice().sort(function (x, y) { return JENIS_WA.map(function (j) { return j[0]; }).indexOf(x.saran) - JENIS_WA.map(function (j) { return j[0]; }).indexOf(y.saran); });
+    l.$('#isi-pengingat').innerHTML = urut.length ? '<div class="daftar">' + urut.map(function (p) {
+      var sudah = store.get(kunciKirim(p.pid, p.saran));
+      return '<div class="baris" style="box-shadow:none;border:1.5px solid var(--garis)' + (sudah ? ';opacity:.55' : '') + '"><span class="isi"><b>' + h(p.nama) + '</b><span>' + h(label[p.saran]) + (p.saran === 'tertinggal' ? ' · tertinggal ' + p.tertinggal + ' bab' : '') + (sudah ? ' · sudah dikirim hari ini' : '') + '</span></span>' +
+        '<button class="btn btn-wa btn-kecil" data-ingat="' + p.pid + '">' + ik('pesan', 'mini') + (sudah ? 'Lagi' : 'WA') + '</button></div>';
+    }).join('') + '</div>' : kosongHtml('centang', 'Semua peserta sesuai jadwal', 'Tidak ada yang perlu diingatkan saat ini.');
+    l.$$('[data-ingat]').forEach(function (b) { b.onclick = function () { var p = perlu.filter(function (x) { return x.pid === b.dataset.ingat; })[0]; lembarIngatkan(p, a, d.template, p.saran, function () { gambar(l); }); }; });
+  };
+  lembar({ judul: 'Pengingat WA · ' + a.nama, lebar: true, tanpaFokus: true, isi: '<p class="hint" style="margin:-4px 0 12px">Daftar ini disusun otomatis dari progres setiap peserta, beserta jenis pesan yang cocok. Ketuk WA, periksa pesannya, lalu kirim. Yang sudah dikirim hari ini ditandai.</p><div id="isi-pengingat"></div>',
+    kaki: '<button class="btn btn-utama" data-batal>Selesai</button>', pasang: gambar });
+}
+/** Editor template di menu Pengaturan. */
+function bagianTemplateWa(p) {
+  return '<div class="judul-bag"><h2>Template pesan WA</h2></div><div class="kartu"><p class="hint" style="margin:0 0 12px">Dipakai tombol pengingat WA di Dashboard angkatan. Kata dalam kurung kurawal diisi otomatis: {nama}, {kelas}, {angkatan}, {mulai}, {batas}, {tes}, {progres}, {bab_terakhir}, {bab_terbuka}, {nilai}, {tautan}, {info}. Kosongkan untuk memakai teks bawaan.</p><form id="f-tpl">' +
+    JENIS_WA.map(function (x) { return fld(x[1], 'tpl_' + x[0], p['tpl_' + x[0]] || '', { tipe: 'textarea', ph: TEMPLATE_WA[x[0]] }); }).join('') +
+    '<button type="button" class="btn btn-utama" id="b-simpan-tpl">' + ik('centang') + 'Simpan template</button></form></div>';
+}
+
+/* ================= penyempurnaan teks (menggantikan versi bawaan KHOBAR) ================= */
+/** Arah baris: baris yang memuat ≥ 2 kata Latin dibaca kiri-ke-kanan (potongan Arab tetap RTL di dalamnya); selain itu dari huruf kuat pertama. */
+function arahTeks(s) {
+  s = String(s || '');
+  if ((s.match(/[A-Za-zÀ-ɏ]{3,}/g) || []).length >= 2) return 'ltr';
+  var m = s.match(/[A-Za-zÀ-ɏ]|[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/);
+  return m && /[^\x00-ɏ]/.test(m[0]) ? 'rtl' : 'ltr';
+}
+/** Ringkasan: "# " judul kecil, "- " butir, "1. " butir bernomor, "> " catatan, **tebal**, *miring* atau _miring_. */
+function fmtRingkasan(s) {
+  var html = '', daftar = '';
+  var isi = function (x) { return bungkusAr(h(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?!\w)/g, '$1<i>$2</i>').replace(/(^|[\s(])_(?!\s)([^_]+?)_(?=[\s.,;:!?)]|$)/g, '$1<i>$2</i>')); };
+  var tutup = function () { if (daftar) { html += '</' + daftar + '>'; daftar = ''; } };
+  String(s || '').split('\n').forEach(function (baris) {
+    var t = baris.trim(), m;
+    if ((m = t.match(/^[-•]\s+(.*)$/)) || (m = t.match(/^\d+[.)]\s+(.*)$/))) {
+      var jenis = /^\d/.test(t) ? 'ol' : 'ul';
+      if (daftar !== jenis) { tutup(); html += '<' + jenis + '>'; daftar = jenis; }
+      html += '<li dir="' + arahTeks(m[1]) + '">' + isi(m[1]) + '</li>'; return;
+    }
+    tutup();
+    if (/^#\s+/.test(t)) html += '<h4 dir="' + arahTeks(t) + '">' + isi(t.replace(/^#\s+/, '')) + '</h4>';
+    else if (/^>\s*/.test(t)) html += '<div class="info" style="margin:8px 0" dir="' + arahTeks(t) + '"><span>' + isi(t.replace(/^>\s*/, '')) + '</span></div>';
+    else if (!t) html += '<div class="sela"></div>';
+    else html += '<p dir="' + arahTeks(t) + '"' + (arahTeks(t) === 'rtl' ? ' class="baris-ar"' : '') + '>' + isi(t) + '</p>';
+  });
+  tutup();
+  return '<div class="ringkasan teks-soal">' + html + '</div>';
 }
 
 mulai();
