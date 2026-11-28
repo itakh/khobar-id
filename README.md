@@ -57,6 +57,12 @@ Isi kolom di Sheet (bila mengedit langsung):
 - **Testimoni** (menu admin): rata-rata rating, semua testimoni dan saran, tombol *Tampilkan di landing page* (hanya untuk yang mengizinkan), serta daftar konfirmasi donasi.
 - **Pengaturan**: rekening, QRIS, pesan donasi, akun media sosial, dan WA admin.
 
+## Batas waktu, peringkat, kuis latihan (versi 1.4)
+
+- **Batas waktu tes** diatur per kelas (Aturan → Batas waktu, dalam menit; bawaan: harian 15, pekanan 30, ujian 60; 0 = tanpa batas). Waktu dihitung di server sejak peserta menekan Mulai dan tetap berjalan walau aplikasi ditutup. Saat habis, jawaban terkirim otomatis. Jawaban yang terlambat karena sinyal masih diterima sampai 5 menit. Pengerjaan yang ditinggal melewati batas itu dinilai 0 dan kesempatannya terpakai. Lama pengerjaan setiap tes dicatat.
+- **Peringkat angkatan** (menu Peringkat untuk peserta, tombol Peringkat di Dashboard admin) tampil sejak hari pertama. Urutannya: (1) nilai sementara tertinggi, (2) bila sama, total pengerjaan tes wajib paling sedikit (yang lebih sering memakai kesempatan kedua berada di bawah), (3) bila masih sama, total durasi paling singkat. Nilai sementara memakai bobot nilai akhir atas tes yang sudah dibuka (terlewat = 0). Peringkat terus diperbarui dan menjadi final setelah masa toleransi angkatan berakhir.
+- **Kuis latihan** memakai layar permainan KHOBAR: ubin berwarna, hitung mundur per soal (diatur di Aturan, bawaan 20 detik), skor 600–1000 per soal (makin cepat makin besar), umpan balik dan pembahasan, serta papan peringkat angkatan (skor terbaik dan jumlah main). Skor dihitung ulang di server. Kunci kuis latihan dikirim ke HP agar umpan balik langsung tampil (kuis ini tidak dinilai); kunci tes yang dinilai tetap tidak pernah dikirim.
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.
