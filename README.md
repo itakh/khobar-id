@@ -63,6 +63,13 @@ Isi kolom di Sheet (bila mengedit langsung):
 - **Peringkat angkatan** (menu Peringkat untuk peserta, tombol Peringkat di Dashboard admin) tampil sejak hari pertama. Urutannya: (1) nilai sementara tertinggi, (2) bila sama, total pengerjaan tes wajib paling sedikit (yang lebih sering memakai kesempatan kedua berada di bawah), (3) bila masih sama, total durasi paling singkat. Nilai sementara memakai bobot nilai akhir atas tes yang sudah dibuka (terlewat = 0). Peringkat terus diperbarui dan menjadi final setelah masa toleransi angkatan berakhir.
 - **Kuis latihan** memakai layar permainan KHOBAR: ubin berwarna, hitung mundur per soal (diatur di Aturan, bawaan 20 detik), skor 600–1000 per soal (makin cepat makin besar), umpan balik dan pembahasan, serta papan peringkat angkatan (skor terbaik dan jumlah main). Skor dihitung ulang di server. Kunci kuis latihan dikirim ke HP agar umpan balik langsung tampil (kuis ini tidak dinilai); kunci tes yang dinilai tetap tidak pernah dikirim.
 
+## Beberapa kelas sekaligus, kelas ditutup, alumni (versi 1.5)
+
+- Kelas yang berbeda boleh berjalan dalam periode yang sama. Satu akun bisa ikut beberapa kelas. Beranda, Materi, dan Peringkat punya tombol pemilih kelas, dan setiap kelas punya jadwal, peringkat, nomor sertifikat (`KHOBAR/PIS/…`, `KHOBAR/PIN/…`), landing page, dan flyer sendiri. Peserta yang sedang belajar tetap melihat "Kelas lain yang dibuka" di Beranda. Tautan `?daftar=KODE` juga bisa dipakai peserta yang sudah punya akun.
+- Setelah masa toleransi berakhir, angkatan berlabel "Selesai". Semua data tetap tersimpan, dan Dashboard, Peringkat (final), rekap, serta sertifikat tetap bisa dibuka admin. Peserta tetap bisa masuk, melihat riwayat, dan mengunduh sertifikat, tetapi materi dan tes angkatan itu terkunci.
+- Menu **Peserta & Alumni** (admin): semua akun lintas kelas dan angkatan, dengan badge *Alumni ×n*, *Ikut n kelas*, dan *Sedang belajar*. Ada filter (alumni, ikut > 1 kelas, per kelas), pencarian, detail riwayat tiap orang (beserta tautan ke dashboard angkatan dan sertifikat), dan unduh CSV. Peserta juga melihat badge alumninya di Profil.
+- "Akun Saya" admin ada di menu Pengaturan dan di tombol avatar.
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.

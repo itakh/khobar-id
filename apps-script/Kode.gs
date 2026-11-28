@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.4.0';
+var VERSI = '1.5.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -518,12 +518,14 @@ function ringkas_(st, saya) {
 /* ================= aksi peserta ================= */
 AKSI.bootstrap = function (d, saya) {
   var kini = Date.now(), ps = baca_('Pendaftaran').filter(function (p) { return p.akun_id === saya.id; });
+  var kelasLulus = {};
   var daftar = ps.map(function (p) {
     var st = hitung_(p), ak = st.angkatan;
     return { id: p.id, kelasId: p.kelas_id, kelas: st.kelas.nama, angkatan: ak ? ak.nama : '', status: st.status, nilaiAkhir: st.nilaiAkhir, percobaanKe: +p.percobaan_ke || 1, tanggalDaftar: +p.tanggal_daftar || 0 };
   }).sort(function (a, b) { return b.tanggalDaftar - a.tanggalDaftar; });
   var ikut = daftar.filter(function (x) { return STATUS_IKUT.indexOf(x.status) >= 0; });
-  var out = {
+  daftar.forEach(function (x) { if (x.status === 'lulus') kelasLulus[x.kelasId] = x.kelas; });
+  var out = { kelasLulus: Object.keys(kelasLulus).map(function (k) { return kelasLulus[k]; }),
     aplikasi: NAMA_APP, versi: VERSI, saya: akunPublik_(saya), pendaftaran: daftar, sedangIkut: ikut.length > 0,
     kelas: kelasAktif_().map(function (k) { var ak = angkatanTujuan_(k.id, kini); return { id: k.id, kode: k.kode, nama: k.nama, deskripsi: k.deskripsi, biaya: +k.biaya || 0, buka: adaAngkatanBuka_(k.id), angkatan: ak ? { nama: ak.nama, label: labelTgl_(tgl_(ak.tanggal_mulai), true) } : null }; })
   };
@@ -1357,3 +1359,23 @@ AKSI.kuisInfo = function (d, saya) {
   var t = kuisKonteks_(d.id, saya), papan = papanKuis_(t.p, t.x.id), s = papan.filter(function (b) { return b.saya; })[0];
   return { judul: t.x.judul || t.x.nama, waktuSoal: +t.st.aturan.detik_kuis || 0, jumlahSoal: paket_(t.x.u.paket_soal_id || t.x.id).length, rekor: s ? s.skor : null, peringkat: s ? s.peringkat : null, percobaan: s ? s.percobaan : 0, pemain: papan.length };
 };
+
+/* ================= peserta & alumni (lintas kelas dan angkatan) ================= */
+/** Status yang masih "berjalan" dihitung ulang supaya status angkatan yang sudah ditutup ikut final. */
+function statusTerkini_(p) { return STATUS_IKUT.indexOf(p.status) >= 0 || !p.status ? hitung_(p).status : p.status; }
+function ringkasAkun_(a, ps, kelas, ak) {
+  var milik = ps.filter(function (p) { return p.akun_id === a.id && STATUS_TUTUP.indexOf(p.status) < 0; });
+  var riw = milik.map(function (p) { var st = statusTerkini_(p); return { kelasId: p.kelas_id, kelas: (kelas[p.kelas_id] || {}).nama || p.kelas_id, kode: (kelas[p.kelas_id] || {}).kode || '', angkatan: (ak[p.angkatan_id] || {}).nama || 'Daftar tunggu', status: st, nilai: +p.nilai_akhir || 0, nomor: p.no_sertifikat || '', pid: p.id, angkatanId: p.angkatan_id, percobaanKe: +p.percobaan_ke || 1, tanggal: +p.tanggal_daftar || 0 }; });
+  var lulus = {}; riw.forEach(function (r) { if (r.status === 'lulus') lulus[r.kelasId] = r.kelas; });
+  return { id: a.id, nama: a.nama, kota: a.kota || '', jk: a.jenis_kelamin, wa: String(a.no_wa || ''), dibuat: +a.dibuat_pada || 0,
+    jumlahKelas: Object.keys(riw.reduce(function (m, r) { m[r.kelasId] = 1; return m; }, {})).length, kelasLulus: Object.keys(lulus).map(function (k) { return lulus[k]; }),
+    sedangIkut: riw.some(function (r) { return STATUS_IKUT.indexOf(r.status) >= 0; }), riwayat: riw.sort(function (x, y) { return y.tanggal - x.tanggal; }) };
+}
+adminAksi_('adminAkun', function () {
+  var ps = baca_('Pendaftaran'), kelas = {}, ak = {};
+  baca_('Kelas').forEach(function (k) { kelas[k.id] = k; }); baca_('Angkatan').forEach(function (a) { ak[a.id] = a; });
+  return {
+    kelas: baca_('Kelas').map(function (k) { return { id: k.id, nama: k.nama }; }),
+    akun: baca_('Akun').filter(function (a) { return !isAdmin_(a); }).map(function (a) { return ringkasAkun_(a, ps, kelas, ak); }).sort(function (x, y) { return y.kelasLulus.length - x.kelasLulus.length || (x.nama < y.nama ? -1 : 1); })
+  };
+});
