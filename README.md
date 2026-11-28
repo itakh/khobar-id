@@ -22,9 +22,17 @@ Aplikasi kelas online mandiri KHOBAR (Kelas Halaqoh Bahasa Arab). Tema dan kompo
 
 Saat mengubah `Kode.gs` di kemudian hari, pakai **Kelola deployment → Edit → Versi baru**, bukan "Deployment baru", supaya alamat `/exec` tidak berubah.
 
-## Mengisi kelas lewat Sheet (Fase 1)
+## Mengelola kelas dari aplikasi (Fase 2)
 
-Dashboard admin baru dibuat di Fase 2. Untuk sementara, semua data diisi langsung di Sheet. Perubahan langsung berlaku. Bila belum terlihat, pakai menu **KHOBAR → Terapkan perubahan sekarang**.
+Masuk dengan akun admin. Menunya ada tiga:
+
+- **Angkatan**: buat atau ubah angkatan (tanggal mulai, grup WA, buka/tutup pendaftaran). Tombol **Dashboard** menampilkan tabel peserta (bab, tes, nilai, status), filter *tertinggal > 3 hari* dan *tinggal ujian*, serta tombol **Unduh rekap** (CSV). Ketuk satu peserta untuk tindakan berikut: chat WA, pindahkan ke angkatan lain, perpanjang batas waktu, atur ulang password, batalkan pendaftaran, dan reset percobaan tes terakhir.
+- **Kelas & Materi**: aturan kelas (hari aktif, jam rilis, masa normal/toleransi, batas lulus, bobot, kesempatan), lalu tiap unit: judul, audio, dan ringkasan (dengan pratinjau). Unit tes punya tombol **Soal** untuk impor TSV, dengan format sama seperti menu Impor Soal KHOBAR.
+- **Akun Saya**.
+
+Sheet tetap bisa diedit langsung sebagai cadangan. Bila perubahan belum terlihat, pakai menu **KHOBAR → Terapkan perubahan sekarang**.
+
+Isi kolom di Sheet (bila mengedit langsung):
 
 | Tab | Yang diisi |
 |---|---|
@@ -39,11 +47,18 @@ Dashboard admin baru dibuat di Fase 2. Untuk sementara, semua data diisi langsun
 
 **Lupa password**: menu **KHOBAR → Atur ulang password peserta…**, masukkan nomor WA. Password baru 6 angka akan tampil dan bisa dikirim ke peserta.
 
+## Keamanan kode yang publik
+
+Repo ini publik karena GitHub Pages gratis memerlukannya. Itu aman, sebab `Kode.gs` tidak berisi rahasia apa pun: tidak ada password, kunci API, ID Sheet, atau data peserta. Semua data ada di Sheet yang tidak dibagikan, dan setiap permintaan diperiksa di server (token sesi, hak admin, kepemilikan data, kunci waktu). **Jangan pernah menulis password atau kunci rahasia di file repo.** Bila suatu saat perlu, simpan di Apps Script → Setelan proyek → *Properti skrip*.
+
+Setelah mengganti `Kode.gs`, terapkan dengan **Kelola deployment → Edit → Versi baru**.
+
 ## Aturan yang berjalan (Pengantar Ilmu Sharaf)
 
 - Rilis setiap hari aktif (Senin–Sabtu) pukul 08.00 WIB. Bab 1–5 di pekan 1 (Senin–Jumat), tes pekanan di hari Sabtu, dan ujian akhir di Senin pekan 5.
 - Dua kunci: waktu rilis sudah lewat **dan** urutannya diikuti (materi N butuh materi N−1 dan tes harian N−1; tes harian butuh materinya; tes pekanan butuh lima tes harian pekan itu; ujian butuh keempat tes pekanan).
 - Tombol "Selesai mendengar" aktif setelah audio diputar ≥95%, dan posisi terakhir disimpan. "Selesai membaca" aktif setelah teks digulir sampai bawah.
+- Kuis latihan (Sabtu): opsional, tidak dinilai, boleh diulang. Kunci dan pembahasan tampil setelah dikirim.
 - Tes: 2 kesempatan, nilai tertinggi yang dipakai. Nilai akhir = harian 20% + pekanan 30% + ujian 50%. Lulus bila semua tes wajib dikerjakan dan nilai akhir ≥ 60.
 - Pendaftar setelah angkatan dimulai masuk daftar tunggu, lalu otomatis ditempatkan begitu ada angkatan berikutnya yang berstatus `buka`.
 - Setelah masa toleransi berakhir, materi dan tes angkatan itu tertutup. Riwayatnya tetap ada.
@@ -51,5 +66,6 @@ Dashboard admin baru dibuat di Fase 2. Untuk sementara, semua data diisi langsun
 ## Fase
 
 - [x] Fase 1: repo + tema, Sheet + Apps Script, daftar/masuk/beranda, materi dua kunci, tes dengan penilaian di server, status otomatis.
-- [ ] Fase 2: dashboard admin dan tindakan manual, kuis latihan, transkrip & sertifikat PDF + halaman verifikasi.
+- [x] Fase 2 (bagian 7–8): dashboard admin, kelola angkatan/kelas/unit/soal dari aplikasi, tindakan manual, kuis latihan.
+- [ ] Fase 2 (bagian 9): transkrip & sertifikat PDF + halaman verifikasi (menunggu keputusan desain).
 - [ ] Fase 3: riwayat lintas angkatan, ekspor, penyempurnaan.
