@@ -2551,7 +2551,7 @@ function landingBawaan(d) {
   var k = d.kelas, f = d.fakta, gratis = !(+k.biaya > 0), jam = String(f.jamRilis).replace(':', '.');
   return {
     judulArab: '',
-    tagline: 'Belajar ' + k.nama + ' dari nol, bertahap satu bab sehari. Cukup ±10 menit dari HP.',
+    tagline: 'Belajar ' + k.nama + ' dari nol, bertahap satu bab sehari bersama teman seangkatan.',
     ringkasan: 'Kelas mandiri dari KHOBAR (Kelas Halaqoh Bahasa Arab). Setiap hari aktif pukul ' + jam + ' WIB satu bab baru terbuka: audio penjelasan singkat dan ringkasan materi di aplikasi, lalu tes harian untuk mengikat pemahaman. Tanpa jadwal tatap muka, tanpa absensi. Belajar kapan saja, asalkan berurutan.',
     benefit: [
       gratis ? { judul: 'Gratis, tanpa biaya apa pun', teks: 'Tidak ada biaya pendaftaran, materi, maupun sertifikat.' } : { judul: 'Biaya terjangkau', teks: 'Sekali bayar ' + rupiah(k.biaya) + ' untuk seluruh materi, tes, dan sertifikat.' },
