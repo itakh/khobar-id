@@ -48,6 +48,15 @@ Isi kolom di Sheet (bila mengedit langsung):
 
 **Lupa password**: menu **KHOBAR → Atur ulang password peserta…**, masukkan nomor WA. Password baru 6 angka akan tampil dan bisa dikirim ke peserta.
 
+## Landing page, flyer, biaya, testimoni (versi 1.3)
+
+- **Landing page** per kelas: `…/khobar-id/?info=PIS`. Isinya terdiri dari pembuka, harga (Gratis/Rp), keunggulan, jadwal angkatan (otomatis), alur belajar (otomatis dari aturan kelas), cocok untuk siapa, pengajar, testimoni pilihan, dan tanya-jawab. Tombol **Daftar sekarang** menempel di bawah layar dan langsung membuka formulir pendaftaran kelas itu. Teksnya diubah di **Kelas & Materi → Landing page**, dan bisa dikembalikan ke isi bawaan.
+- **Flyer**: **Kelas & Materi → Flyer**, ukuran Feed IG 4:5 (1080×1350) atau Status WA 9:16 (1080×1920), diunduh sebagai PNG. Nama kelas, angkatan yang dibuka, tanggal mulai, harga, 4 poin (diatur di editor landing page), dan QR ke landing page terisi otomatis, jadi tinggal diunduh ulang setiap ada angkatan baru.
+- **Biaya kelas**: di Aturan kelas (0 = gratis). Peserta kelas berbayar melihat info rekening/QRIS dan formulir bukti transfer di Beranda. Materi tetap terkunci sampai admin menekan **Verifikasi** di lembar peserta (Dashboard → filter *Menunggu verifikasi*). Bila ditolak, alasannya tampil ke peserta dan peserta bisa mengirim ulang.
+- **Sebelum unduh sertifikat**: peserta wajib memberi rating 1–5 dan testimoni, sedangkan saran opsional. Peserta juga bisa mencentang izin agar testimoninya ditampilkan. Untuk kelas gratis, setelah itu muncul halaman donasi yang **boleh dilewati**.
+- **Testimoni** (menu admin): rata-rata rating, semua testimoni dan saran, tombol *Tampilkan di landing page* (hanya untuk yang mengizinkan), serta daftar konfirmasi donasi.
+- **Pengaturan**: rekening, QRIS, pesan donasi, akun media sosial, dan WA admin.
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.

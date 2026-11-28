@@ -1258,6 +1258,8 @@ QRCode.createBytes = function(buffer, rsBlocks) {
 module.exports = QRCode;
 
 return module.exports; })();
+/** Matriks QR: { n, gelap(r, c) } untuk digambar di canvas. */
+window.qrModul = function (teks) { var q = new M.index(-1, M.QRErrorCorrectLevel.M); q.addData(teks); q.make(); return { n: q.getModuleCount(), gelap: function (r, c) { return q.isDark(r, c); } }; };
 /** SVG kode QR (koreksi galat tingkat M). */
 window.svgQR = function (teks, warna) {
   var q = new M.index(-1, M.QRErrorCorrectLevel.M); q.addData(teks); q.make();
