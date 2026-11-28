@@ -1,0 +1,55 @@
+# KHOBAR Kelas Online
+
+Aplikasi kelas online mandiri KHOBAR (Kelas Halaqoh Bahasa Arab). Tema dan komponennya sama dengan aplikasi KHOBAR. Bedanya ada di aturan: kelas berbasis angkatan, materi terbuka bertahap, tidak ada absensi, dan kelulusan dihitung otomatis.
+
+- **Tampilan**: `index.html` di GitHub Pages.
+- **Server**: `apps-script/Kode.gs` (Google Apps Script yang menempel di satu Google Sheet).
+- **Waktu**: semua buka/kunci memakai jam server WIB, bukan jam HP peserta.
+- **Keamanan**: Sheet tidak dibuka untuk publik. Kunci jawaban tidak dikirim ke browser karena penilaian dilakukan di server. Password disimpan sebagai hash.
+
+## Memasang (sekali saja)
+
+1. Buat Google Sheet baru, misalnya "KHOBAR Kelas Online – Data". **Jangan dibagikan ke publik.**
+2. Di Sheet: **Ekstensi → Apps Script**. Hapus isi `Code.gs`, tempel isi `apps-script/Kode.gs`.
+   Buka ⚙ Setelan proyek, centang "Tampilkan file manifes appsscript.json", lalu tempel isi `apps-script/appsscript.json`.
+3. Di editor Apps Script, pilih fungsi `siapkanSheet` lalu klik **Jalankan**, dan izinkan aksesnya.
+   Tab yang dibuat: Akun, Kelas, Unit, Soal, Angkatan, (tersembunyi:) Pendaftaran, Progres, Percobaan, Sesi.
+   Kelas **Pengantar Ilmu Sharaf** (49 unit) dan **Angkatan 1** (status `draf`) langsung terisi.
+4. **Terapkan → Deployment baru → Aplikasi web**. Jalankan sebagai: *Saya*. Akses: *Siapa saja*. Salin alamat `/exec`.
+5. Di `index.html` baris 4, ganti `ISI_ALAMAT_EXEC_APPS_SCRIPT` dengan alamat `/exec` tadi.
+6. Aktifkan GitHub Pages di repo ini (Settings → Pages → branch `main`, folder `/`).
+7. Buka aplikasinya. Layar pertama meminta pembuatan **akun admin**. Admin masuk dengan nomor WA + password.
+
+Saat mengubah `Kode.gs` di kemudian hari, pakai **Kelola deployment → Edit → Versi baru**, bukan "Deployment baru", supaya alamat `/exec` tidak berubah.
+
+## Mengisi kelas lewat Sheet (Fase 1)
+
+Dashboard admin baru dibuat di Fase 2. Untuk sementara, semua data diisi langsung di Sheet. Perubahan langsung berlaku. Bila belum terlihat, pakai menu **KHOBAR → Terapkan perubahan sekarang**.
+
+| Tab | Yang diisi |
+|---|---|
+| **Angkatan** | `tanggal_mulai` (sebaiknya hari Senin), tautan grup WA ikhwan/akhawat, lalu ubah `status` menjadi `buka`. `batas_normal` dan `batas_toleransi` boleh dikosongkan: otomatis 1 bulan + 1 bulan. |
+| **Unit** | `judul` (judul bab), `konten` (ringkasan, dengan format sama seperti menu Materi KHOBAR: `# judul`, `- butir`, `**tebal**`), dan `audio_url`. |
+| **Soal** | Kolom pertama `paket_soal_id` (mis. `PIS-TH01`, `PIS-TP1`, `PIS-UA`), lalu kolom TSV bank soal KHOBAR apa adanya: Tipe, Bab, Soal, A–F, Kunci, Pembahasan, Poin. Hasil impor TSV lama bisa langsung ditempel setelah kolom paket. |
+| **Kelas** | `aturan_json` mengatur hari aktif, jam rilis, masa normal/toleransi, batas lulus, bobot, dan jumlah kesempatan. Semua bisa diubah per kelas. |
+
+**Audio**: unggah MP3 ke folder Google Drive milik akun yang men-deploy (tidak perlu dibagikan), lalu tempel tautan berbagi atau ID filenya di `audio_url`. Server hanya mengirim audio ke peserta yang kuncinya sudah terbuka. Agar cepat dimuat dari HP, simpan audio dalam **MP3 mono 48–64 kbps** (±4–5 MB untuk 10 menit).
+
+**Soal uraian** tidak dinilai otomatis, jadi jangan dipakai di tes kelas ini.
+
+**Lupa password**: menu **KHOBAR → Atur ulang password peserta…**, masukkan nomor WA. Password baru 6 angka akan tampil dan bisa dikirim ke peserta.
+
+## Aturan yang berjalan (Pengantar Ilmu Sharaf)
+
+- Rilis setiap hari aktif (Senin–Sabtu) pukul 08.00 WIB. Bab 1–5 di pekan 1 (Senin–Jumat), tes pekanan di hari Sabtu, dan ujian akhir di Senin pekan 5.
+- Dua kunci: waktu rilis sudah lewat **dan** urutannya diikuti (materi N butuh materi N−1 dan tes harian N−1; tes harian butuh materinya; tes pekanan butuh lima tes harian pekan itu; ujian butuh keempat tes pekanan).
+- Tombol "Selesai mendengar" aktif setelah audio diputar ≥95%, dan posisi terakhir disimpan. "Selesai membaca" aktif setelah teks digulir sampai bawah.
+- Tes: 2 kesempatan, nilai tertinggi yang dipakai. Nilai akhir = harian 20% + pekanan 30% + ujian 50%. Lulus bila semua tes wajib dikerjakan dan nilai akhir ≥ 60.
+- Pendaftar setelah angkatan dimulai masuk daftar tunggu, lalu otomatis ditempatkan begitu ada angkatan berikutnya yang berstatus `buka`.
+- Setelah masa toleransi berakhir, materi dan tes angkatan itu tertutup. Riwayatnya tetap ada.
+
+## Fase
+
+- [x] Fase 1: repo + tema, Sheet + Apps Script, daftar/masuk/beranda, materi dua kunci, tes dengan penilaian di server, status otomatis.
+- [ ] Fase 2: dashboard admin dan tindakan manual, kuis latihan, transkrip & sertifikat PDF + halaman verifikasi.
+- [ ] Fase 3: riwayat lintas angkatan, ekspor, penyempurnaan.
