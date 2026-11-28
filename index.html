@@ -705,6 +705,12 @@ iframe.drive-pemutar{width:100%;height:360px;border:0;border-radius:10px;backgro
 .grid2 .input,.grid3 .input{min-width:0;width:100%}
 /* daftar bernomor di ringkasan */
 .ringkasan ol{margin:2px 0 8px 22px}.ringkasan ol li{margin:2px 0}
+/* tabel di ringkasan (tashrif, wazan, dll.): bisa digeser ke samping di HP */
+.ringkasan .tabel-bungkus{overflow-x:auto;margin:8px 0 12px;-webkit-overflow-scrolling:touch}
+.ringkasan table{border-collapse:collapse;min-width:100%;font-size:14px;line-height:1.5}
+.ringkasan th,.ringkasan td{border:1px solid var(--garis);padding:6px 10px;text-align:start;vertical-align:middle}
+.ringkasan th{background:var(--bg);font-weight:600;white-space:nowrap}
+.ringkasan td.ar,.ringkasan th.ar{font-family:var(--font-arab);font-size:calc(14px * var(--skala-arab));line-height:1.6;text-align:center;white-space:nowrap;padding:4px 8px}.ringkasan th.ar{font-weight:700;font-size:calc(13px * var(--skala-arab))}
 @media (max-width:420px){.lembar-kaki .btn{min-width:0;flex:1 1 auto;padding-left:12px;padding-right:12px}.lembar-kaki .btn-teks{flex:0 0 auto}}
 </style>
 </head>
@@ -1571,8 +1577,8 @@ function layarSetup() {
   f.onsubmit = function (e) { e.preventDefault(); proses(f.querySelector('button[type=submit]'), function () { return call('setup', nilaiForm(f)); }).then(function (r) { simpanToken(r.token); muatBoot(); }, function () {}); };
 }
 function infoAngkatan(k) {
-  if (k.angkatan) return '<span class="chip hijau">' + h(k.angkatan.nama) + ' · mulai ' + h(k.angkatan.label) + '</span>';
-  return k.buka ? '<span class="chip aksen">Daftar tunggu angkatan berikutnya</span>' : '<span class="chip">Pendaftaran belum dibuka</span>';
+  if (k.angkatan) return '<span class="chip hijau">' + h(k.angkatan.nama) + ' · mulai ' + h(k.angkatan.label) + (k.angkatan.sisa !== null && k.angkatan.sisa <= 10 ? ' · sisa ' + k.angkatan.sisa + ' kursi' : '') + '</span>';
+  return k.buka ? '<span class="chip aksen">' + (k.penuh ? 'Kuota ' + h(k.penuh) + ' penuh · daftar tunggu' : 'Daftar tunggu angkatan berikutnya') + '</span>' : '<span class="chip">Pendaftaran belum dibuka</span>';
 }
 function layarDaftar(kelasAwal) {
   $('#app').innerHTML = '<div class="memuat"><div><div class="spin"></div>Memuat…</div></div>';
@@ -1619,7 +1625,7 @@ function layarDaftar(kelasAwal) {
 function lembarSambut(p, b) {
   var grup = b && b.angkatan && b.angkatan.grup;
   lembar({ judul: 'Pendaftaran berhasil', tanpaFokus: true, isi: '<div class="layar-tengah" style="min-height:0;padding:0"><div><div class="ikon-besar" style="background:var(--hijau-muda);color:var(--hijau);width:64px;height:64px;border-radius:20px;display:grid;place-items:center;margin:0 auto 12px">' + ik('centang') + '</div>' +
-    '<p style="margin-bottom:10px">Alhamdulillah. ' + (p.antre ? 'Angkatan yang sedang berjalan sudah dimulai, jadi Anda masuk <b>daftar tunggu angkatan berikutnya</b>. Jadwalnya akan tampil di Beranda.' :
+    '<p style="margin-bottom:10px">Alhamdulillah. ' + (p.antre ? (p.penuh ? 'Kuota ' + h(p.penuh) + ' sudah penuh' : 'Angkatan yang sedang berjalan sudah dimulai') + ', jadi Anda masuk <b>daftar tunggu angkatan berikutnya</b>. Jadwalnya akan tampil di Beranda.' :
       'Anda terdaftar di <b>' + h(p.angkatan) + '</b>' + (b && b.periode ? ', mulai <b>' + h(b.periode.mulaiLabel) + '</b> pukul ' + h(String(b.aturan.jamRilis).replace(':', '.')) + ' WIB' : '') + '.') + '</p>' +
     (grup ? '<p class="hint">Silakan bergabung ke grup WhatsApp angkatan untuk pengumuman.</p>' : '') + '</div></div>',
     kaki: (grup ? '<a class="btn btn-wa" href="' + h(grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Gabung grup WA</a>' : '') + '<button class="btn btn-utama" data-batal>Lanjut</button>' });
@@ -2070,7 +2076,7 @@ function berandaAdmin(el) {
       '<div class="judul-bag"><h2>Angkatan</h2><button class="btn btn-utama btn-kecil" id="b-ak-baru">' + ik('tambah', 'mini') + 'Angkatan baru</button></div>' +
       (d.angkatan.length ? '<div class="daftar">' + d.angkatan.map(function (a) {
         return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + chipFase(a.fase) + '</div>' +
-          '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · masa normal sampai ' + h(a.normalLabel) : '') + '</div>' +
+          '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · masa normal sampai ' + h(a.normalLabel) : '') + ' · <b>' + a.terisi + (a.kuota ? '/' + a.kuota : '') + ' peserta</b>' + (a.kuota && a.terisi >= a.kuota ? ' <span class="chip oranye">Penuh</span>' : '') + '</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + (a.fase === 'selesai' ? '<span class="chip">Angkatan ditutup · data tetap tersimpan</span>' : '<span class="chip ' + (a.status === 'buka' ? 'hijau' : '') + '">' + (a.status === 'buka' ? (a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' : 'Pendaftar baru → daftar tunggu') : a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf') + '</span>') + '<span class="chip">' + a.jumlah + ' peserta</span></div>' +
           '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-utama btn-kecil" data-dash="' + a.id + '">' + ik('grafik', 'mini') + 'Dashboard</button><button class="btn btn-garis btn-kecil" data-ubah-ak="' + a.id + '">' + ik('pensil', 'mini') + 'Ubah</button></div></div>';
       }).join('') + '</div>' : kosongHtml('lapis', 'Belum ada angkatan', 'Buat angkatan pertama untuk membuka pendaftaran.')) +
@@ -2088,6 +2094,7 @@ function formAngkatan(a, ringkas, selesai) {
     fld('Tanggal mulai', 'mulai', a.mulai || '', { tipe: 'date', hint: 'Sebaiknya hari Senin. Bab 1 terbuka pukul jam rilis pada tanggal ini.' }) +
     '<div class="grid2">' + fld('Akhir masa normal', 'batasNormal', a.batasNormal || '', { tipe: 'date', hint: 'Kosongkan: otomatis sesuai aturan kelas.' }) +
     fld('Akhir masa toleransi', 'batasToleransi', a.batasToleransi || '', { tipe: 'date', hint: 'Kosongkan: otomatis.' }) + '</div>' +
+    fld('Kuota peserta', 'kuota', a.kuota === undefined ? 50 : a.kuota, { tipe: 'number', hint: 'Bila penuh, pendaftar berikutnya otomatis masuk angkatan selanjutnya yang dibuka (atau daftar tunggu sampai angkatan itu dibuat). Isi 0 untuk tanpa batas.' }) +
     fld('Tautan grup WA ikhwan', 'grupIkhwan', a.grupIkhwan || '', { ph: 'https://chat.whatsapp.com/…' }) + fld('Tautan grup WA akhawat', 'grupAkhawat', a.grupAkhawat || '', { ph: 'https://chat.whatsapp.com/…' }) +
     pilihChip('Pendaftaran', 'status', a.status, [{ v: 'draf', t: 'Draf' }, { v: 'buka', t: 'Dibuka' }, { v: 'tutup', t: 'Ditutup' }], { seg: 1, hint: '"Dibuka": calon peserta bisa mendaftar sampai tanggal mulai. Pendaftar sesudahnya masuk daftar tunggu angkatan berikutnya.' }) + '</form>',
     kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-simpan>Simpan</button>',
@@ -2648,8 +2655,8 @@ function layarLanding(kode) {
       '<div class="lp-bag"><h2>Yang Anda dapatkan</h2><p class="sub-lp">Dirancang untuk orang dewasa yang belajar mandiri dari HP.</p><div class="lp-grid">' +
       L.benefit.map(function (b, i) { return '<div class="lp-ben"><span class="ik-lp">' + ik(IKON_BEN[i % IKON_BEN.length]) + '</span><div><b>' + h(b.judul) + '</b><span>' + h(b.teks || '') + '</span></div></div>'; }).join('') + '</div></div>' +
       '<div class="lp-bag"><h2>Jadwal angkatan</h2>' + (ak ? '<div class="lp-jadwal"><div><small>Pendaftaran sampai</small><b>' + h(ak.tutupDaftar) + '</b></div><div><small>Kelas dimulai</small><b>' + h(ak.mulaiLabel) + ', ' + jam + ' WIB</b></div>' +
-        '<div><small>Masa belajar sampai</small><b>' + h(ak.normalLabel) + '</b></div><div><small>Masa toleransi sampai</small><b>' + h(ak.tolLabel) + '</b></div></div>' :
-        '<div class="lp-ringkas">' + (bisaDaftar ? 'Angkatan ' + (d.berjalan ? h(d.berjalan.nama) + ' ' : '') + 'sudah berjalan. Pendaftar baru masuk daftar tunggu angkatan berikutnya dan akan dikabari jadwalnya.' : 'Pendaftaran angkatan berikutnya belum dibuka. Pantau info dari ' + h(d.sosmed || 'KHOBAR') + '.') + '</div>') + '</div>' +
+        '<div><small>Masa belajar sampai</small><b>' + h(ak.normalLabel) + '</b></div><div><small>Masa toleransi sampai</small><b>' + h(ak.tolLabel) + '</b></div>' + (ak.kuota ? '<div><small>Kuota</small><b>' + (ak.sisa <= 10 ? 'Tersisa ' + ak.sisa + ' kursi' : ak.kuota + ' peserta') + '</b></div>' : '') + '</div>' :
+        '<div class="lp-ringkas">' + (bisaDaftar && d.penuh ? 'Kuota ' + h(d.penuh) + ' sudah penuh. Pendaftar baru masuk daftar tunggu angkatan berikutnya dan akan dikabari jadwalnya.' : bisaDaftar ? 'Angkatan ' + (d.berjalan ? h(d.berjalan.nama) + ' ' : '') + 'sudah berjalan. Pendaftar baru masuk daftar tunggu angkatan berikutnya dan akan dikabari jadwalnya.' : 'Pendaftaran angkatan berikutnya belum dibuka. Pantau info dari ' + h(d.sosmed || 'KHOBAR') + '.') + '</div>') + '</div>' +
       '<div class="lp-bag"><h2>Cara belajarnya</h2><p class="sub-lp">Tanpa tatap muka dan tanpa absensi. Yang dicatat hanya materi yang sudah disimak dan nilai tes.</p><div class="lp-alur">' +
       alur.map(function (a, i) { return '<div><i>' + (i + 1) + '</i><p><b>' + h(a[0]) + '</b><span>' + h(a[1]) + '</span></p></div>'; }).join('') + '</div></div>' +
       '<div class="lp-bag"><h2>Cocok untuk</h2><ul class="lp-untuk">' + L.untuk.map(function (u) { return '<li>' + ik('centang') + '<span>' + h(u) + '</span></li>'; }).join('') + '</ul></div>' +
@@ -3099,13 +3106,29 @@ function arahTeks(s) {
   var m = s.match(/[A-Za-zÀ-ɏ]|[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/);
   return m && /[^\x00-ɏ]/.test(m[0]) ? 'rtl' : 'ltr';
 }
-/** Ringkasan: "# " judul kecil, "- " butir, "1. " butir bernomor, "> " catatan, **tebal**, *miring* atau _miring_. */
+/** Ringkasan: "| a | b |" tabel (baris kedua "|---|---|" = baris pertama jadi judul kolom), "# " judul kecil, "- " butir, "1. " butir bernomor, "> " catatan, **tebal**, *miring* atau _miring_. */
 function fmtRingkasan(s) {
   var html = '', daftar = '';
   var isi = function (x) { return bungkusAr(h(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?!\w)/g, '$1<i>$2</i>').replace(/(^|[\s(])_(?!\s)([^_]+?)_(?=[\s.,;:!?)]|$)/g, '$1<i>$2</i>')); };
   var tutup = function () { if (daftar) { html += '</' + daftar + '>'; daftar = ''; } };
+  var tabel = [];
+  var selTabel = function (t) { return t.replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); }); };
+  var tutupTabel = function () {
+    if (!tabel.length) return;
+    var pisah = tabel.length > 1 && /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(tabel[1]);
+    var rows = tabel.filter(function (t, i) { return !(pisah && i === 1); }).map(selTabel), kol = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+    var acuan = rows[0].filter(function (c) { return c; }), rtl = acuan.length && acuan.every(function (c) { return arahTeks(c) === 'rtl'; });
+    var sel = function (c, tag) { var ar = c && arahTeks(c) === 'rtl'; return '<' + tag + (ar ? ' class="ar" dir="rtl"' : '') + '>' + isi(c) + '</' + tag + '>'; };
+    html += '<div class="tabel-bungkus" dir="' + (rtl ? 'rtl' : 'ltr') + '"><table>' + rows.map(function (r, i) {
+      while (r.length < kol) r.push('');
+      return (pisah && i === 0 ? '<thead>' : i === (pisah ? 1 : 0) ? '<tbody>' : '') + '<tr>' + r.map(function (c) { return sel(c, pisah && i === 0 ? 'th' : 'td'); }).join('') + '</tr>' + (pisah && i === 0 ? '</thead>' : '');
+    }).join('') + '</tbody></table></div>';
+    tabel = [];
+  };
   String(s || '').split('\n').forEach(function (baris) {
     var t = baris.trim(), m;
+    if (/^\|.*\|$/.test(t) && t.length > 2) { tutup(); tabel.push(t); return; }
+    tutupTabel();
     if ((m = t.match(/^[-•]\s+(.*)$/)) || (m = t.match(/^\d+[.)]\s+(.*)$/))) {
       var jenis = /^\d/.test(t) ? 'ol' : 'ul';
       if (daftar !== jenis) { tutup(); html += '<' + jenis + '>'; daftar = jenis; }
@@ -3117,9 +3140,67 @@ function fmtRingkasan(s) {
     else if (!t) html += '<div class="sela"></div>';
     else html += '<p dir="' + arahTeks(t) + '"' + (arahTeks(t) === 'rtl' ? ' class="baris-ar"' : '') + '>' + isi(t) + '</p>';
   });
-  tutup();
+  tutup(); tutupTabel();
   return '<div class="ringkasan teks-soal">' + html + '</div>';
 }
+
+/* ================= tombol kembali HP ================= */
+/* Chrome di Android melewati entri riwayat yang dibuat tanpa sentuhan pengguna, sehingga tombol kembali
+   langsung menutup aplikasi. Karena itu entri baru hanya dibuat sesudah pengguna menyentuh layar:
+   Lapisan yang belum punya entri dibuatkan pada sentuhan berikutnya. */
+RW.sentuh = false;
+['pointerup', 'touchend', 'mousedown', 'keydown'].forEach(function (ev) {
+  document.addEventListener(ev, function () { RW.sentuh = true; setTimeout(rwPastikan, 400); }, true);
+});
+/* Tiap pembukaan aplikasi punya penanda sendiri, supaya entri riwayat dari sebelum muat ulang tidak terbaca sebagai "maju". */
+RW.sesi = Math.random().toString(36).slice(2, 8);
+try { history.replaceState({ kh: 0, s: RW.sesi }, '', location.pathname + location.search); } catch (e) {}
+function rwPush() {
+  RW.pos++; RW.sentuh = false;
+  try { history.pushState({ kh: RW.pos, s: RW.sesi }, '', '#v' + RW.pos); } catch (e) {}
+}
+var rwUbahAsli = rwUbah;
+rwUbah = function (st) { rwUbahAsli(st && st.s === RW.sesi ? st : { kh: 0 }); };
+/* Entri paling bawah hanya dibuat sesudah sentuhan, jadi tidak pernah dilewati Chrome; entri di atasnya boleh
+   menyusul sekaligus (kalaupun Chrome melompatinya, tetap mendarat di dalam aplikasi). */
+function rwPastikan() { if (!RW.siap || !RW.sentuh) return; while (RW.pos < rwDalam()) rwPush(); }
+
+/* ================= salinan materi & audio di HP ================= */
+/* Ringkasan bab yang pernah dibuka langsung tampil dari HP (diperbarui diam-diam di belakang).
+   Audio yang sudah pernah diputar disimpan di HP, jadi pemutaran berikutnya tidak mengunduh ulang. */
+var callAsli = call, AUDIO_VER = {}, CACHE_AUDIO = 'khobar-audio-kelas-online';
+function kunciMateri(d) { return 'kh_c_materi|' + d.pid + '|' + d.unitId; }
+function kunciAudio(unitId) { return new URL('__audio/' + encodeURIComponent(unitId) + '?v=' + (AUDIO_VER[unitId] || ''), location.href).href; }
+call = function (aksi, data) {
+  if (aksi === 'materiBuka') {
+    var k = kunciMateri(data), lokal = ambilLokal(k);
+    var segar = callAsli(aksi, data).then(function (m) { taruhLokal(k, m); if (m.audioVer) AUDIO_VER[data.unitId] = m.audioVer; return m; });
+    if (lokal) { segar.catch(function () {}); if (lokal.audioVer) AUDIO_VER[data.unitId] = lokal.audioVer; return Promise.resolve(lokal); }
+    return segar;
+  }
+  if (aksi === 'materiSelesai') return callAsli(aksi, data).then(function (r) {
+    var k = kunciMateri(data), lokal = ambilLokal(k); if (lokal) { lokal.selesai = true; taruhLokal(k, lokal); } return r;
+  });
+  if (aksi === 'audioAmbil' && window.caches && AUDIO_VER[data.unitId]) {
+    var kunci = kunciAudio(data.unitId), wadah = null;
+    var unduh = function () {
+      return callAsli(aksi, data).then(function (a) {
+        if (!a.b64) return a;
+        var blob = b64Blob(a.b64, a.mime);
+        if (wadah) wadah.put(kunci, new Response(blob, { headers: { 'Content-Type': a.mime || 'audio/mpeg' } })).catch(function () {});
+        return { url: URL.createObjectURL(blob) };
+      });
+    };
+    return caches.open(CACHE_AUDIO).then(function (c) { wadah = c; return c.match(kunci); }).catch(function () { return null; }).then(function (r) {
+      if (!r) return unduh();
+      return r.blob().then(function (b) { return b.size ? { url: URL.createObjectURL(b) } : unduh(); }, unduh);
+    });
+  }
+  return callAsli(aksi, data);
+};
+/* Saat keluar, audio dan salinan materi di HP ikut dihapus. */
+var keluarLokalAsli = keluarLokal;
+keluarLokal = function () { try { if (window.caches) caches.delete(CACHE_AUDIO); } catch (e) {} keluarLokalAsli(); };
 
 mulai();
 

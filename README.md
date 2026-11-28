@@ -75,6 +75,12 @@ Isi kolom di Sheet (bila mengedit langsung):
 - **Dashboard angkatan → Pengingat (n)**: daftar peserta yang perlu diingatkan, disusun otomatis dari progres masing-masing. Jenis pesan dipilih otomatis (belum mulai, materi hari ini, tes harian belum dikerjakan, tertinggal, tes pekanan, ujian, masa toleransi, remedial, belum bayar, selamat lulus, ajak daftar lagi). Tombol WA membuka WhatsApp dengan pesan yang sudah terisi nama dan detailnya; Anda tinggal menekan kirim. Yang sudah dikirim hari ini ditandai. Dari lembar peserta juga ada tombol **Kirim WA** dengan pilihan template. Template bisa diubah di **Pengaturan → Template pesan WA**.
 - **Format ringkasan materi**: `# Judul kecil`, `- butir`, `1. butir bernomor`, `> catatan` (kotak hijau), `**tebal**`, `*miring*` atau `_miring_`, dan baris kosong untuk jarak. Teks Arab otomatis memakai huruf Arab. Baris campuran (Indonesia + Arab) dibaca kiri-ke-kanan.
 
+## Kuota angkatan, tombol kembali, tabel, salinan di HP (versi 1.7)
+- **Kuota per angkatan** (bawaan 50, diubah di form angkatan; 0 = tanpa batas). Bila penuh, pendaftar berikutnya otomatis masuk angkatan berikutnya yang sudah dibuka; bila belum ada, masuk daftar tunggu dan otomatis ditempatkan begitu angkatan baru dibuat, urut tanggal daftar. Kursi yang kosong karena peserta dibatalkan/dipindah langsung diisi daftar tunggu.
+- **Tombol kembali HP** menutup lembar atau kembali ke halaman sebelumnya; aplikasi baru tertutup setelah dua kali kembali di Beranda. (Chrome Android melewati entri riwayat yang dibuat tanpa sentuhan, jadi entri baru dibuat setelah sentuhan pertama.)
+- **Tabel di ringkasan**: `| Bentuk | Kata | Arti |`, lalu baris `|---|---|---|` agar baris pertama menjadi judul kolom. Tabel yang judulnya Arab semua dibaca kanan-ke-kiri. Tabel lebar bisa digeser di HP.
+- **Salinan di HP**: ringkasan bab yang pernah dibuka langsung tampil; audio yang pernah diputar disimpan di HP sehingga tidak diunduh ulang (diunduh ulang otomatis bila file audio diganti; dihapus saat keluar akun).
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.
