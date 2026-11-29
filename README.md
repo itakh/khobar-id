@@ -85,6 +85,11 @@ Isi kolom di Sheet (bila mengedit langsung):
 - Menu **Soal** di tiap unit tes: ketuk soal untuk mengubahnya (tipe, teks, pilihan, kunci, pembahasan, bab, poin, nomor urut), **Soal baru** untuk mengisi satu per satu, **Hapus**, dan pratinjau tampilan peserta dengan kunci ditandai. Ada keyboard Arab yang mengetik di kolom terakhir yang diketuk. Tempel TSV tetap tersedia.
 - **Kunci paket:** selama ada peserta di angkatan yang masa belajarnya (termasuk toleransi/perpanjangan) belum berakhir yang sudah mengerjakan paket itu, soal hanya bisa direvisi isinya: tidak bisa ditambah, dihapus, digeser, diganti tipe, atau diganti lewat impor. Begitu masa angkatan itu berakhir, paket bebas diubah untuk angkatan berikutnya. Nilai angkatan lama tidak berubah karena nilai disimpan saat tes dikirim.
 
+## Mode peserta untuk admin (versi 1.9)
+- Menu **Kelas & Materi → Lihat sebagai peserta**. **Pratinjau**: semua bab dan tes terbuka, kesempatan tes tak terbatas, untuk mengecek audio, ringkasan, dan soal. **Ikut angkatan**: admin terdaftar di angkatan dan melihat persis seperti peserta (terkunci sesuai jadwal).
+- Pendaftaran admin ditandai kolom `uji` di tab Pendaftaran dan tidak dihitung di dashboard, peringkat, kuota, pengingat, alumni, papan kuis peserta, kunci paket soal, maupun nomor sertifikat (nomornya `KHOBAR/PIS/CONTOH`). Penilaian kelas dari mode ini tidak disimpan.
+- Label **Pratinjau / Ikut angkatan** di bagian atas: ketuk untuk **Mulai ulang** (hapus progres uji) atau **Kembali ke admin**.
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.
