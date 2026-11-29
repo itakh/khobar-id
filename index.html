@@ -1783,7 +1783,7 @@ VIEW.beranda = function (el) {
       '<div class="hint" style="margin:-8px 2px 12px">' + h(d.kelas.nama) + (d.angkatan ? ' · ' + h(d.angkatan.nama) : '') + (d.percobaanKe > 1 ? ' · percobaan ke-' + d.percobaanKe : '') + ' ' + chipStatus(d.status) + '</div>' +
       kartuWaktu(d) + kartuBayar(d) + (d.fase === 'bayar' ? '' : kartuHariIni(d)) +
       '<div class="stat-grid">' + stat('buku', 'var(--merek-muda)', 'var(--merek)', pr.materi + '/' + pr.totalMateri, 'bab selesai', 'unit') +
-      stat('bintang', 'var(--aksen-muda)', 'var(--aksen-tua)', fNilai(d.nilaiAkhir), ikut ? 'nilai akhir sementara' : 'nilai akhir', 'riwayat') + '</div>' +
+      stat('bintang', 'var(--aksen-muda)', 'var(--aksen-tua)', fNilai(ikut && d.nilaiSementara !== undefined ? d.nilaiSementara : d.nilaiAkhir), ikut ? 'nilai sementara' : 'nilai akhir', 'riwayat') + '</div>' +
       '<div class="kartu" style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>Progres materi</b><span class="hint">' + pr.materi + ' dari ' + pr.totalMateri + ' bab</span></div>' +
       '<div class="uj-progres" style="margin-top:8px;border-radius:9px;height:8px"><i style="width:' + (pr.totalMateri ? pr.materi / pr.totalMateri * 100 : 0) + '%"></i></div>' +
       '<p class="hint" style="margin-top:8px">Lulus bila semua tes wajib dikerjakan dan nilai akhir minimal ' + d.aturan.batasLulus + '.</p></div>' +
@@ -2036,8 +2036,9 @@ VIEW.riwayat = function (el) {
   muatSegar(el, 'riwayat', {}, function (list) {
     el.innerHTML = list.length ? '<div class="daftar">' + list.map(function (p) {
       return '<div class="kartu"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:15px">' + h(p.kelas) + '</b><div class="hint">' + h(p.angkatan) + ' · percobaan ke-' + p.percobaanKe + (p.mulai ? ' · mulai ' + h(fTgl(p.mulai)) : '') + '</div></div>' + chipStatus(p.status) + '</div>' +
-        '<div style="display:flex;gap:16px;align-items:center;margin-top:12px"><div><div class="nilai-besar">' + fNilai(p.nilaiAkhir) + '</div><div class="hint">' + (['menunggu', 'aktif', 'toleransi'].indexOf(p.status) >= 0 ? 'nilai sementara' : 'nilai akhir') + '</div></div><div style="flex:1">' +
-        Object.keys(p.rinci || {}).map(function (k) { return '<div class="detail-row" style="padding:5px 0"><span>' + h(NAMA_BOBOT[k] || k) + '</span><b>' + fNilai(p.rinci[k]) + '</b></div>'; }).join('') + '</div></div>' +
+        '<div style="display:flex;gap:16px;align-items:center;margin-top:12px"><div><div class="nilai-besar">' + fNilai(['menunggu', 'aktif', 'toleransi'].indexOf(p.status) >= 0 && p.nilaiSementara !== undefined ? p.nilaiSementara : p.nilaiAkhir) + '</div><div class="hint">' + (['menunggu', 'aktif', 'toleransi'].indexOf(p.status) >= 0 ? 'nilai sementara' : 'nilai akhir') + '</div></div><div style="flex:1">' +
+        (function () { var jalan = ['menunggu', 'aktif', 'toleransi'].indexOf(p.status) >= 0 && p.rinciSementara, r = jalan ? p.rinciSementara : (p.rinci || {});
+          return Object.keys(r).map(function (k) { return '<div class="detail-row" style="padding:5px 0"><span>' + h(NAMA_BOBOT[k] || k) + '</span><b>' + (r[k] === null ? '<span style="color:var(--muted);font-weight:400">belum</span>' : fNilai(r[k])) + '</b></div>'; }).join(''); })() + '</div></div>' +
         (p.status === 'lulus' && p.noSertifikat ? '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn btn-aksen btn-kecil" data-sert="' + p.id + '">' + ik('piagam', 'mini') + 'Sertifikat & transkrip</button><span class="hint">No. ' + h(p.noSertifikat) + '</span></div>' +
           (!S.boot.saya.namaArab ? '<p class="hint" style="margin-top:8px">Ingin nama dalam huruf Arab tampil di sertifikat? Isi di menu Profil.</p>' : '') : '') + '</div>';
     }).join('') + '</div>' : kosongHtml('bintang', 'Belum ada riwayat', 'Kelas yang pernah Anda ikuti akan tampil di sini.');

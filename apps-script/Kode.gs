@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.8.0';
+var VERSI = '1.8.1';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -531,7 +531,7 @@ function ringkas_(st, saya) {
   var materi = units.filter(function (x) { return x.tipe === 'materi'; });
   var berikut = units.filter(function (x) { return x.wajib && !x.selesai; })[0] || null;
   return {
-    id: st.p.id, status: st.status, fase: st.fase, percobaanKe: +st.p.percobaan_ke || 1, nilaiAkhir: st.nilaiAkhir, rinci: st.rinci, semuaTes: st.semuaTes,
+    id: st.p.id, status: st.status, fase: st.fase, percobaanKe: +st.p.percobaan_ke || 1, nilaiAkhir: st.nilaiAkhir, nilaiSementara: nilaiSementara_(st), rinci: st.rinci, semuaTes: st.semuaTes,
     kelas: { id: st.kelas.id, kode: st.kelas.kode, nama: st.kelas.nama },
     aturan: { batasLulus: st.aturan.batas_lulus, bobot: st.aturan.bobot, kesempatan: st.aturan.kesempatan, jamRilis: st.aturan.jam_rilis },
     angkatan: ak ? { id: ak.id, nama: ak.nama, grup: saya.jenis_kelamin === 'P' ? ak.link_grup_akhawat : ak.link_grup_ikhwan } : null,
@@ -736,7 +736,7 @@ AKSI.riwayat = function (d, saya) {
   return baca_('Pendaftaran').filter(function (p) { return p.akun_id === saya.id; }).map(function (p) {
     var st = hitung_(p), per = st.periode;
     return { id: p.id, kelas: st.kelas.nama, kode: st.kelas.kode, angkatan: st.angkatan ? st.angkatan.nama : 'Daftar tunggu', percobaanKe: +p.percobaan_ke || 1, status: st.status,
-      nilaiAkhir: st.nilaiAkhir, rinci: st.rinci, mulai: per ? per.mulai : '', tanggalDaftar: +p.tanggal_daftar || 0, tanggalLulus: +p.tanggal_lulus || 0, noSertifikat: p.no_sertifikat || '' };
+      nilaiAkhir: st.nilaiAkhir, nilaiSementara: nilaiSementara_(st), rinciSementara: rinciSementara_(st).rinci, rinci: st.rinci, mulai: per ? per.mulai : '', tanggalDaftar: +p.tanggal_daftar || 0, tanggalLulus: +p.tanggal_lulus || 0, noSertifikat: p.no_sertifikat || '' };
   }).sort(function (a, b) { return b.tanggalDaftar - a.tanggalDaftar; });
 };
 
@@ -1373,6 +1373,21 @@ AKSI.landing = function (d) {
 };
 
 /* ================= peringkat angkatan ================= */
+/** Nilai sementara: bobot sama dengan nilai akhir, tetapi hanya atas tes yang sudah dibuka (terlewat = 0).
+    Dipakai di Beranda, Riwayat, dan Peringkat supaya angkanya sama. Di akhir kelas sama dengan nilai akhir. */
+function nilaiSementara_(st) { return rinciSementara_(st).nilai; }
+/** Rata-rata tiap jenis tes atas tes yang sudah dibuka (null = belum ada yang dibuka). */
+function rinciSementara_(st) {
+  var tes = st.units.filter(function (x) { return x.wajib && TIPE_TES.indexOf(x.tipe) >= 0; }), tot = 0, wt = 0, rinci = {};
+  Object.keys(st.aturan.bobot).forEach(function (tp) {
+    var w = +st.aturan.bobot[tp] || 0, us = tes.filter(function (x) { return x.tipe === tp && !x.kunciWaktu; });
+    if (!w) return;
+    if (!us.length) { rinci[tp] = null; return; }
+    var rata = us.reduce(function (n, x) { return n + (x.nilai || 0); }, 0) / us.length;
+    rinci[tp] = Math.round(rata * 10) / 10; tot += w * rata; wt += w;
+  });
+  return { nilai: wt ? Math.round(tot / wt * 10) / 10 : 0, rinci: rinci };
+}
 /** Urutan: nilai akhir (tinggi) → jumlah pengerjaan tes wajib (sedikit) → total durasi (cepat). */
 function peringkat_(ak) {
   var akun = petaAkun_(), dur = {};
@@ -1380,13 +1395,7 @@ function peringkat_(ak) {
   var rows = baca_('Pendaftaran').filter(function (p) { return p.angkatan_id === ak.id && STATUS_TUTUP.indexOf(p.status) < 0; }).map(function (p) {
     var st = hitung_(p), a = akun[p.akun_id] || {}, tes = st.units.filter(function (x) { return x.wajib && TIPE_TES.indexOf(x.tipe) >= 0; });
     var coba = tes.reduce(function (n, x) { return n + x.dikerjakan; }, 0), durasi = tes.reduce(function (n, x) { return n + (dur[p.id + '|' + x.id] || 0); }, 0);
-    /* nilai sementara: bobot sama dengan nilai akhir, tetapi hanya atas tes yang sudah dibuka (terlewat = 0); di akhir kelas sama dengan nilai akhir */
-    var tot = 0, wt = 0;
-    Object.keys(st.aturan.bobot).forEach(function (tp) {
-      var w = +st.aturan.bobot[tp] || 0, us = tes.filter(function (x) { return x.tipe === tp && !x.kunciWaktu; });
-      if (!w || !us.length) return; tot += w * us.reduce(function (n, x) { return n + (x.nilai || 0); }, 0) / us.length; wt += w;
-    });
-    var sementara = wt ? Math.round(tot / wt * 10) / 10 : 0;
+    var sementara = nilaiSementara_(st);
     return { pid: p.id, akunId: p.akun_id, nama: a.nama || 'Peserta', kota: a.kota || '', nilai: st.fase === 'tutup' ? st.nilaiAkhir : sementara, nilaiAkhir: st.nilaiAkhir, percobaan: coba, durasi: durasi, tesSelesai: tes.filter(function (x) { return x.dikerjakan; }).length, totalTes: tes.length, status: st.status, _st: st };
   });
   rows.sort(function (a, b) { return b.nilai - a.nilai || a.percobaan - b.percobaan || a.durasi - b.durasi || (a.nama < b.nama ? -1 : 1); });
