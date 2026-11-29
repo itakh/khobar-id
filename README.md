@@ -81,6 +81,10 @@ Isi kolom di Sheet (bila mengedit langsung):
 - **Tabel di ringkasan**: `| Bentuk | Kata | Arti |`, lalu baris `|---|---|---|` agar baris pertama menjadi judul kolom. Tabel yang judulnya Arab semua dibaca kanan-ke-kiri. Tabel lebar bisa digeser di HP.
 - **Salinan di HP**: ringkasan bab yang pernah dibuka langsung tampil; audio yang pernah diputar disimpan di HP sehingga tidak diunduh ulang (diunduh ulang otomatis bila file audio diganti; dihapus saat keluar akun).
 
+## Editor soal (versi 1.8)
+- Menu **Soal** di tiap unit tes: ketuk soal untuk mengubahnya (tipe, teks, pilihan, kunci, pembahasan, bab, poin, nomor urut), **Soal baru** untuk mengisi satu per satu, **Hapus**, dan pratinjau tampilan peserta dengan kunci ditandai. Ada keyboard Arab yang mengetik di kolom terakhir yang diketuk. Tempel TSV tetap tersedia.
+- **Kunci paket:** selama ada peserta di angkatan yang masa belajarnya (termasuk toleransi/perpanjangan) belum berakhir yang sudah mengerjakan paket itu, soal hanya bisa direvisi isinya: tidak bisa ditambah, dihapus, digeser, diganti tipe, atau diganti lewat impor. Begitu masa angkatan itu berakhir, paket bebas diubah untuk angkatan berikutnya. Nilai angkatan lama tidak berubah karena nilai disimpan saat tes dikirim.
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.

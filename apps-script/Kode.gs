@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.7.0';
+var VERSI = '1.8.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -150,9 +150,9 @@ function sel_(v) {
   return v;
 }
 /** Baca satu tab menjadi daftar objek. _r = nomor baris di Sheet. */
-function baca_(nama) {
-  if (MEMO[nama]) return MEMO[nama];
-  var tetap = TABEL_TETAP.indexOf(nama) >= 0, kunci = 'tb_' + nama + '_' + versiCache_();
+function baca_(nama, segar) {
+  if (MEMO[nama] && !segar) return MEMO[nama];
+  var tetap = TABEL_TETAP.indexOf(nama) >= 0 && !segar, kunci = 'tb_' + nama + '_' + versiCache_();
   if (tetap) { var c = cacheAmbil_(kunci); if (c) return (MEMO[nama] = c); }
   var v = lembar_(nama).getDataRange().getValues(), kepala = v[0].map(function (x) { return String(x).trim(); }), out = [];
   for (var i = 1; i < v.length; i++) {
@@ -1040,12 +1040,87 @@ adminAksi_('adminUnitHapus', function (d) {
   bersihkanCache();
   return r;
 });
+/* ---------- editor soal ----------
+   Nomor soal dipakai sebagai penanda jawaban (PIS-TH01#3), dan nilai peserta disimpan saat tes dikirim.
+   Jadi selama masih ada peserta di angkatan yang BELUM berakhir yang sudah mengerjakan paket ini, soal hanya
+   boleh direvisi isinya (tidak ditambah, dihapus, atau digeser). Begitu masa angkatan itu berakhir, paket bebas
+   diubah untuk angkatan berikutnya; nilai angkatan lama tetap aman karena sudah tersimpan. */
+function barisPaket_(paket, segar) { return baca_('Soal', segar).filter(function (r) { return teks_(r.paket_soal_id) === paket && teks_(r.Soal); }); }
+function kunciPaket_(paket) {
+  var unit = {}; baca_('Unit').forEach(function (u) { if (teks_(u.paket_soal_id) === paket && String(u.tipe).toLowerCase() !== 'kuis') unit[u.id] = u.kelas_id; });
+  if (!Object.keys(unit).length) return null;
+  var pend = {}; baca_('Pendaftaran').forEach(function (p) { pend[p.id] = p; });
+  var ak = {}; baca_('Angkatan').forEach(function (a) { ak[a.id] = a; });
+  var kls = {}; baca_('Kelas').forEach(function (k) { kls[k.id] = k; });
+  var kini = Date.now(), nama = {}, n = 0;
+  baca_('Percobaan').forEach(function (c) {
+    if (!unit[c.unit_id]) return;
+    var p = pend[c.pendaftaran_id]; if (!p || STATUS_TUTUP.indexOf(p.status) >= 0) return;
+    var a = ak[p.angkatan_id]; if (!a) return;
+    var per = periode_(p, a, aturan_(kls[p.kelas_id]));
+    if (per && kini <= per.tolMs) { nama[a.nama] = 1; n++; }
+  });
+  return n ? { angkatan: Object.keys(nama).join(', ') } : null;
+}
+function cekKunciPaket_(paket) {
+  var k = kunciPaket_(paket);
+  if (k) throw Galat('Paket ' + paket + ' sudah dikerjakan peserta ' + k.angkatan + ' yang masih berjalan. Soalnya hanya bisa direvisi (tidak ditambah, dihapus, atau digeser) sampai masa angkatan itu berakhir.');
+}
 adminAksi_('adminSoal', function (d) {
   var paket = teks_(d.paket);
-  return baca_('Soal').filter(function (r) { return teks_(r.paket_soal_id) === paket && teks_(r.Soal); }).map(function (r) {
+  var list = barisPaket_(paket).map(function (r) {
     var o = {}; TABEL.Soal.slice(1).forEach(function (k) { o[k] = teks_(r[k]); }); return o;
   });
+  var k = kunciPaket_(paket);
+  // bentuk lama (array) tetap didukung lewat properti: aplikasi baru membaca .soal & .kunci
+  return { soal: list, kunci: k ? k.angkatan : '' };
 });
+/** Simpan satu soal: no = nomor soal (1, 2, …) untuk mengubah, kosong untuk soal baru; ke = nomor tujuan bila digeser. */
+adminAksi_('adminSoalSimpan', function (d) {
+  var paket = teks_(d.paket), b = d.soal || {};
+  if (!paket) throw Galat('Paket soal belum dipilih.');
+  var alasan = cekBarisSoal_(b); if (alasan) throw Galat(alasan + '.');
+  var nilai = { Tipe: teks_(b.tipe).toUpperCase(), Bab: teks_(b.bab), Soal: teks_(b.soal), Kunci: teks_(b.kunci), Pembahasan: teks_(b.pembahasan), Poin: teks_(b.poin) || '1' };
+  'ABCDEF'.split('').forEach(function (h) { nilai[h] = teks_(b[h]); });
+  var r = kunciTulis_(function () {
+    var rows = barisPaket_(paket, true), no = +d.no || 0, ke = +d.ke || 0;
+    if (no && (no < 1 || no > rows.length)) throw Galat('Soal nomor ' + no + ' tidak ditemukan. Muat ulang daftar soal.');
+    var terkunci = kunciPaket_(paket);
+    if (no && (!ke || ke === no)) {
+      if (terkunci && nilai.Tipe !== teks_(rows[no - 1].Tipe).toUpperCase()) throw Galat('Tipe soal tidak bisa diubah selama paket ini dipakai angkatan yang masih berjalan.');
+      ubah_('Soal', rows[no - 1], nilai); delete MEMO.Soal; return { no: no };
+    }
+    if (terkunci) cekKunciPaket_(paket);
+    var data = rows.map(function (x) { var o = {}; TABEL.Soal.forEach(function (k) { o[k] = x[k]; }); return o; });
+    var baru = Object.assign({ paket_soal_id: paket }, nilai);
+    if (no) data.splice(no - 1, 1);
+    var tujuan = Math.max(1, Math.min(ke || (no || data.length + 1), data.length + 1));
+    data.splice(tujuan - 1, 0, baru);
+    tulisUlangPaket_(paket, rows, data);
+    return { no: tujuan };
+  });
+  bersihkanCache();
+  return r;
+});
+adminAksi_('adminSoalHapus', function (d) {
+  var paket = teks_(d.paket);
+  var r = kunciTulis_(function () {
+    cekKunciPaket_(paket);
+    var rows = barisPaket_(paket, true), no = +d.no || 0;
+    if (no < 1 || no > rows.length) throw Galat('Soal tidak ditemukan. Muat ulang daftar soal.');
+    hapusBaris_('Soal', [rows[no - 1]]);
+    return true;
+  });
+  bersihkanCache();
+  return r;
+});
+function tulisUlangPaket_(paket, lama, data) {
+  hapusBaris_('Soal', lama);
+  if (!data.length) return;
+  var s = lembar_('Soal'), k = kepala_('Soal');
+  s.getRange(s.getLastRow() + 1, 1, data.length, k.length).setNumberFormat('@').setValues(data.map(function (o) { return k.map(function (x) { return o[x] === undefined || o[x] === null ? '' : String(o[x]); }); }));
+  delete MEMO.Soal;
+}
 var TIPE_SOAL_SAH = ['PG', 'PGB', 'BS', 'ISIAN', 'JODOH', 'URAIAN'];
 function cekBarisSoal_(b) {
   var tipe = teks_(b.tipe).toUpperCase(), kunci = teks_(b.kunci), opsi = 'ABCDEF'.split('').filter(function (h) { return teks_(b[h]); });
@@ -1067,6 +1142,7 @@ adminAksi_('adminSoalImpor', function (d) {
   baris.forEach(function (b, i) { var a = cekBarisSoal_(b); if (a) salah.push({ baris: i + 1, alasan: a }); });
   if (salah.length) return { salah: salah, disimpan: 0 };
   var r = kunciTulis_(function () {
+    cekKunciPaket_(paket);
     if (d.mode === 'ganti') hapusBaris_('Soal', baca_('Soal').filter(function (x) { return teks_(x.paket_soal_id) === paket; }));
     var nilai = baris.map(function (b) {
       var t = teks_(b.tipe).toUpperCase();
