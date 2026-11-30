@@ -1737,8 +1737,10 @@ function perbaruiDari(d) {
 /* ================= halaman ================= */
 var VIEW = {};
 function kelasBisaDiikuti() {
-  var ikut = pendaftaranIkut().map(function (p) { return p.kelasId; });
-  return S.boot.kelas.filter(function (k) { return k.buka && ikut.indexOf(k.id) < 0; });
+  /* kelas yang sedang diikuti atau sudah lulus tidak ditawarkan lagi; kelas yang belum lulus ditawarkan di kartu statusnya sendiri */
+  var ikut = pendaftaranIkut().map(function (p) { return p.kelasId; }), lulus = S.boot.pendaftaran.filter(function (p) { return p.status === 'lulus'; }).map(function (p) { return p.kelasId; });
+  var ulang = S.beranda && ['tidak_lulus', 'tidak_selesai'].indexOf(S.beranda.status) >= 0 ? S.beranda.kelas.id : '';
+  return S.boot.kelas.filter(function (k) { return k.buka && ikut.indexOf(k.id) < 0 && lulus.indexOf(k.id) < 0 && k.id !== ulang; });
 }
 function kartuDaftarKelas(judul) {
   var kelas = kelasBisaDiikuti();
@@ -1755,13 +1757,13 @@ function tawarkanKelas(kode) {
   if (pendaftaranIkut().some(function (p) { return p.kelasId === k.id; })) return toast('Anda sudah terdaftar di ' + k.nama + '.', 'info');
   if (!k.buka) return toast('Pendaftaran ' + k.nama + ' belum dibuka.', 'info');
   konfirmasi({ judul: 'Daftar ' + h(k.nama) + '?', pesan: 'Akun Anda dipakai untuk semua kelas. ' + (+k.biaya > 0 ? 'Biaya ' + rupiah(k.biaya) + ', dibayar setelah mendaftar.' : 'Kelas ini gratis.'), ya: 'Daftar' }).then(function (y) {
-    if (y) call('daftarKelas', { kelasId: k.id }).then(function (p) { S.pid = p.id; store.set('kho_pid', p.id); S.sambut = p; muatBoot(); }, function (e) { toast(e.message, 'galat'); });
+    if (y) call('daftarKelas', { kelasId: k.id }).then(function (p) { S.pid = p.id; store.set('kho_pid', p.id); S.sambut = p; try { store.del(kunciSalinan()); } catch (e) {} muatBoot(); }, function (e) { toast(e.message, 'galat'); });
   });
 }
 function pasangDaftarKelas(el) {
   $$('[data-dk]', el).forEach(function (b) {
     b.onclick = function () {
-      proses(b, function () { return call('daftarKelas', { kelasId: b.dataset.dk }); }).then(function (p) { S.pid = p.id; store.set('kho_pid', p.id); S.sambut = p; muatBoot(); }, function () {});
+      proses(b, function () { return call('daftarKelas', { kelasId: b.dataset.dk }); }).then(function (p) { S.pid = p.id; store.set('kho_pid', p.id); S.sambut = p; try { store.del(kunciSalinan()); } catch (e) {} muatBoot(); }, function () {});
     };
   });
 }
@@ -1770,7 +1772,13 @@ function kartuHariIni(d) {
   var u = unitBerikut(d);
   if (d.status === 'lulus') return '<div class="kartu banner">' + '<span class="bulat">' + ik('piala') + '</span><div class="isi"><b>Alhamdulillah, Anda lulus</b><span>Nilai akhir ' + fNilai(d.nilaiAkhir) + '. Sertifikat dan transkrip siap diunduh.</span></div><button class="btn btn-aksen btn-kecil" data-sert="' + d.id + '">' + ik('unduh', 'mini') + 'Unduh</button></div>';
   if (['tidak_lulus', 'tidak_selesai', 'dipindah', 'batal'].indexOf(d.status) >= 0)
-    return '<div class="kartu"><b>' + h(LABEL_STATUS[d.status][0]) + '</b><p class="hint" style="margin-top:4px">' + (d.status === 'tidak_lulus' ? 'Nilai akhir ' + fNilai(d.nilaiAkhir) + ', belum mencapai ' + d.aturan.batasLulus + '. ' : d.status === 'tidak_selesai' ? 'Masa angkatan berakhir sebelum semua tes dikerjakan. ' : '') + 'Anda bisa mendaftar lagi di angkatan berikutnya.</p></div>';
+    return '<div class="kartu"><b>' + h(LABEL_STATUS[d.status][0]) + '</b><p class="hint" style="margin-top:4px">' + (d.status === 'tidak_lulus' ? 'Nilai akhir ' + fNilai(d.nilaiAkhir) + ', belum mencapai ' + d.aturan.batasLulus + '. ' : d.status === 'tidak_selesai' ? 'Masa angkatan berakhir sebelum semua tes dikerjakan. ' : '') + (function () {
+      var k = d.status === 'tidak_lulus' || d.status === 'tidak_selesai' ? S.boot.kelas.filter(function (x) { return x.id === d.kelas.id; })[0] : null;
+      if (!k) return 'Anda bisa mendaftar lagi di angkatan berikutnya.</p>';
+      if (!k.buka) return 'Anda bisa mengulang dari awal di angkatan berikutnya. Pendaftarannya belum dibuka; pantau info dari KHOBAR.</p>';
+      return 'Anda bisa <b>mengulang dari awal</b> di angkatan berikutnya. Nilai dan riwayat angkatan ini tetap tersimpan.</p>' + infoAngkatan(k) +
+        '<div style="margin-top:12px"><button class="btn btn-utama btn-kecil" data-dk="' + k.id + '">' + ik('daftar', 'mini') + 'Daftar ulang</button></div>';
+    })() + '</div>';
   if (!u) {
     var ulang = d.units.filter(function (x) { return x.wajib && x.sisa > 0 && x.terbuka && x.nilai < 100; });
     if (d.semuaTes && d.nilaiAkhir < d.aturan.batasLulus) return '<div class="kartu"><b>Nilai akhir ' + fNilai(d.nilaiAkhir) + ', sedikit lagi menuju ' + d.aturan.batasLulus + '</b><p class="hint" style="margin-top:4px">' +
@@ -1807,7 +1815,7 @@ VIEW.beranda = function (el) {
       '<div class="uj-progres" style="margin-top:8px;border-radius:9px;height:8px"><i style="width:' + (pr.totalMateri ? pr.materi / pr.totalMateri * 100 : 0) + '%"></i></div>' +
       '<p class="hint" style="margin-top:8px">Lulus bila semua tes wajib dikerjakan dan nilai akhir minimal ' + d.aturan.batasLulus + '.</p></div>' +
       (d.angkatan && d.angkatan.grup ? '<a class="btn btn-wa btn-blok" style="margin-top:12px" href="' + h(d.angkatan.grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Grup WhatsApp ' + h(d.angkatan.nama) + (saya.jk === 'P' ? ' (akhawat)' : ' (ikhwan)') + '</a>' : '') +
-      kartuDaftarKelas(pendaftaranIkut().length ? 'Kelas lain yang dibuka' : '');
+      kartuDaftarKelas(pendaftaranIkut().length || S.beranda ? 'Kelas lain yang dibuka' : '');
     pasangPemilihKelas(el, function () { VIEW.beranda(el); });
     pasangKartuBayar(el, d, function () { VIEW.beranda(el); });
     pasangDaftarKelas(el);
