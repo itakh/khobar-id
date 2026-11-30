@@ -2666,6 +2666,7 @@ var CSS_LP = [
   '.lp-hero .btn{margin-top:22px}',
   '.lp-bag{max-width:980px;margin:0 auto;padding:34px 18px 4px}',
   '.lp-bag h2{font-size:22px;color:var(--lp-tua);margin-bottom:4px}.lp-bag .sub-lp{color:var(--muted);font-size:14px;margin-bottom:16px;line-height:1.6}',
+  '.lp-penuh{margin:4px auto 16px;max-width:300px;font-size:13.5px;line-height:1.5;color:#F2DE9E;font-weight:600}',
   '.lp-ringkas{font-size:15.5px;line-height:1.75;color:var(--teks);background:#fff;border-radius:18px;padding:18px 20px;box-shadow:var(--bayang)}',
   '.lp-grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:720px){.lp-grid{grid-template-columns:1fr 1fr 1fr}}',
   '.lp-ben{background:#fff;border-radius:18px;padding:16px;box-shadow:var(--bayang);display:flex;gap:12px;align-items:flex-start}',
@@ -2719,7 +2720,8 @@ function layarLanding(kode) {
       '<h1>' + h(k.nama) + '</h1>' + (L.judulArab ? '<div class="ar">' + h(L.judulArab) + '</div>' : '') + '<p class="tg">' + h(L.tagline) + '</p>' +
       '<div class="lp-harga">' + (+k.biaya > 0 ? '<small>Biaya</small>' + rupiah(k.biaya) : 'GRATIS') + '</div>' +
       '<div class="lp-fakta">' + (ak ? '<span>' + ik('jam') + 'Mulai ' + h(ak.mulaiLabel) + '</span>' : '') + '<span>' + ik('buku') + f.bab + ' bab · ' + (f.pekan || 4) + ' pekan</span><span>' + ik('putar') + '±10 menit/hari</span><span>' + ik('piagam') + 'Sertifikat</span></div>' +
-      (bisaDaftar ? '<a class="btn btn-aksen" href="' + urlDaftar(k.kode) + '">' + ik('daftar') + 'Daftar sekarang</a>' : '') + '</section>' +
+      (bisaDaftar && d.penuh ? '<p class="lp-penuh">Kuota ' + h(d.penuh) + ' sudah penuh. Pendaftar baru masuk daftar tunggu angkatan berikutnya.</p>' : bisaDaftar && ak && ak.kuota && ak.sisa <= 10 ? '<p class="lp-penuh">Tersisa ' + ak.sisa + ' kursi</p>' : '') +
+      (bisaDaftar ? '<a class="btn btn-aksen" href="' + urlDaftar(k.kode) + '">' + ik('daftar') + (d.penuh ? 'Daftar di daftar tunggu' : 'Daftar sekarang') + '</a>' : '') + '</section>' +
       '<div class="lp-bag"><div class="lp-ringkas">' + h(L.ringkasan) + '</div></div>' +
       '<div class="lp-bag"><h2>Yang Anda dapatkan</h2><p class="sub-lp">Dirancang untuk orang dewasa yang belajar mandiri dari HP.</p><div class="lp-grid">' +
       L.benefit.map(function (b, i) { return '<div class="lp-ben"><span class="ik-lp">' + ik(IKON_BEN[i % IKON_BEN.length]) + '</span><div><b>' + h(b.judul) + '</b><span>' + h(b.teks || '') + '</span></div></div>'; }).join('') + '</div></div>' +
