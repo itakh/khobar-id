@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.10.0';
+var VERSI = '1.11.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -956,6 +956,22 @@ adminAksi_('adminAngkatanSimpan', function (d) {
   return { id: r };
 });
 
+/* ---------- daftar tunggu ---------- */
+/** Pendaftar yang belum masuk angkatan (kuota penuh / angkatan belum dibuka), urut tanggal daftar = urutan antrean. */
+adminAksi_('adminAntrean', function () {
+  var akun = {}; baca_('Akun').forEach(function (a) { akun[a.id] = a; });
+  var kelas = {}; baca_('Kelas').forEach(function (k) { kelas[k.id] = k; });
+  var kini = Date.now(), per = {};
+  pendNyata_().filter(function (p) { return !p.angkatan_id && STATUS_TUTUP.indexOf(p.status) < 0; })
+    .sort(function (a, b) { return tgl_ms_(a.tanggal_daftar) - tgl_ms_(b.tanggal_daftar); })
+    .forEach(function (p) {
+      var k = kelas[p.kelas_id], a = akun[p.akun_id] || {}; if (!k) return;
+      var g = per[k.id] || (per[k.id] = { kelasId: k.id, kelas: k.nama, peserta: [], angkatan: angkatanKelas_(k.id).filter(function (x) { var s = String(x.status).toLowerCase(); return s === 'buka' || s === 'berjalan'; }).map(function (x) { var q = infoKuota_(x); return { id: x.id, nama: x.nama, mulai: labelTgl_(tgl_(x.tanggal_mulai), true), terisi: q.terisi, kuota: q.kuota }; }) });
+      g.peserta.push({ pid: p.id, nama: a.nama || '-', jk: a.jenis_kelamin || '', wa: a.no_wa || '', kota: a.kota || '', daftar: tgl_ms_(p.tanggal_daftar), percobaanKe: +p.percobaan_ke || 1 });
+    });
+  return Object.keys(per).map(function (id) { return per[id]; });
+});
+
 /* ---------- tindakan manual ---------- */
 function pendaftaranAdmin_(pid) { var p = baca_('Pendaftaran').filter(function (x) { return x.id === pid; })[0]; if (!p) throw Galat('Data pendaftaran tidak ditemukan.'); return p; }
 adminAksi_('adminPindah', function (d) {
@@ -963,6 +979,8 @@ adminAksi_('adminPindah', function (d) {
     var p = pendaftaranAdmin_(d.pid), ak = baca_('Angkatan').filter(function (x) { return x.id === d.angkatanId; })[0];
     if (!ak || ak.kelas_id !== p.kelas_id) throw Galat('Pilih angkatan tujuan di kelas yang sama.');
     if (ak.id === p.angkatan_id) throw Galat('Peserta sudah berada di angkatan itu.');
+    /* dari daftar tunggu: cukup ditempatkan, tanpa membuat pendaftaran baru (admin boleh melewati kuota) */
+    if (!p.angkatan_id) { ubah_('Pendaftaran', p, { angkatan_id: ak.id }); return { pid: p.id, kelas: p.kelas_id }; }
     ubah_('Pendaftaran', p, { status: 'dipindah' });
     var baru = { id: idBaru_('P'), akun_id: p.akun_id, angkatan_id: ak.id, kelas_id: p.kelas_id, percobaan_ke: p.percobaan_ke, status: 'menunggu', nilai_akhir: '', tanggal_daftar: Date.now() };
     tambah_('Pendaftaran', baru);
