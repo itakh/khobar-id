@@ -90,6 +90,10 @@ Isi kolom di Sheet (bila mengedit langsung):
 - Pendaftaran admin ditandai kolom `uji` di tab Pendaftaran dan tidak dihitung di dashboard, peringkat, kuota, pengingat, alumni, papan kuis peserta, kunci paket soal, maupun nomor sertifikat (nomornya `KHOBAR/PIS/CONTOH`). Penilaian kelas dari mode ini tidak disimpan.
 - Label **Pratinjau / Ikut angkatan** di bagian atas: ketuk untuk **Mulai ulang** (hapus progres uji) atau **Kembali ke admin**.
 
+## Pemilih kelas & susun otomatis (versi 1.10)
+- Ganti kelas lewat tombol dropdown di atas halaman (admin: Kelas & Materi; peserta: Beranda, Materi, Peringkat). Pilihannya muncul sebagai lembar dari bawah di HP.
+- **Susun otomatis**: saat membuat kelas baru (atau tombol di kelas yang masih kosong), isi jumlah bab dan bab per pekan; semua unit dibuat sekaligus: materi + tes harian per hari aktif, kuis latihan + tes pekanan di hari aktif terakhir tiap pekan, ujian akhir di hari aktif pertama sesudah pekan terakhir. ID: KODE-M01, KODE-TH01, KODE-KL1, KODE-TP1, KODE-UA.
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.

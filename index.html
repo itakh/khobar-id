@@ -710,6 +710,15 @@ iframe.drive-pemutar{width:100%;height:360px;border:0;border-radius:10px;backgro
 .kartu-mulai .km-label{font-size:13px;font-weight:600;letter-spacing:.3px;color:#E8CC80}
 .kartu-mulai .nilai-besar{color:#fff;font-size:28px;margin:6px 0}
 .kartu-mulai .km-ket{font-size:13px;line-height:1.5;color:rgba(255,255,255,.82)}
+/* pemilih kelas */
+.pilih-kelas{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--garis);border-radius:14px;padding:10px 14px;margin-bottom:12px;cursor:pointer;font-family:inherit}
+.pilih-kelas .pk-isi{flex:1;min-width:0;display:flex;flex-direction:column}
+.pilih-kelas small{font-size:11.5px;color:var(--muted)}
+.pilih-kelas b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.daftar-pilihan{display:flex;flex-direction:column;gap:8px}
+.opsi-pilihan{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--garis);border-radius:14px;padding:12px 14px;cursor:pointer;font-family:inherit}
+.opsi-pilihan span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.opsi-pilihan small{color:var(--muted);font-size:12.5px}
+.opsi-pilihan.on{border-color:var(--merek);background:var(--merek-muda)}.opsi-pilihan.on .i{color:var(--merek)}
 /* mode peserta (admin) */
 .chip-mode{display:inline-flex;align-items:center;gap:6px;background:var(--aksen-muda);color:var(--aksen-tua);border:0;border-radius:999px;padding:6px 10px;font-weight:600;font-size:12px;font-family:inherit;white-space:nowrap;cursor:pointer;margin-left:auto;margin-right:8px}
 .chip-mode .ik{width:14px;height:14px}
@@ -2263,12 +2272,13 @@ VIEW.kelas = function (el) {
     var at = k.aturan, grup = {}, urut = [];
     k.units.forEach(function (u) { var g = u.tipe === 'ujian' ? 'akhir' : u.pekan || '-'; if (!grup[g]) { grup[g] = []; urut.push(g); } grup[g].push(u); });
     var kurang = k.units.filter(function (u) { return (u.tipe === 'materi' && !u.konten && !u.audio) || (u.tipe !== 'materi' && !u.soal); });
-    el.innerHTML = (list.length > 1 ? '<div class="filter" style="margin-bottom:12px">' + list.map(function (x) { return '<button data-k="' + x.id + '" class="' + (x.id === k.id ? 'on' : '') + '">' + h(x.nama) + '</button>'; }).join('') + '</div>' : '') +
+    el.innerHTML = (list.length > 1 ? tombolPilihKelas(k.nama, list.length) : '') +
       '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:16px">' + h(k.nama) + '</b><div class="hint">Kode ' + h(k.kode) + ' · ' + labelBiaya(k.biaya) + (k.aktif ? '' : ' · nonaktif') + '</div></div><button class="btn btn-garis btn-kecil" id="b-ubah-kelas">' + ik('pensil', 'mini') + 'Aturan</button></div>' +
       '<div class="hint" style="margin-top:8px;line-height:1.6">Rilis ' + h(at.jam_rilis.replace(':', '.')) + ' WIB pada hari ' + at.hari_aktif.map(function (x) { return HARI_PENDEK[x]; }).join(', ') + '<br>Masa normal ' + at.masa_normal_bulan + ' bulan + toleransi ' + at.masa_toleransi_bulan + ' bulan · lulus ≥ ' + at.batas_lulus +
       '<br>Bobot: harian ' + at.bobot.tes_harian + '%, pekanan ' + at.bobot.tes_pekanan + '%, ujian ' + at.bobot.ujian + '% · kesempatan ' + at.kesempatan.tes_harian + '/' + at.kesempatan.tes_pekanan + '/' + at.kesempatan.ujian + '<br>Waktu: harian ' + (at.durasi.tes_harian || '∞') + ' mnt, pekanan ' + (at.durasi.tes_pekanan || '∞') + ' mnt, ujian ' + (at.durasi.ujian || '∞') + ' mnt · kuis ' + (at.detik_kuis || '∞') + ' dtk/soal</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-utama btn-kecil" id="b-landing">' + ik('layar', 'mini') + 'Landing page</button><button class="btn btn-garis btn-kecil" id="b-sbg">' + ik('mata', 'mini') + 'Lihat sebagai peserta</button><button class="btn btn-garis btn-kecil" id="b-bagikan">' + ik('tautan', 'mini') + 'Tautan & QR</button><button class="btn btn-garis btn-kecil" id="b-flyer">' + ik('gambar', 'mini') + 'Flyer</button></div></div>' +
       (kurang.length ? '<div class="peringatan" style="margin-top:12px">' + ik('awas') + '<span><b>' + kurang.length + ' unit belum lengkap</b> (materi tanpa ringkasan/audio, atau tes tanpa soal). Peserta akan melihat pesan "belum disiapkan" di unit itu.</span></div>' : '') +
+      (k.units.length ? '' : '<div class="kartu" style="margin-top:12px;text-align:center"><b>Kelas ini belum punya unit</b><p class="hint" style="margin:6px 0 12px">Buat semua bab, tes harian, kuis latihan, tes pekanan, dan ujian akhir sekaligus.</p><button class="btn btn-utama" id="b-susun">' + ik('kilat') + 'Susun otomatis</button></div>') +
       urut.map(function (g) {
         return '<div class="judul-bag"><h2>' + (g === 'akhir' ? 'Ujian akhir' : 'Pekan ' + g) + '</h2></div><div class="daftar">' + grup[g].map(function (u) {
           var lengkap = u.tipe === 'materi' ? (u.konten || u.audio) : u.soal;
@@ -2278,9 +2288,10 @@ VIEW.kelas = function (el) {
       }).join('') +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn btn-garis btn-kecil" id="b-unit-baru">' + ik('tambah', 'mini') + 'Unit baru</button><button class="btn btn-garis btn-kecil" id="b-kelas-baru">' + ik('tambah', 'mini') + 'Kelas baru</button></div>';
     var segar = function () { VIEW.kelas(el); };
-    $$('[data-k]', el).forEach(function (b) { b.onclick = function () { S.kelasId = b.dataset.k; segar(); }; });
+    var pk = $('[data-pilih-kelas]', el); if (pk) pk.onclick = function () { pilihanBawah('Pilih kelas', list.map(function (x) { return { id: x.id, t: x.nama, sub: 'Kode ' + x.kode + (x.biaya ? ' · berbayar' : ' · gratis') + (x.aktif === false ? ' · nonaktif' : '') + ' · ' + x.units.length + ' unit' }; }), k.id, function (id) { S.kelasId = id; segar(); }); };
     $('#b-ubah-kelas', el).onclick = function () { formKelas(k, segar); };
     $('#b-landing', el).onclick = function () { editorLanding(k); };
+    if ($('#b-susun', el)) $('#b-susun', el).onclick = function () { lembarSusun(k, segar); };
     $('#b-sbg', el).onclick = function () { lembarModePeserta(k); };
     $('#b-bagikan', el).onclick = function () { lembarBagikan(k); };
     $('#b-flyer', el).onclick = function () { lembarFlyer(k); };
@@ -2303,10 +2314,12 @@ function formKelas(k, selesai) {
     '<div class="sub-judul">Batas waktu per pengerjaan (menit, 0 = tanpa batas)</div><div class="grid3">' + fld('Tes harian', 'dh', (at.durasi || {}).tes_harian === undefined ? 15 : at.durasi.tes_harian, { tipe: 'number' }) + fld('Tes pekanan', 'dp', (at.durasi || {}).tes_pekanan === undefined ? 30 : at.durasi.tes_pekanan, { tipe: 'number' }) + fld('Ujian akhir', 'du', (at.durasi || {}).ujian === undefined ? 60 : at.durasi.ujian, { tipe: 'number' }) + '</div>' +
     fld('Kuis latihan: detik per soal (0 = tanpa batas)', 'dk', at.detik_kuis === undefined ? 20 : at.detik_kuis, { tipe: 'number' }) +
     '<div class="sub-judul">Kesempatan mengerjakan (nilai tertinggi dipakai)</div><div class="grid3">' + fld('Tes harian', 'kh', at.kesempatan.tes_harian, { tipe: 'number' }) + fld('Tes pekanan', 'kp', at.kesempatan.tes_pekanan, { tipe: 'number' }) + fld('Ujian akhir', 'ku', at.kesempatan.ujian, { tipe: 'number' }) + '</div>' +
-    pilihChip('Status', 'aktif', k.aktif ? 'Y' : 'N', [{ v: 'Y', t: 'Aktif' }, { v: 'N', t: 'Nonaktif' }], { seg: 1 }) + '</form>',
+    pilihChip('Status', 'aktif', k.aktif ? 'Y' : 'N', [{ v: 'Y', t: 'Aktif' }, { v: 'N', t: 'Nonaktif' }], { seg: 1 }) +
+    (baru ? '<div class="sub-judul">Susunan unit</div>' + bagianSusun() : '') + '</form>',
     kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-simpan>Simpan</button>',
     pasang: function (l) {
-      pasangPilih(l.el);
+      pasangPilih(l.el, function () { if (baru) pratinjauSusun(l); });
+      if (baru) { l.$$('[name=sBab],[name=sPer]').forEach(function (i) { i.addEventListener('input', function () { pratinjauSusun(l); }); }); pratinjauSusun(l); }
       l.$('[data-simpan]').onclick = function () {
         var x = nilaiForm(l.$('form'));
         if (+x.bh + +x.bp + +x.bu !== 100) return toast('Jumlah bobot harus 100%.', 'galat');
@@ -2314,6 +2327,7 @@ function formKelas(k, selesai) {
           aturan: { hari_aktif: x.hari.map(Number), jam_rilis: x.jam, masa_normal_bulan: x.normal, masa_toleransi_bulan: x.tol, batas_lulus: x.lulus,
             bobot: { tes_harian: x.bh, tes_pekanan: x.bp, ujian: x.bu }, kesempatan: { tes_harian: x.kh, tes_pekanan: x.kp, ujian: x.ku },
             durasi: { tes_harian: x.dh, tes_pekanan: x.dp, ujian: x.du }, detik_kuis: x.dk } };
+        if (baru && x.susunMode !== 'kosong') d.susun = dataSusun(x);
         proses(this, function () { return call('adminKelasSimpan', d); }).then(function (r) { S.kelasId = r.id; l.tutup(true); toast('Kelas tersimpan', 'sukses'); STATUS_PUB = null; if (selesai) selesai(); }, function () {});
       };
     } });
@@ -2390,6 +2404,40 @@ function imporPaket(u, mode, selesai) {
           if (r.salah.length) { urai(r.salah); toast(r.salah.length + ' baris bermasalah', 'galat'); return; }
           l.tutup(true); toast(r.disimpan + ' soal diimpor', 'sukses'); if (selesai) selesai();
         }, function () {});
+      };
+    } });
+}
+
+/* ---------- susun unit otomatis ---------- */
+function bagianSusun(tanpaCara) {
+  return (tanpaCara ? '' : pilihChip('Cara', 'susunMode', 'otomatis', [{ v: 'otomatis', t: 'Susun otomatis' }, { v: 'kosong', t: 'Kosongkan' }], { seg: 1 })) +
+    '<div id="kotak-susun"><div class="grid2">' + fld('Jumlah bab', 'sBab', 20, { tipe: 'number', mode: 'numeric' }) + fld('Bab per pekan', 'sPer', 5, { tipe: 'number', mode: 'numeric' }) + '</div>' +
+    pilihChip('Sertakan', 'sIsi', ['kuis', 'pekanan', 'ujian'], [{ v: 'kuis', t: 'Kuis latihan' }, { v: 'pekanan', t: 'Tes pekanan' }, { v: 'ujian', t: 'Ujian akhir' }], { multi: 1 }) +
+    '<div class="info" id="ringkas-susun"></div></div>';
+}
+function dataSusun(x) { var isi = x.sIsi || []; return { bab: +x.sBab || 20, perPekan: +x.sPer || 5, kuis: isi.indexOf('kuis') >= 0, pekanan: isi.indexOf('pekanan') >= 0, ujian: isi.indexOf('ujian') >= 0 }; }
+function pratinjauSusun(l, hariAktif) {
+  var x = nilaiForm(l.$('form') || l.el), kotak = l.$('#kotak-susun'); if (!kotak) return;
+  kotak.style.display = x.susunMode === 'kosong' ? 'none' : '';
+  var hari = (hariAktif || (x.hari || []).map(Number)).slice().sort(), d = dataSusun(x);
+  if (!hari.length) { l.$('#ringkas-susun').innerHTML = ik('infoi') + '<span>Pilih hari aktif dulu.</span>'; return; }
+  var per = Math.min(Math.max(1, d.perPekan), hari.length), pekan = Math.ceil(d.bab / per), akhir = HARI_PENDEK[hari[hari.length - 1]] || '';
+  var n = d.bab * 2 + (d.kuis ? pekan : 0) + (d.pekanan ? pekan : 0) + (d.ujian ? 1 : 0);
+  l.$('#ringkas-susun').innerHTML = ik('infoi') + '<span><b>' + n + ' unit</b> dalam <b>' + pekan + ' pekan</b>: ' + per + ' bab per pekan (materi + tes harian tiap hari aktif)' +
+    (d.kuis || d.pekanan ? ', ' + [d.kuis ? 'kuis latihan' : '', d.pekanan ? 'tes pekanan' : ''].filter(Boolean).join(' dan ') + ' setiap ' + akhir : '') +
+    (d.ujian ? ', ujian akhir di hari aktif pertama pekan ke-' + (pekan + 1) : '') + '.' + (d.perPekan > hari.length ? ' Bab per pekan dibatasi ' + hari.length + ' (jumlah hari aktif).' : '') + ' Unit tetap bisa diubah satu per satu.</span>';
+}
+function lembarSusun(k, selesai) {
+  lembar({ judul: 'Susun otomatis · ' + k.nama, isi: '<form>' + bagianSusun(true) + '</form>',
+    kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-ok>' + ik('kilat') + 'Buat unit</button>',
+    pasang: function (l) {
+      var hari = k.aturan.hari_aktif;
+      pasangPilih(l.el, function () { pratinjauSusun(l, hari); });
+      l.$$('[name=sBab],[name=sPer]').forEach(function (i) { i.addEventListener('input', function () { pratinjauSusun(l, hari); }); });
+      pratinjauSusun(l, hari);
+      l.$('[data-ok]').onclick = function () {
+        var d = dataSusun(nilaiForm(l.$('form')));
+        proses(this, function () { return call('adminKelasSusun', { id: k.id, susun: d }); }).then(function (r) { l.tutup(true); toast(r.unit + ' unit dibuat', 'sukses'); selesai(); }, function (e) { toast(e.message, 'galat'); });
       };
     } });
 }
@@ -3431,6 +3479,30 @@ function lembarModePeserta(k) {
       } });
   }, function (e) { toast(e.message, 'galat'); });
 }
+
+/* ================= pemilih kelas berbentuk dropdown (lembar dari bawah di HP) ================= */
+function tombolPilihKelas(nama, n) {
+  return '<button class="pilih-kelas" data-pilih-kelas><span class="pk-isi"><small>Kelas · ' + n + ' kelas</small><b>' + h(nama) + '</b></span>' + ik('turun') + '</button>';
+}
+function pilihanBawah(judul, items, aktif, pilih) {
+  lembar({ judul: judul, isi: '<div class="daftar-pilihan">' + items.map(function (x) {
+      return '<button class="opsi-pilihan' + (x.id === aktif ? ' on' : '') + '" data-id="' + h(x.id) + '"><span><b>' + h(x.t) + '</b>' + (x.sub ? '<small>' + h(x.sub) + '</small>' : '') + '</span>' + (x.id === aktif ? ik('centang') : '') + '</button>';
+    }).join('') + '</div>',
+    pasang: function (l) { l.$$('[data-id]').forEach(function (b) { b.onclick = function () { l.tutup(true); if (b.dataset.id !== aktif) pilih(b.dataset.id); }; }); } });
+}
+pemilihKelas = function () {
+  var ikut = pendaftaranIkut();
+  if (ikut.length < 2) return '';
+  var p = ikut.filter(function (x) { return x.id === S.pid; })[0] || ikut[0];
+  return tombolPilihKelas(p.kelas, ikut.length);
+};
+pasangPemilihKelas = function (el, ulang) {
+  var b = $('[data-pilih-kelas]', el); if (!b) return;
+  b.onclick = function () {
+    var ikut = pendaftaranIkut();
+    pilihanBawah('Pilih kelas', ikut.map(function (p) { return { id: p.id, t: p.kelas, sub: p.angkatan || '' }; }), S.pid, function (id) { S.pid = id; store.set('kho_pid', S.pid); ulang(); });
+  };
+};
 
 mulai();
 

@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.9.0';
+var VERSI = '1.10.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -811,6 +811,39 @@ function isiPengantarSharaf_() {
   MEMO = {};
 }
 
+/** Susun unit otomatis untuk kelas baru, pola sama dengan Pengantar Ilmu Sharaf:
+    tiap pekan beberapa bab (materi + tes harian per hari aktif), hari aktif terakhir pekan itu kuis latihan + tes pekanan,
+    lalu ujian akhir di hari aktif pertama sesudah pekan terakhir. */
+function susunUnit_(k, o) {
+  var at = aturan_(k), hariPekan = Math.max(1, at.hari_aktif.length), nBab = angka_(o.bab, 1, 200, 20), per = angka_(o.perPekan, 1, hariPekan, Math.min(5, hariPekan));
+  var nPekan = Math.ceil(nBab / per), kd = k.kode, n2 = function (n) { return ('0' + n).slice(-2); }, baris = [], urut = 0;
+  for (var pk = 1; pk <= nPekan; pk++) {
+    var awal = (pk - 1) * per + 1, akhir = Math.min(nBab, pk * per), hariAkhir = (pk - 1) * hariPekan + hariPekan;
+    for (var bab = awal; bab <= akhir; bab++) {
+      var hk = (pk - 1) * hariPekan + (bab - awal + 1);
+      baris.push([kd + '-M' + n2(bab), k.id, ++urut, 'materi', hk, pk, bab, 'Bab ' + bab, '', '', '', 'Y']);
+      baris.push([kd + '-TH' + n2(bab), k.id, ++urut, 'tes_harian', hk, pk, bab, 'Tes harian Bab ' + bab, '', '', kd + '-TH' + n2(bab), 'Y']);
+    }
+    if (o.kuis !== false) baris.push([kd + '-KL' + pk, k.id, ++urut, 'kuis_latihan', hariAkhir, pk, '', 'Kuis latihan ' + pk, '', '', kd + '-KL' + pk, 'N']);
+    if (o.pekanan !== false) baris.push([kd + '-TP' + pk, k.id, ++urut, 'tes_pekanan', hariAkhir, pk, '', 'Tes pekanan ' + pk + " (muraja'ah Bab " + awal + (akhir > awal ? '–' + akhir : '') + ')', '', '', kd + '-TP' + pk, 'Y']);
+  }
+  if (o.ujian !== false) baris.push([kd + '-UA', k.id, ++urut, 'ujian', nPekan * hariPekan + 1, nPekan + 1, '', 'Ujian akhir', '', '', kd + '-UA', 'Y']);
+  var sh = lembar_('Unit'), kol = kepala_('Unit');
+  sh.getRange(sh.getLastRow() + 1, 1, baris.length, kol.length).setValues(baris.map(function (b) { return kol.map(function (c) { var i = TABEL.Unit.indexOf(c); return i >= 0 ? b[i] : ''; }); }));
+  delete MEMO.Unit;
+  return { unit: baris.length, pekan: nPekan };
+}
+adminAksi_('adminKelasSusun', function (d) {
+  var r = kunciTulis_(function () {
+    var k = baca_('Kelas').filter(function (x) { return x.id === d.id; })[0];
+    if (!k) throw Galat('Kelas tidak ditemukan.');
+    if (baca_('Unit', true).some(function (u) { return u.kelas_id === k.id; })) throw Galat('Kelas ini sudah punya unit. Susun otomatis hanya untuk kelas yang masih kosong.');
+    return susunUnit_(k, d.susun || {});
+  });
+  bersihkanCache();
+  return r;
+});
+
 /* ================= kuis latihan (tidak disimpan, tidak memengaruhi nilai) ================= */
 function teksKunci_(s) {
   var opsi = function (id) { var o = (s.opsi || []).filter(function (x) { return x.id === id; })[0]; return o ? id + '. ' + o.teks : id; };
@@ -1041,7 +1074,9 @@ adminAksi_('adminKelasSimpan', function (d) {
     if (d.id && !k) throw Galat('Kelas tidak ditemukan.');
     if (baca_('Kelas').some(function (x) { return x.kode === o.kode && (!k || x.id !== k.id); })) throw Galat('Kode ' + o.kode + ' sudah dipakai kelas lain.');
     if (k) { ubah_('Kelas', k, o); return k.id; }
-    o.id = o.kode; tambah_('Kelas', o); return o.id;
+    o.id = o.kode; tambah_('Kelas', o);
+    if (d.susun) susunUnit_(o, d.susun);
+    return o.id;
   });
   bersihkanCache();
   return { id: id };
