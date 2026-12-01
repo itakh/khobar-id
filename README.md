@@ -99,6 +99,16 @@ Isi kolom di Sheet (bila mengedit langsung):
 - **Tahan pendaftaran** (Peserta & Alumni → akun → Tahan pendaftaran): per kelas, untuk 1/2/3 angkatan (dihitung dari angkatan yang dimulai sesudah hari itu) atau sampai dicabut; opsional sekaligus membatalkan pendaftaran yang sedang berjalan. Disimpan di kolom `Akun.tahan_json`.
 - **Hapus akun**: menghapus permanen akun dan seluruh datanya (pendaftaran, progres, nilai, skor kuis, ulasan, donasi, sesi); kursinya diberikan ke daftar tunggu. Akun dengan nama sama diberi tanda "Nama sama ×n" untuk membantu menemukan pendaftaran dobel.
 
+## Lencana pencapaian (versi 1.14)
+Semua peserta bisa meraihnya (tidak bersaing); tampil di Beranda (kartu Pencapaian dengan progres) dan di samping nama di Peringkat. Dihitung otomatis dari data yang ada:
+- **Mubakkir** (مُبَكِّر, bersegera): 5 bab disimak ≤ 3 jam setelah rilis.
+- **Istiqamah** (اِسْتِقَامَة): 5 bab berturut-turut selesai di hari rilisnya.
+- **Tamam** (تَمَام, pekan tuntas): semua materi & tes wajib satu pekan selesai sebelum hari terakhir pekan itu berakhir (bisa ×n).
+- **Kamil** (كَامِل, nilai sempurna): nilai 100 di tes harian/pekanan/ujian (bisa ×n).
+- **Khatam** (خَتْم): seluruh materi disimak.
+- **Najih** (نَاجِح): lulus.
+Definisi ada di konstanta `LENCANA` di Kode.gs.
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.
