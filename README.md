@@ -109,6 +109,11 @@ Semua peserta bisa meraihnya (tidak bersaing); tampil di Beranda (kartu Pencapai
 - **Najih** (نَاجِح): lulus.
 Definisi ada di konstanta `LENCANA` di Kode.gs.
 
+## Kuota dipisah ikhwan & akhawat (versi 1.16)
+- Form angkatan → **Kuota peserta**: *Gabungan* (satu angka, seperti sebelumnya) atau *Dipisah ikhwan & akhawat* (kursi ikhwan dan kursi akhawat). Kolom `Angkatan.kuota_jk` = Y, `kuota_l`, `kuota_p`; kosong = 50, 0 = tanpa batas.
+- Kuota dipisah dihitung sendiri-sendiri: bila kursi ikhwan penuh, pendaftar ikhwan masuk angkatan berikutnya/daftar tunggu, sedangkan akhawat tetap masuk (dan sebaliknya). Daftar tunggu ditempatkan otomatis urut waktu daftar, per jenis kelamin.
+- Kartu angkatan admin: "Ikhwan 25/50 · Akhawat 25/50" + label "Kursi ikhwan penuh"/"Kursi akhawat penuh"/"Penuh". Landing page: catatan kursi per jenis kelamin dan kotak Kuota "Ikhwan 50 kursi · Akhawat tersisa 4". Pesan setelah daftar: "Kuota ikhwan Angkatan 2 sudah penuh…".
+
 ## Presensi grup WhatsApp (versi 1.15)
 Memastikan setiap peserta angkatan sudah masuk grup WA sebelum info pra-belajar dibagikan. (Sengaja tidak memakai kata "absen", yang berarti tidak hadir.)
 - Setiap angkatan punya kode acak (kolom `Angkatan.kode_hadir`, dibuat otomatis). Tautan presensi grup ikhwan `?hadir=<kode>L`, grup akhawat `?hadir=<kode>P`; tautan ikhwan hanya menerima akun ikhwan, begitu pula akhawat.
