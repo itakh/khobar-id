@@ -3099,10 +3099,14 @@ function lembarPeringkatAdmin(a, dash, segarkan) {
 var FP = { f: 'semua', kelas: '', cari: '' };
 function badgeAlumni(a) {
   var n = a.kelasLulus.length;
-  return (n ? '<span class="chip aksen">' + ik('piagam', 'mini') + ' Alumni' + (n > 1 ? ' ×' + n : '') + '</span>' : '') + (a.jumlahKelas > 1 ? '<span class="chip merek">Ikut ' + a.jumlahKelas + ' kelas</span>' : '') + (a.sedangIkut ? '<span class="chip">Sedang belajar</span>' : '');
+  return (a.tahan && a.tahan.some(function (t) { return !t.berakhir; }) ? '<span class="chip merah">' + ik('kunci', 'mini') + ' Ditahan</span>' : '') + (a.kembar ? '<span class="chip oranye">Nama sama ×' + a.kembar + '</span>' : '') + (n ? '<span class="chip aksen">' + ik('piagam', 'mini') + ' Alumni' + (n > 1 ? ' ×' + n : '') + '</span>' : '') + (a.jumlahKelas > 1 ? '<span class="chip merek">Ikut ' + a.jumlahKelas + ' kelas</span>' : '') + (a.sedangIkut ? '<span class="chip">Sedang belajar</span>' : '');
 }
 VIEW.peserta = function (el) {
   muatSegar(el, 'adminAkun', {}, function (d) {
+    /* tanda akun dengan nama sama (kemungkinan daftar dobel) */
+    var nm = {}, kunciNama = function (a) { return String(a.nama).toLowerCase().replace(/[^a-z]/g, ''); };
+    d.akun.forEach(function (a) { var k = kunciNama(a); nm[k] = (nm[k] || 0) + 1; });
+    d.akun.forEach(function (a) { var n = nm[kunciNama(a)]; a.kembar = n > 1 ? n : 0; });
     var cocok = function (a) {
       if (FP.f === 'alumni' && !a.kelasLulus.length) return false;
       if (FP.f === 'banyak' && a.jumlahKelas < 2) return false;
@@ -3124,7 +3128,7 @@ VIEW.peserta = function (el) {
     $$('[data-ff]', el).forEach(function (b) { b.onclick = function () { FP.f = b.dataset.ff; ulang(); }; });
     $('#fp-kelas', el).onchange = function () { FP.kelas = this.value; ulang(); };
     var tmr, ci = $('#fp-cari', el); ci.oninput = function () { clearTimeout(tmr); tmr = setTimeout(function () { FP.cari = ci.value; ulang(); var c = $('#fp-cari', el); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }, 350); };
-    $$('[data-akun]', el).forEach(function (b) { b.onclick = function () { lembarAkun(d.akun.filter(function (a) { return a.id === b.dataset.akun; })[0]); }; });
+    $$('[data-akun]', el).forEach(function (b) { b.onclick = function () { lembarAkun(d.akun.filter(function (a) { return a.id === b.dataset.akun; })[0], d, ulang); }; });
     $('#fp-csv', el).onclick = function () {
       var sel = function (v) { v = String(v === undefined || v === null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
       var csv = '﻿' + ['Nama;L/P;WA;Kota;Jumlah kelas;Kelas lulus;Riwayat'].concat(list.map(function (a) {
@@ -3134,18 +3138,51 @@ VIEW.peserta = function (el) {
     };
   });
 };
-function lembarAkun(a) {
+function lembarAkun(a, d, ulang) {
   lembar({ judul: a.nama, lebar: true, tanpaFokus: true, isi: '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px">' + badgeAlumni(a) + '</div>' +
     [['WhatsApp', fWa(a.wa)], ['Kota', a.kota], ['Kelas yang diikuti', a.jumlahKelas + ' kelas'], ['Lulus', a.kelasLulus.join(', ') || '-']].map(function (r) { return '<div class="detail-row"><span>' + r[0] + '</span><b>' + h(r[1] || '-') + '</b></div>'; }).join('') +
     '<div class="sub-judul">Riwayat kelas</div><div class="daftar">' + a.riwayat.map(function (r) {
       return '<div class="kartu" style="box-shadow:none;border:1.5px solid var(--garis)"><div style="display:flex;justify-content:space-between;gap:8px"><div><b>' + h(r.kelas) + '</b><div class="hint">' + h(r.angkatan) + ' · percobaan ke-' + r.percobaanKe + '</div></div>' + chipStatus(r.status) + '</div>' +
         '<div class="hint" style="margin-top:6px">Nilai akhir ' + fNilai(r.nilai) + (r.nomor ? ' · ' + h(r.nomor) : '') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
         (r.angkatanId ? '<button class="btn btn-garis btn-kecil" data-ke-ak="' + r.angkatanId + '">' + ik('grafik', 'mini') + 'Dashboard angkatan</button>' : '') + (r.status === 'lulus' ? '<button class="btn btn-aksen btn-kecil" data-sert-a="' + r.pid + '">' + ik('piagam', 'mini') + 'Sertifikat</button>' : '') + '</div></div>';
-    }).join('') + '</div>',
+    }).join('') + '</div>' +
+    (a.tahan && a.tahan.length ? '<div class="sub-judul">Pendaftaran ditahan</div>' + a.tahan.map(function (t) {
+      return '<div class="peringatan" style="align-items:flex-start">' + ik('kunci') + '<span style="flex:1"><b>' + h(t.kelas) + '</b>: ' + (t.n ? t.n + ' angkatan berikutnya' + (t.tertahan.length ? ' (' + h(t.tertahan.join(', ')) + (t.tertahan.length < t.n ? ', …' : '') + ')' : '') : 'sampai dicabut') + ' · sejak ' + fTglJam(t.sejak) + (t.berakhir ? ' · <b>sudah berakhir</b>' : '') + (t.alasan ? '<br><span class="hint">' + h(t.alasan) + '</span>' : '') + '</span><button class="btn btn-garis btn-kecil" data-cabut="' + h(t.kelasId) + '">Cabut</button></div>';
+    }).join('') : '') +
+    '<div class="sub-judul">Tindakan</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-garis btn-kecil" data-tahan>' + ik('kunci', 'mini') + 'Tahan pendaftaran</button><button class="btn btn-garis btn-kecil" data-hapus-akun style="color:var(--merah)">' + ik('sampah', 'mini') + 'Hapus akun</button></div>',
     kaki: '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink(a.wa, 'Assalamu\'alaikum ' + a.nama + ', ') + '">' + ik('pesan') + 'Chat WA</a><button class="btn btn-utama" data-batal>Tutup</button>',
     pasang: function (l) {
       l.$$('[data-ke-ak]').forEach(function (b) { b.onclick = function () { l.tutup(true); S.akId = b.dataset.keAk; buka('angkatan'); }; });
       l.$$('[data-sert-a]').forEach(function (b) { b.onclick = function () { cetakSertifikatSaya(b.dataset.sertA, a.nama); }; });
+      var selesai = function (pesan) { l.tutup(true); toast(pesan, 'sukses'); delete S.cache.adminAkun; if (ulang) ulang(); };
+      l.$$('[data-cabut]').forEach(function (b) { b.onclick = function () { proses(b, function () { return call('adminTahan', { akunId: a.id, kelasId: b.dataset.cabut, cabut: true }); }).then(function () { selesai('Penahanan dicabut'); }, function (e) { toast(e.message, 'galat'); }); }; });
+      l.$('[data-tahan]').onclick = function () { lembarTahan(a, d ? d.kelas : [], selesai); };
+      l.$('[data-hapus-akun]').onclick = function () {
+        var nPel = a.riwayat.length;
+        konfirmasi({ judul: 'Hapus akun ' + a.nama + '?', pesan: 'Akun ' + fWa(a.wa) + ' dihapus permanen beserta ' + (nPel ? nPel + ' pendaftaran, progres, nilai, skor kuis, ulasan, dan donasinya' : 'seluruh datanya') + '. Kursi yang ditempatinya diberikan ke daftar tunggu. Tindakan ini tidak bisa dibatalkan.' + (a.kelasLulus.length ? ' Akun ini sudah lulus, jadi sertifikatnya tidak bisa dicek keasliannya lagi.' : ''), ya: 'Hapus permanen', bahaya: true }).then(function (y) {
+          if (y) call('adminAkunHapus', { akunId: a.id }).then(function () { selesai('Akun ' + a.nama + ' dihapus'); }, function (e) { toast(e.message, 'galat'); });
+        });
+      };
+    } });
+}
+function lembarTahan(a, kelas, selesai) {
+  var ikut = {}; a.riwayat.forEach(function (r) { ikut[r.kelasId] = 1; });
+  var pil = kelas.slice().sort(function (x, y) { return (ikut[y.id] ? 1 : 0) - (ikut[x.id] ? 1 : 0); });
+  lembar({ judul: 'Tahan pendaftaran · ' + a.nama, isi: '<form>' +
+      '<p class="hint" style="margin-bottom:12px">Peserta tidak bisa mendaftar ke kelas ini selama ditahan. Akunnya tetap ada; kelas lain tidak terpengaruh.</p>' +
+      pilihChip('Kelas', 'kelasId', pil.length ? pil[0].id : '', pil.map(function (k) { return { v: k.id, t: k.nama }; })) +
+      pilihChip('Lama penahanan', 'n', '2', [{ v: '1', t: '1 angkatan' }, { v: '2', t: '2 angkatan' }, { v: '3', t: '3 angkatan' }, { v: '0', t: 'Sampai dicabut' }]) +
+      '<div class="hint" style="margin:-4px 0 12px">Dihitung dari angkatan yang dimulai sesudah hari ini, termasuk angkatan yang sudah dibuat tetapi belum mulai.</div>' +
+      fld('Alasan (catatan admin, tidak ditampilkan ke peserta)', 'alasan', '', { tipe: 'textarea', ph: 'mis. dua kali ikut, tidak aktif sejak pekan pertama' }) +
+      pilihChip('Pendaftaran yang sedang berjalan di kelas ini', 'batalkan', 'N', [{ v: 'N', t: 'Biarkan' }, { v: 'Y', t: 'Batalkan juga' }], { seg: 1 }) + '</form>',
+    kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-ok>' + ik('kunci') + 'Tahan</button>',
+    pasang: function (l) {
+      pasangPilih(l.el);
+      l.$('[data-ok]').onclick = function () {
+        var x = nilaiForm(l.$('form'));
+        if (!x.kelasId) { toast('Pilih kelasnya', 'galat'); return; }
+        proses(this, function () { return call('adminTahan', { akunId: a.id, kelasId: x.kelasId, n: +x.n, alasan: x.alasan, batalkan: x.batalkan === 'Y' }); }).then(function (r) { l.tutup(true); selesai('Pendaftaran ditahan' + (r.batal ? ' · ' + r.batal + ' pendaftaran dibatalkan' : '')); }, function (e) { toast(e.message, 'galat'); });
+      };
     } });
 }
 

@@ -94,6 +94,11 @@ Isi kolom di Sheet (bila mengedit langsung):
 - Ganti kelas lewat tombol dropdown di atas halaman (admin: Kelas & Materi; peserta: Beranda, Materi, Peringkat). Pilihannya muncul sebagai lembar dari bawah di HP.
 - **Susun otomatis**: saat membuat kelas baru (atau tombol di kelas yang masih kosong), isi jumlah bab dan bab per pekan; semua unit dibuat sekaligus: materi + tes harian per hari aktif, kuis latihan + tes pekanan di hari aktif terakhir tiap pekan, ujian akhir di hari aktif pertama sesudah pekan terakhir. ID: KODE-M01, KODE-TH01, KODE-KL1, KODE-TP1, KODE-UA.
 
+## Daftar tunggu, tahan pendaftaran, hapus akun (versi 1.11–1.12)
+- **Daftar tunggu**: ketuk kotak "daftar tunggu" di Beranda admin. Urut sesuai waktu daftar; tombol chat WA dan **Tempatkan** (boleh melewati kuota).
+- **Tahan pendaftaran** (Peserta & Alumni → akun → Tahan pendaftaran): per kelas, untuk 1/2/3 angkatan (dihitung dari angkatan yang dimulai sesudah hari itu) atau sampai dicabut; opsional sekaligus membatalkan pendaftaran yang sedang berjalan. Disimpan di kolom `Akun.tahan_json`.
+- **Hapus akun**: menghapus permanen akun dan seluruh datanya (pendaftaran, progres, nilai, skor kuis, ulasan, donasi, sesi); kursinya diberikan ke daftar tunggu. Akun dengan nama sama diberi tanda "Nama sama ×n" untuk membantu menemukan pendaftaran dobel.
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.

@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.11.0';
+var VERSI = '1.12.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -15,7 +15,7 @@ var UMUR_SESI = 60 * 864e5; /* 60 hari */
 var FITUR_KUIS = true;       /* kuis latihan: opsional, tidak dinilai, boleh diulang */
 
 var TABEL = {
-  Akun: ['id', 'nama', 'nama_sertifikat', 'jenis_kelamin', 'no_wa', 'kota', 'email', 'pengalaman_belajar', 'peran', 'sandi_hash', 'dibuat_pada', 'terakhir_masuk', 'nama_arab'],
+  Akun: ['id', 'nama', 'nama_sertifikat', 'jenis_kelamin', 'no_wa', 'kota', 'email', 'pengalaman_belajar', 'peran', 'sandi_hash', 'dibuat_pada', 'terakhir_masuk', 'nama_arab', 'tahan_json'],
   Kelas: ['id', 'kode', 'nama', 'deskripsi', 'aturan_json', 'aktif', 'biaya', 'landing_json'],
   Unit: ['id', 'kelas_id', 'urutan', 'tipe', 'hari_ke', 'pekan', 'bab', 'judul', 'audio_url', 'konten', 'paket_soal_id', 'wajib'],
   Soal: ['paket_soal_id', 'Tipe', 'Bab', 'Soal', 'A', 'B', 'C', 'D', 'E', 'F', 'Kunci', 'Pembahasan', 'Poin'],
@@ -375,6 +375,9 @@ function daftarkan_(akunId, k) {
   if (masih) throw Galat('Anda sudah terdaftar di kelas ini.');
   if (!adaAngkatanBuka_(k.id)) throw Galat('Pendaftaran ' + k.nama + ' belum dibuka. Pantau info dari KHOBAR.');
   var ak = angkatanTujuan_(k.id, kini), penuh = ak ? null : angkatanPenuh_(k.id, kini);
+  var akunIni = baca_('Akun').filter(function (x) { return x.id === akunId; })[0];
+  var tahan = akunIni ? cekTahan_(akunIni, k.id, ak) : null;
+  if (tahan) throw Galat(tahan);
   var p = { id: idBaru_('P'), akun_id: akunId, angkatan_id: ak ? ak.id : '', kelas_id: k.id, percobaan_ke: semua.length + 1, status: 'menunggu', nilai_akhir: '', tanggal_daftar: kini, bayar_status: +k.biaya > 0 ? 'belum' : '' };
   tambah_('Pendaftaran', p);
   return { id: p.id, angkatan: ak ? ak.nama : '', antre: !ak, penuh: penuh ? penuh.nama : '' };
@@ -954,6 +957,47 @@ adminAksi_('adminAngkatanSimpan', function (d) {
   bersihkanCache();
   aturAntrean_(o.kelas_id);
   return { id: r };
+});
+
+/* ---------- tahan & hapus akun ---------- */
+adminAksi_('adminTahan', function (d) {
+  var r = kunciTulis_(function () {
+    var a = baca_('Akun').filter(function (x) { return x.id === d.akunId; })[0];
+    if (!a || isAdmin_(a)) throw Galat('Akun tidak ditemukan.');
+    var t = tahanAkun_(a), batal = [];
+    if (d.cabut) delete t[d.kelasId];
+    else {
+      if (!baca_('Kelas').some(function (k) { return k.id === d.kelasId; })) throw Galat('Pilih kelasnya.');
+      t[d.kelasId] = { n: Math.max(0, Math.min(20, Math.round(+d.n || 0))), sejak: Date.now(), alasan: teks_(d.alasan).slice(0, 300) };
+      if (d.batalkan) baca_('Pendaftaran').forEach(function (p) {
+        if (p.akun_id === a.id && p.kelas_id === d.kelasId && !p.uji && STATUS_IKUT.indexOf(p.status) >= 0) { ubah_('Pendaftaran', p, { status: 'batal' }); batal.push(p.id); }
+      });
+    }
+    ubah_('Akun', a, { tahan_json: Object.keys(t).length ? JSON.stringify(t) : '' });
+    return { batal: batal.length };
+  });
+  if (r.batal) aturAntrean_(d.kelasId);
+  return r;
+});
+/** Hapus akun beserta seluruh datanya (pendaftaran, progres, nilai, skor kuis, sesi, ulasan, donasi). Tidak bisa dibatalkan. */
+adminAksi_('adminAkunHapus', function (d) {
+  var kelas = kunciTulis_(function () {
+    var a = baca_('Akun').filter(function (x) { return x.id === d.akunId; })[0];
+    if (!a) throw Galat('Akun tidak ditemukan.');
+    if (isAdmin_(a)) throw Galat('Akun admin tidak bisa dihapus dari sini.');
+    var ps = baca_('Pendaftaran', true).filter(function (p) { return p.akun_id === a.id; }), pid = {}, kls = {};
+    ps.forEach(function (p) { pid[p.id] = 1; kls[p.kelas_id] = 1; });
+    ['Progres', 'Percobaan', 'KuisSkor', 'Ulasan', 'Donasi'].forEach(function (t) {
+      var rows = baca_(t, true).filter(function (x) { return pid[x.pendaftaran_id] || x.akun_id === a.id; }); if (rows.length) hapusBaris_(t, rows);
+    });
+    var ses = baca_('Sesi', true).filter(function (x) { return x.akun_id === a.id; }); if (ses.length) hapusBaris_('Sesi', ses);
+    if (ps.length) hapusBaris_('Pendaftaran', ps);
+    hapusBaris_('Akun', [baca_('Akun', true).filter(function (x) { return x.id === a.id; })[0]]);
+    MEMO = {};
+    return Object.keys(kls);
+  });
+  kelas.forEach(aturAntrean_);
+  return true;
 });
 
 /* ---------- daftar tunggu ---------- */
@@ -1596,7 +1640,32 @@ function ringkasAkun_(a, ps, kelas, ak) {
   var lulus = {}; riw.forEach(function (r) { if (r.status === 'lulus') lulus[r.kelasId] = r.kelas; });
   return { id: a.id, nama: a.nama, kota: a.kota || '', jk: a.jenis_kelamin, wa: String(a.no_wa || ''), dibuat: +a.dibuat_pada || 0,
     jumlahKelas: Object.keys(riw.reduce(function (m, r) { m[r.kelasId] = 1; return m; }, {})).length, kelasLulus: Object.keys(lulus).map(function (k) { return lulus[k]; }),
-    sedangIkut: riw.some(function (r) { return STATUS_IKUT.indexOf(r.status) >= 0; }), riwayat: riw.sort(function (x, y) { return y.tanggal - x.tanggal; }) };
+    sedangIkut: riw.some(function (r) { return STATUS_IKUT.indexOf(r.status) >= 0; }), riwayat: riw.sort(function (x, y) { return y.tanggal - x.tanggal; }),
+    tahan: daftarTahan_(a, kelas) };
+}
+/* ---------- tahan pendaftaran (skors) ----------
+   Disimpan per kelas di kolom Akun.tahan_json: { kelasId: { n, sejak, alasan } }.
+   n angkatan pertama yang MULAI sesudah tanggal ditahan tidak bisa diikuti; n = 0 berarti sampai dicabut admin. */
+function tahanAkun_(a) { try { return JSON.parse(a.tahan_json || '{}') || {}; } catch (e) { return {}; } }
+function angkatanTertahan_(t, kelasId) {
+  return angkatanKelas_(kelasId).filter(function (x) { return msTgl_(tgl_(x.tanggal_mulai), '00:00') > +t.sejak; })
+    .sort(function (x, y) { return tgl_(x.tanggal_mulai) < tgl_(y.tanggal_mulai) ? -1 : 1; });
+}
+/** null = boleh mendaftar; selain itu teks alasan penolakan. */
+function cekTahan_(a, kelasId, akTujuan) {
+  var t = tahanAkun_(a)[kelasId]; if (!t) return null;
+  var pesan = 'Pendaftaran Anda di kelas ini sedang ditahan oleh admin';
+  if (!+t.n) return pesan + '. Silakan hubungi admin KHOBAR.';
+  var lewat = angkatanTertahan_(t, kelasId);
+  if (akTujuan) { var i = lewat.map(function (x) { return x.id; }).indexOf(akTujuan.id); if (i < 0 || i >= +t.n) return null; return pesan + ' untuk ' + t.n + ' angkatan (' + lewat.slice(0, +t.n).map(function (x) { return x.nama; }).join(', ') + '). Anda bisa mendaftar lagi di angkatan sesudahnya.'; }
+  return lewat.length >= +t.n ? null : pesan + ' untuk ' + t.n + ' angkatan berikutnya. Silakan mendaftar lagi setelah itu.';
+}
+function daftarTahan_(a, kelas) {
+  var t = tahanAkun_(a);
+  return Object.keys(t).map(function (kid) {
+    var x = t[kid], lewat = +x.n ? angkatanTertahan_(x, kid) : [], sisa = +x.n ? Math.max(0, +x.n - lewat.filter(function (y) { return msTgl_(tgl_(y.tanggal_mulai), '00:00') <= Date.now(); }).length) : null;
+    return { kelasId: kid, kelas: (kelas[kid] || {}).nama || kid, n: +x.n || 0, sejak: +x.sejak, alasan: x.alasan || '', berakhir: +x.n ? lewat.length > +x.n && sisa === 0 : false, tertahan: lewat.slice(0, +x.n || 0).map(function (y) { return y.nama; }) };
+  });
 }
 adminAksi_('adminAkun', function () {
   var ps = pendNyata_(), kelas = {}, ak = {};
