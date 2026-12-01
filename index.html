@@ -2278,16 +2278,7 @@ function lembarPeserta(pid, dash, segarkan) {
             kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-ok>Simpan</button>',
             pasang: function (l2) { l2.$('[data-ok]').onclick = function () { var x = nilaiForm(l2.$('form')); proses(this, function () { return call('adminPerpanjang', { pid: pid, tanggal: x.tanggal }); }).then(function () { l2.tutup(true); ulang('Batas waktu tersimpan'); }, function () {}); }; } });
         };
-        l.$('[data-aksi=pw]').onclick = function () {
-          konfirmasi({ judul: 'Atur ulang password?', pesan: 'Password ' + h(p.nama) + ' diganti dengan 6 angka acak.', ya: 'Atur ulang' }).then(function (y) {
-            if (!y) return;
-            call('adminResetPassword', { akunId: p.akunId }).then(function (r) {
-              var pesan = 'Assalamu\'alaikum ' + r.nama + '. Password KHOBAR Kelas Online Anda sekarang: ' + r.password + ' . Silakan masuk dengan nomor WA ini, lalu ganti password di menu Profil.';
-              lembar({ judul: 'Password baru', isi: '<p>Password baru untuk <b>' + h(r.nama) + '</b>:</p><div class="nilai-besar" style="margin:10px 0;letter-spacing:4px">' + h(r.password) + '</div><p class="hint">Kirimkan ke peserta. Password ini hanya tampil sekali.</p>',
-                kaki: '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink(r.wa, pesan) + '">' + ik('pesan') + 'Kirim lewat WA</a><button class="btn btn-utama" data-batal>Tutup</button>' });
-            }, function (e) { toast(e.message, 'galat'); });
-          });
-        };
+        l.$('[data-aksi=pw]').onclick = function () { aturUlangPassword(p.akunId, p.nama); };
         l.$('[data-aksi=batal]').onclick = function () {
           konfirmasi({ judul: 'Batalkan pendaftaran?', pesan: h(p.nama) + ' dikeluarkan dari angkatan ini. Akun dan riwayatnya tetap ada, dan ia bisa mendaftar lagi nanti.', ya: 'Batalkan', bahaya: true }).then(function (y) {
             if (y) call('adminBatal', { pid: pid }).then(function () { berubah = true; l.tutup(true); toast('Pendaftaran dibatalkan', 'sukses'); }, function (e) { toast(e.message, 'galat'); });
@@ -2528,6 +2519,18 @@ function labelPenuh(q) {
   if (!q.dipisah) return 'Penuh';
   var p = function (x) { return x.kuota && x.terisi >= x.kuota; }, l = p(q.jk.L), pr = p(q.jk.P);
   return l && pr ? 'Penuh' : l ? 'Kursi ikhwan penuh' : 'Kursi akhawat penuh';
+}
+
+/** Atur ulang password akun mana pun (peserta angkatan, daftar tunggu, alumni): 6 angka acak, tampil sekali + tombol kirim WA. */
+function aturUlangPassword(akunId, nama) {
+  konfirmasi({ judul: 'Atur ulang password?', pesan: 'Password ' + h(nama) + ' diganti dengan 6 angka acak.', ya: 'Atur ulang' }).then(function (y) {
+            if (!y) return;
+            call('adminResetPassword', { akunId: akunId }).then(function (r) {
+              var pesan = 'Assalamu\'alaikum ' + r.nama + '. Password KHOBAR Kelas Online Anda sekarang: ' + r.password + ' . Silakan masuk dengan nomor WA ini, lalu ganti password di menu Profil.';
+              lembar({ judul: 'Password baru', isi: '<p>Password baru untuk <b>' + h(r.nama) + '</b>:</p><div class="nilai-besar" style="margin:10px 0;letter-spacing:4px">' + h(r.password) + '</div><p class="hint">Kirimkan ke peserta. Password ini hanya tampil sekali.</p>',
+                kaki: '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink(r.wa, pesan) + '">' + ik('pesan') + 'Kirim lewat WA</a><button class="btn btn-utama" data-batal>Tutup</button>' });
+            }, function (e) { toast(e.message, 'galat'); });
+          });
 }
 
 /* ================= sertifikat & transkrip (desain sertifikat dari KHOBAR) ================= */
@@ -3215,7 +3218,7 @@ function lembarAkun(a, d, ulang) {
     (a.tahan && a.tahan.length ? '<div class="sub-judul">Pendaftaran ditahan</div>' + a.tahan.map(function (t) {
       return '<div class="peringatan" style="align-items:flex-start">' + ik('kunci') + '<span style="flex:1"><b>' + h(t.kelas) + '</b>: ' + (t.n ? t.n + ' angkatan berikutnya' + (t.tertahan.length ? ' (' + h(t.tertahan.join(', ')) + (t.tertahan.length < t.n ? ', …' : '') + ')' : '') : 'sampai dicabut') + ' · sejak ' + fTglJam(t.sejak) + (t.berakhir ? ' · <b>sudah berakhir</b>' : '') + (t.alasan ? '<br><span class="hint">' + h(t.alasan) + '</span>' : '') + '</span><button class="btn btn-garis btn-kecil" data-cabut="' + h(t.kelasId) + '">Cabut</button></div>';
     }).join('') : '') +
-    '<div class="sub-judul">Tindakan</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-garis btn-kecil" data-tahan>' + ik('kunci', 'mini') + 'Tahan pendaftaran</button><button class="btn btn-garis btn-kecil" data-hapus-akun style="color:var(--merah)">' + ik('sampah', 'mini') + 'Hapus akun</button></div>',
+    '<div class="sub-judul">Tindakan</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-garis btn-kecil" data-pw-akun>' + ik('kunci2', 'mini') + 'Atur ulang password</button><button class="btn btn-garis btn-kecil" data-tahan>' + ik('kunci', 'mini') + 'Tahan pendaftaran</button><button class="btn btn-garis btn-kecil" data-hapus-akun style="color:var(--merah)">' + ik('sampah', 'mini') + 'Hapus akun</button></div>',
     kaki: '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink(a.wa, 'Assalamu\'alaikum ' + a.nama + ', ') + '">' + ik('pesan') + 'Chat WA</a><button class="btn btn-utama" data-batal>Tutup</button>',
     pasang: function (l) {
       l.$$('[data-ke-ak]').forEach(function (b) { b.onclick = function () { l.tutup(true); S.akId = b.dataset.keAk; buka('angkatan'); }; });
@@ -3223,6 +3226,7 @@ function lembarAkun(a, d, ulang) {
       var selesai = function (pesan) { l.tutup(true); toast(pesan, 'sukses'); delete S.cache.adminAkun; if (ulang) ulang(); };
       l.$$('[data-cabut]').forEach(function (b) { b.onclick = function () { proses(b, function () { return call('adminTahan', { akunId: a.id, kelasId: b.dataset.cabut, cabut: true }); }).then(function () { selesai('Penahanan dicabut'); }, function (e) { toast(e.message, 'galat'); }); }; });
       l.$('[data-tahan]').onclick = function () { lembarTahan(a, d ? d.kelas : [], selesai); };
+      l.$('[data-pw-akun]').onclick = function () { aturUlangPassword(a.id, a.nama); };
       l.$('[data-hapus-akun]').onclick = function () {
         var nPel = a.riwayat.length;
         konfirmasi({ judul: 'Hapus akun ' + a.nama + '?', pesan: 'Akun ' + fWa(a.wa) + ' dihapus permanen beserta ' + (nPel ? nPel + ' pendaftaran, progres, nilai, skor kuis, ulasan, dan donasinya' : 'seluruh datanya') + '. Kursi yang ditempatinya diberikan ke daftar tunggu. Tindakan ini tidak bisa dibatalkan.' + (a.kelasLulus.length ? ' Akun ini sudah lulus, jadi sertifikatnya tidak bisa dicek keasliannya lagi.' : ''), ya: 'Hapus permanen', bahaya: true }).then(function (y) {
