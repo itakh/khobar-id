@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.16.0';
+var VERSI = '1.17.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -28,7 +28,9 @@ var TABEL = {
   Pengaturan: ['kunci', 'nilai'],
   Ulasan: ['id', 'pendaftaran_id', 'akun_id', 'kelas_id', 'rating', 'testimoni', 'saran', 'izin_tampil', 'tampil', 'dibuat_pada'],
   Donasi: ['id', 'akun_id', 'pendaftaran_id', 'nominal', 'catatan', 'dibuat_pada'],
-  Berkas: ['kunci', 'urut', 'data']
+  Berkas: ['kunci', 'urut', 'data'],
+  PesanGrup: ['kelas_id', 'kunci', 'teks'],
+  PesanKirim: ['angkatan_id', 'kunci', 'jk', 'waktu']
 };
 /* Tabel yang jarang berubah: disimpan sementara di cache (dibersihkan otomatis saat Sheet diedit). */
 var TABEL_TETAP = ['Kelas', 'Unit', 'Soal', 'Angkatan', 'Pengaturan'];
@@ -1088,6 +1090,180 @@ adminAksi_('adminHadirGanti', function (d) {
   return { kode: kode };
 });
 
+/* ================= pesan harian grup WhatsApp ================= */
+/* Admin mengirim manual (salin → tempel di grup). Setiap hari dalam masa belajar diberi "kunci" menurut isi jadwalnya:
+   pra (sehari sebelum mulai), bab<N> (hari Bab N rilis), pekan<N> (tes pekanan N), ujian, ahad<k> (hari libur ke-k),
+   jeda<k> (hari kosong sesudah ujian), normalAkhir (hari terakhir masa normal bila kosong),
+   t<k> (masa toleransi: setiap Senin & Kamis), akhir (hari terakhir masa toleransi).
+   Teks bawaan ada di PESAN_BAWAAN; teks yang diubah admin disimpan per kelas di tabel PesanGrup.
+   Placeholder diisi di aplikasi: {sapaan} {kelas} {angkatan} {bab} {judul} {bab_judul} {pekan} {cakupan} {link} {link_unit}
+   {mulai} {jam} {tgl_ujian} {akhir_normal} {akhir_toleransi} {sisa_toleransi}. Baris yang placeholder-nya kosong dibuang. */
+/* Teks bawaan pesan harian grup (bisa diubah admin per kelas dari aplikasi). Format WhatsApp: *tebal*, _miring_. */
+var PESAN_BAWAAN = {
+  pra: "Bismillah.\n\n{sapaan}, besok, *{mulai}*, {kelas} {angkatan} dimulai. Bab 1 terbuka pukul {jam} WIB.\n\nMalam ini cukup satu persiapan: meluruskan niat. Rasulullah ﷺ bersabda,\n\nإِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ\n\"Sesungguhnya amal itu tergantung niatnya.\" (HR. Al-Bukhari dan Muslim)\n\nSemoga ilmu sharaf yang kita pelajari menjadi jalan untuk lebih memahami Al-Qur'an dan Sunnah.\n\nSimpan tautan aplikasinya, agar besok tinggal ketuk:\n{link}",
+
+  bab1: "Bismillah, hari pertama.\n\n{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nRasulullah ﷺ bersabda,\nمَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ\n\"Siapa yang menempuh jalan untuk mencari ilmu, Allah mudahkan baginya jalan menuju surga.\" (HR. Muslim)\n\nSemoga sepuluh menit pagi ini termasuk langkah di jalan itu. Simak audionya sampai selesai, lalu kerjakan tes hariannya. Selamat belajar.",
+
+  bab2: "{sapaan}, hari kedua. *{bab_judul}* sudah bisa disimak:\n{link_unit}\n\nKalau kemarin terasa ringan, alhamdulillah. Kunci kelas ini memang bukan belajar lama, tetapi belajar rutin. Rasulullah ﷺ bersabda,\n\"Amalan yang paling dicintai Allah adalah yang paling rutin, walaupun sedikit.\" (HR. Al-Bukhari dan Muslim)\n\nSepuluh menit, setiap hari. Itu saja.",
+
+  bab3: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nDiriwayatkan dari Umar bin Al-Khaththab raḍiyallāhu ʿanhu:\nتَعَلَّمُوا الْعَرَبِيَّةَ فَإِنَّهَا مِنْ دِينِكُمْ\n\"Pelajarilah bahasa Arab, karena ia bagian dari agama kalian.\"\n\nSetiap kata Arab yang kita pahami bentuknya, insyaallah, mendekatkan kita pada makna ayat yang kita baca setiap hari.",
+
+  bab4: "{sapaan}, sudah hari keempat. *{bab_judul}*:\n{link_unit}\n\nSedikit saran dari pengalaman: pilih satu waktu yang sama setiap hari untuk menyimak. Selepas Subuh, saat istirahat siang, atau di perjalanan. Waktu yang tetap membuat belajar jadi kebiasaan, bukan beban.\n\nJangan lupa tes hariannya setelah menyimak, ya. Tes itu yang membuka bab berikutnya.",
+
+  bab5: "Jumat berkah, {sapaan}. Jangan lupa perbanyak shalawat untuk Nabi ﷺ.\n\n*{bab_judul}* sudah terbuka:\n{link_unit}\n\nBesok Sabtu ada *tes pekanan pertama* (Bab 1–5). Malam ini waktu yang pas untuk membaca ulang ringkasan bab-bab pekan ini. Tidak perlu lama, cukup dibaca sekali dengan tenang.",
+
+  pekan1: "Alhamdulillah, satu pekan terlewati. Barakallahu fiikum.\n\n{sapaan}, *tes pekanan {pekan}* ({cakupan}) sudah terbuka:\n{link_unit}\n\nWaktunya 30 menit, ada dua kesempatan, dan yang dipakai nilai tertinggi. Kuis latihan juga sudah tersedia bagi yang ingin pemanasan (opsional, tidak memengaruhi nilai).\n\nSebelum mulai, mari berdoa:\nرَبِّ زِدْنِي عِلْمًا\n\"Ya Rabbku, tambahkanlah aku ilmu.\" (QS. Thaha: 114)",
+
+  ahad1: "Ahad pagi, {sapaan}. Hari ini tidak ada bab baru.\n\nBagi yang sudah menuntaskan pekan pertama, istirahatlah dengan tenang. Anda sudah melakukan bagian yang terpenting: memulai.\n\nBagi yang masih tertinggal satu-dua bab, hari ini kesempatan terbaik untuk mencicil. Rasulullah ﷺ bersabda,\n\"Ada dua nikmat yang banyak manusia tertipu padanya: kesehatan dan waktu luang.\" (HR. Al-Bukhari)\n\nSatu bab hari ini sudah sangat berarti:\n{link}",
+
+  bab6: "Pekan kedua dimulai. Semangat pagi, {sapaan}.\n\n*{bab_judul}*:\n{link_unit}\n\nImam Az-Zuhri raḥimahullāh berkata, \"Siapa yang ingin meraih ilmu sekaligus, ia akan kehilangannya sekaligus. Ilmu itu hanya diraih sedikit demi sedikit, satu-dua hadits.\" (Jāmi' Bayān al-'Ilm, Ibnu 'Abdil Barr)\n\nPersis seperti cara kelas ini berjalan: satu bab sehari.",
+
+  bab7: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nYahya bin Abi Katsir raḥimahullāh berkata,\nلَا يُسْتَطَاعُ الْعِلْمُ بِرَاحَةِ الْجِسْمِ\n\"Ilmu tidak akan diraih dengan badan yang santai.\" (diriwayatkan Imam Muslim dalam Shahih-nya)\n\nKalau hari ini terasa sibuk dan lelah, tidak apa-apa. Sepuluh menit yang diperjuangkan itu justru yang paling bernilai.",
+
+  bab8: "{sapaan}, *{bab_judul}*:\n{link_unit}\n\nAda yang belum jelas dari bab-bab sebelumnya? Silakan tanyakan di grup ini. Mujahid raḥimahullāh berkata,\n\"Tidak akan mendapat ilmu orang yang malu (bertanya) dan orang yang sombong.\" (disebutkan Al-Bukhari dalam Shahih-nya)\n\nPertanyaan Anda mungkin juga pertanyaan teman-teman yang lain.",
+
+  bab9: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nPara ulama mengibaratkan ilmu sebagai hewan buruan, dan tulisan sebagai tali pengikatnya. Coba sesekali tulis ulang tabel tashrif dari ringkasan dengan tangan Anda sendiri. Tidak perlu rapi, yang penting ditulis. Biasanya, yang ditulis lebih lama melekat.",
+
+  bab10: "Jumat berkah, {sapaan}. Allahumma shalli 'ala Muhammad.\n\n*{bab_judul}* sudah terbuka:\n{link_unit}\n\nDengan bab ini, kita sudah di tengah perjalanan: 10 dari 20 bab. Besok ada *tes pekanan kedua* (Bab 6–10). Selamat mengulang ringkasan malam ini.",
+
+  pekan2: "{sapaan}, *tes pekanan {pekan}* ({cakupan}) sudah terbuka:\n{link_unit}\n\nSebelum mulai, mari membaca doa yang diajarkan Rasulullah ﷺ:\nاللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي، وَعَلِّمْنِي مَا يَنْفَعُنِي، وَزِدْنِي عِلْمًا\n\"Ya Allah, berilah manfaat dari apa yang Engkau ajarkan kepadaku, ajarkanlah kepadaku apa yang bermanfaat, dan tambahkanlah ilmu kepadaku.\" (HR. At-Tirmidzi dan Ibnu Majah)\n\nKuis latihan pekan ini juga sudah ada. Selamat mengerjakan.",
+
+  ahad2: "Ahad, {sapaan}. Separuh jalan sudah kita lalui bersama.\n\nAl-Hasan Al-Bashri raḥimahullāh berkata, \"Wahai anak Adam, sesungguhnya engkau hanyalah kumpulan hari. Setiap kali satu hari berlalu, berlalu pula sebagian dirimu.\"\n\nYang sudah tuntas, nikmati istirahatnya. Yang masih tertinggal, mari kejar hari ini, mumpung bab-bab baru belum menumpuk. Mulai dari satu bab saja:\n{link}",
+
+  bab11: "Pekan ketiga, {sapaan}. Bismillah.\n\n*{bab_judul}*:\n{link_unit}\n\nImam Asy-Syafi'i raḥimahullāh berkata,\nمَنْ لَمْ يَذُقْ مُرَّ التَّعَلُّمِ سَاعَةً، تَجَرَّعَ ذُلَّ الْجَهْلِ طُولَ حَيَاتِهِ\n\"Siapa yang tidak mau merasakan pahitnya belajar sesaat, ia akan menelan hinanya kebodohan sepanjang hidupnya.\"\n\nSesaat itu, bagi kita, hanya sepuluh menit sehari.",
+
+  bab12: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nRasulullah ﷺ bersabda,\nاحْرِصْ عَلَى مَا يَنْفَعُكَ، وَاسْتَعِنْ بِاللَّهِ، وَلَا تَعْجَزْ\n\"Bersemangatlah meraih apa yang bermanfaat bagimu, mintalah pertolongan kepada Allah, dan jangan merasa lemah.\" (HR. Muslim)",
+
+  bab13: "{sapaan}, *{bab_judul}*:\n{link_unit}\n\nAda ungkapan yang masyhur di kalangan penuntut ilmu:\nالصَّرْفُ أُمُّ الْعُلُومِ، وَالنَّحْوُ أَبُوهَا\n\"Sharaf adalah ibu ilmu-ilmu, dan nahwu ayahnya.\"\n\nKalau ada bab yang terasa berat, itu wajar. Artinya kita sedang naik tingkat. Ulangi audionya sekali lagi, atau tanyakan di grup.",
+
+  bab14: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nSyaikhul Islam Ibnu Taimiyah raḥimahullāh berkata, \"Bahasa Arab itu bagian dari agama, dan mengetahuinya adalah kewajiban. Memahami Al-Qur'an dan Sunnah itu wajib, dan keduanya tidak bisa dipahami kecuali dengan bahasa Arab.\" (Iqtiḍā' Aṣ-Ṣirāṭ Al-Mustaqīm)\n\nSemoga Allah menjadikan belajar kita ini bernilai ibadah.",
+
+  bab15: "Jumat berkah, {sapaan}. Perbanyak shalawat, ya.\n\n*{bab_judul}*:\n{link_unit}\n\nBesok ada *tes pekanan ketiga* (Bab 11–15). Sesekali, coba lihat kartu *Pencapaian* di Beranda aplikasi. Ada lencana yang mungkin tinggal sedikit lagi Anda raih.",
+
+  pekan3: "{sapaan}, *tes pekanan {pekan}* ({cakupan}) sudah terbuka:\n{link_unit}\n\nSaran kecil: kalau nilai kesempatan pertama belum memuaskan, jangan langsung pakai kesempatan kedua. Simak ulang bab yang terasa sulit, baru kerjakan lagi. Nilai tertinggi yang dipakai, jadi tidak ada ruginya bersabar sebentar.\n\nBarakallahu fiikum.",
+
+  ahad3: "Ahad, {sapaan}. Tinggal satu pekan materi lagi.\n\nRasulullah ﷺ berpesan agar kita memanfaatkan lima perkara sebelum datang lima perkara, di antaranya: \"waktu luangmu sebelum datang waktu sibukmu.\" (HR. Al-Hakim)\n\nYang tertinggal, hari ini saat yang tepat untuk mengejar, sebelum pekan terakhir dimulai besok. Semoga Allah mudahkan:\n{link}",
+
+  bab16: "Pekan terakhir materi, {sapaan}. Bismillah.\n\n*{bab_judul}*:\n{link_unit}\n\nAllah Ta'ala berfirman,\nإِنَّا أَنزَلْنَاهُ قُرْآنًا عَرَبِيًّا لَّعَلَّكُمْ تَعْقِلُونَ\n\"Sesungguhnya Kami menurunkannya berupa Al-Qur'an berbahasa Arab, agar kalian memahaminya.\" (QS. Yusuf: 2)",
+
+  bab17: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nDalam bait syair yang dinisbatkan kepada Imam Asy-Syafi'i, ilmu tidak akan diraih kecuali dengan enam perkara: kecerdasan, semangat, kesungguhan, bekal, bimbingan guru, dan waktu yang panjang.\n\nSelama kelas ini, kita sedang melatih semuanya, sedikit demi sedikit.",
+
+  bab18: "{sapaan}, *{bab_judul}*:\n{link_unit}\n\nRasulullah ﷺ bersabda, \"Sesungguhnya Allah mencintai jika salah seorang dari kalian mengerjakan suatu pekerjaan, ia mengerjakannya dengan itqan (sungguh-sungguh dan rapi).\" (HR. Ath-Thabrani dan Abu Ya'la, dihasankan Syaikh Al-Albani)\n\nTiga bab lagi. Mari selesaikan dengan sebaik-baiknya.",
+
+  bab19: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nإِنَّمَا الْعِلْمُ بِالتَّعَلُّمِ\n\"Ilmu itu hanya diraih dengan belajar.\" (disebutkan Al-Bukhari dalam Shahih-nya, Kitab Al-'Ilm)\n\nTidak ada jalan pintas, dan Anda sudah membuktikannya selama hampir empat pekan ini.",
+
+  bab20: "Jumat berkah, {sapaan}. Dan ini bab terakhir!\n\n*{bab_judul}*:\n{link_unit}\n\nAlhamdulillah, Allah mudahkan kita sampai di sini. Besok *tes pekanan keempat* (Bab 16–20), lalu *ujian akhir* terbuka {tgl_ujian}.\n\nTerima kasih sudah bertahan sejauh ini. Itu bukan hal kecil.",
+
+  pekan4: "{sapaan}, *tes pekanan {pekan}* ({cakupan}) sudah terbuka:\n{link_unit}\n\nIni tes pekanan terakhir. *Ujian akhir* (Bab 1–20, 60 menit) terbuka {tgl_ujian}, setelah semua tes pekanan dikerjakan.\n\nSemoga Allah memberkahi kesungguhan Anda selama sebulan ini.",
+
+  ahad4: "Ahad, {sapaan}. Besok ujian akhir.\n\nBeberapa saran untuk hari ini:\n1. Baca ulang ringkasan Bab 1–20, terutama tabel-tabelnya.\n2. Kerjakan lagi kuis latihan untuk pemanasan.\n3. Pastikan semua tes harian dan tes pekanan sudah dikerjakan, karena ujian baru terbuka setelahnya.\n4. Tidur cukup, dan jangan lupa berdoa.\n\n{link}\n\nبَارَكَ اللَّهُ فِيكُمْ",
+
+  ujian: "Bismillah. {sapaan}, *ujian akhir* sudah terbuka:\n{link_unit}\n\nMencakup Bab 1–20, waktunya 60 menit, ada dua kesempatan. Syarat lulus: nilai akhir minimal 60.\n\nTenang saja. Anda sudah belajar setiap hari selama empat pekan. Kerjakan dengan tenang, baca soal pelan-pelan, dan serahkan hasilnya kepada Allah.\n\nاللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا\n\"Ya Allah, tidak ada yang mudah kecuali yang Engkau jadikan mudah.\" (HR. Ibnu Hibban)",
+
+  jeda1: "{sapaan}, bagi yang sudah mengerjakan ujian akhir, alhamdulillah. Bila sudah lulus, sertifikat bisa langsung diunduh dari Beranda aplikasi.\n\nBagi yang belum, tidak perlu cemas. Ujian masih terbuka, dan tes yang tertinggal masih bisa dikerjakan:\n{link}\n\nMasa normal berakhir {akhir_normal}, lalu masih ada masa toleransi sampai {akhir_toleransi}.",
+
+  jeda2: "{sapaan}, sudah banyak teman yang menuntaskan kelas ini. Barakallahu fiikum. Mohon luangkan satu menit untuk memberi penilaian kelas saat mengunduh sertifikat. Masukan Anda sangat berarti bagi angkatan berikutnya.\n\nYang masih berproses, semangat. Kami menunggu kabar baik dari Anda:\n{link}",
+
+  normalAkhir: "{sapaan}, hari ini hari terakhir masa normal.\n\nMulai besok masuk *masa toleransi* sampai {akhir_toleransi}. Semua bab dan tes yang tertinggal masih terbuka, jadi tidak ada kata terlambat untuk menyelesaikannya:\n{link}\n\nSemoga Allah mudahkan.",
+
+  t1: "{sapaan}, masa toleransi sudah berjalan, sampai {akhir_toleransi} (sisa {sisa_toleransi} hari).\n\nBab dan tes yang tertinggal masih bisa dikerjakan. Satu catatan penting: tes yang belum dikerjakan sampai akhir masa toleransi akan bernilai 0.\n\nMari cicil sedikit demi sedikit:\n{link}",
+
+  t2: "{sapaan}, sekadar menyapa yang masih berproses.\n\nAllah Ta'ala berfirman,\nفَإِذَا فَرَغْتَ فَانصَبْ\n\"Maka apabila engkau telah selesai (dari suatu urusan), tetaplah bersungguh-sungguh (untuk urusan yang lain).\" (QS. Asy-Syarh: 7)\n\nSelesai urusan hari ini, sisihkan sepuluh menit untuk satu bab:\n{link}",
+
+  t3: "{sapaan}, masa toleransi tersisa {sisa_toleransi} hari.\n\nCara cepat mengetahui apa yang belum selesai: buka menu *Materi* di aplikasi. Yang bertanda *Terbuka* itulah yang perlu dikerjakan.\n{link}\n\nKalau ada uzur yang membuat sulit menyelesaikan tepat waktu, silakan japri admin.",
+
+  t4: "{sapaan}, ingat lagi niat awal ketika mendaftar kelas ini? Semoga niat itu masih menyala.\n\n\"Amalan yang paling dicintai Allah adalah yang paling rutin, walaupun sedikit.\" (HR. Al-Bukhari dan Muslim)\n\nSisa {sisa_toleransi} hari. Satu bab hari ini, satu bab besok, insyaallah selesai:\n{link}",
+
+  t5: "{sapaan}, Allah Ta'ala berfirman,\nوَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا\n\"Dan orang-orang yang bersungguh-sungguh di jalan Kami, sungguh akan Kami tunjukkan kepada mereka jalan-jalan Kami.\" (QS. Al-'Ankabut: 69)\n\nMasa toleransi masih ada sampai {akhir_toleransi}:\n{link}",
+
+  t6: "{sapaan}, tinggal {sisa_toleransi} hari lagi.\n\nSudah banyak teman seangkatan yang meraih sertifikat. Insyaallah giliran Anda berikutnya. Mari tuntaskan yang tersisa:\n{link}",
+
+  t7: "{sapaan}, doa untuk yang sedang mengejar:\n\nاللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا\n\"Ya Allah, tidak ada yang mudah kecuali yang Engkau jadikan mudah, dan Engkau menjadikan yang sulit, jika Engkau kehendaki, menjadi mudah.\" (HR. Ibnu Hibban)\n\nSisa {sisa_toleransi} hari:\n{link}",
+
+  t8: "{sapaan}, pekan terakhir masa toleransi. Kelas ditutup {akhir_toleransi}.\n\nKalau masih ada tes yang belum dikerjakan, sekaranglah waktunya. Setelah masa toleransi berakhir, tes yang belum dikerjakan bernilai 0.\n{link}",
+
+  akhir: "{sapaan}, hari ini hari terakhir masa toleransi, sampai pukul 23.59 WIB.\n\nYang masih punya tes tersisa, masih ada beberapa jam:\n{link}\n\nDan bagi yang belum sempat menyelesaikan, jangan berkecil hati. Tidak ada belajar yang sia-sia. Anda bisa *mendaftar ulang* di angkatan berikutnya lewat tombol di Beranda, dan memulai lagi dengan bekal yang sudah ada.\n\nJazakumullahu khairan untuk kebersamaan selama kelas ini.",
+
+  babUmum: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nSimak audionya sampai selesai, lalu kerjakan tes hariannya. Semoga Allah mudahkan."
+};
+var HARI_TOLERANSI = [1, 4]; /* Senin & Kamis */
+function kunciPesanUmum_(k) {
+  if (PESAN_BAWAAN[k] !== undefined) return k;
+  var m = /^([a-zA-Z]+)(\d+)$/.exec(k); if (!m) return k;
+  var ada = Object.keys(PESAN_BAWAAN).filter(function (x) { return new RegExp('^' + m[1] + '\\d+$').test(x); }).length;
+  if (m[1] === 'bab') return 'babUmum';
+  return ada ? m[1] + (((+m[2] - 1) % ada) + 1) : k;
+}
+function jadwalPesan_(ak) {
+  var k = baca_('Kelas').filter(function (x) { return x.id === ak.kelas_id; })[0] || {}, at = aturan_(k);
+  var per = periode_({}, ak, at); if (!per) return [];
+  var units = unitKelas_(ak.kelas_id), rilis = {};
+  units.forEach(function (u) { var t = tglHariKe_(per.mulai, Math.max(1, +u.hari_ke || 1), at.hari_aktif); (rilis[t] = rilis[t] || []).push(u); });
+  var ujian = units.filter(function (u) { return u.tipe === 'ujian'; })[0];
+  var tglUjian = ujian ? tglHariKe_(per.mulai, Math.max(1, +ujian.hari_ke || 1), at.hari_aktif) : '';
+  var ubah = {}; baca_('PesanGrup').forEach(function (r) { if (r.kelas_id === ak.kelas_id && teks_(r.kunci)) ubah[r.kunci] = String(r.teks || ''); });
+  var kirim = {}; baca_('PesanKirim').forEach(function (r) { if (r.angkatan_id === ak.id) (kirim[r.kunci] = kirim[r.kunci] || {})[r.jk] = tgl_ms_(r.waktu); });
+  var out = [], n = { ahad: 0, jeda: 0, t: 0 }, d = geser_(per.mulai, -1);
+  var sisa = function (t) { var a = new Date(t + 'T00:00:00Z'), b = new Date(per.tol + 'T00:00:00Z'); return Math.round((b - a) / 864e5) + 1; };
+  while (d <= per.tol && out.length < 120) {
+    var kunci = '', info = {}, us = rilis[d] || [];
+    var mat = us.filter(function (u) { return u.tipe === 'materi'; })[0], pk = us.filter(function (u) { return u.tipe === 'tes_pekanan'; })[0], uj = us.filter(function (u) { return u.tipe === 'ujian'; })[0];
+    if (d < per.mulai) { kunci = 'pra'; info.jenis = 'Sehari sebelum kelas dimulai'; }
+    else if (d <= per.normal) {
+      if (uj) { kunci = 'ujian'; info.jenis = 'Ujian akhir terbuka'; info.unit = uj.id; }
+      else if (pk) {
+        kunci = 'pekan' + (+pk.pekan || 1); info.jenis = 'Tes pekanan ' + (pk.pekan || '') + ' terbuka'; info.unit = pk.id; info.pekan = String(pk.pekan || '');
+        var babPekan = units.filter(function (u) { return u.tipe === 'materi' && String(u.pekan) === String(pk.pekan); }).map(function (u) { return +u.bab; }).filter(Boolean);
+        if (babPekan.length) info.cakupan = 'Bab ' + Math.min.apply(null, babPekan) + '–' + Math.max.apply(null, babPekan);
+      }
+      else if (mat) { kunci = 'bab' + (+mat.bab || 1); info.jenis = 'Bab ' + mat.bab + ' terbuka'; info.unit = mat.id; info.bab = String(mat.bab || ''); info.judul = String(mat.judul || ''); info.pekan = String(mat.pekan || ''); }
+      else if (at.hari_aktif.indexOf(hariDari_(d)) < 0) { n.ahad++; kunci = 'ahad' + n.ahad; info.jenis = 'Hari libur'; }
+      else if (d === per.normal) { kunci = 'normalAkhir'; info.jenis = 'Hari terakhir masa normal'; }
+      else { n.jeda++; kunci = 'jeda' + n.jeda; info.jenis = 'Sesudah ujian'; }
+    } else if (d === per.tol) { kunci = 'akhir'; info.jenis = 'Hari terakhir masa toleransi'; }
+    else if (HARI_TOLERANSI.indexOf(hariDari_(d)) >= 0) { n.t++; kunci = 't' + n.t; info.jenis = 'Masa toleransi'; }
+    if (kunci) {
+      var umum = kunciPesanUmum_(kunci);
+      out.push({ tgl: d, label: labelTgl_(d, true), kunci: kunci, jenis: info.jenis, unit: info.unit || '', bab: info.bab || '', judul: info.judul || '', pekan: info.pekan || '', cakupan: info.cakupan || '',
+        sisaToleransi: d > per.normal ? sisa(d) : '', teks: ubah[kunci] !== undefined ? ubah[kunci] : (PESAN_BAWAAN[umum] || ''), diubah: ubah[kunci] !== undefined, terkirim: kirim[kunci] || {} });
+    }
+    d = geser_(d, 1);
+  }
+  return { slot: out, mulai: labelTgl_(per.mulai, true), jam: at.jam_rilis.replace(':', '.'), tglUjian: tglUjian ? labelTgl_(tglUjian, true) : '', akhirNormal: labelTgl_(per.normal, true), akhirToleransi: labelTgl_(per.tol, true), awal: geser_(per.mulai, -1), tol: per.tol };
+}
+adminAksi_('adminPesanGrup', function (d) {
+  var hari = tglDariMs_(Date.now()), set = pengaturan_();
+  var daftar = baca_('Angkatan').filter(function (a) {
+    if (d.angkatanId) return a.id === d.angkatanId;
+    return String(a.status).toLowerCase() !== 'draf' && tgl_(a.tanggal_mulai) && geser_(tgl_(a.tanggal_mulai), -8) <= hari;
+  }).map(function (a) {
+    var j = jadwalPesan_(a); if (!j.slot || (!d.angkatanId && j.tol < hari)) return null;
+    var pub = angkatanPublik_(a);
+    return { angkatan: { id: a.id, nama: a.nama, kelas: pub.kelas, kelasId: a.kelas_id, grupIkhwan: pub.grupIkhwan, grupAkhawat: pub.grupAkhawat }, jadwal: j };
+  }).filter(Boolean);
+  return { hariIni: hari, sapaanL: set.sapaanL, sapaanP: set.sapaanP, angkatan: daftar };
+});
+adminAksi_('adminPesanSimpan', function (d) {
+  var kunci = teks_(d.kunci), kelas = teks_(d.kelasId);
+  if (!kunci || !kelas) throw Galat('Data pesan tidak lengkap.');
+  kunciTulis_(function () {
+    var ada = baca_('PesanGrup', true).filter(function (r) { return r.kelas_id === kelas && r.kunci === kunci; });
+    if (d.bawaan) { if (ada.length) hapusBaris_('PesanGrup', ada); return; }
+    var teks = String(d.teks || '').slice(0, 4000);
+    if (ada[0]) ubah_('PesanGrup', ada[0], { teks: teks }); else tambah_('PesanGrup', { kelas_id: kelas, kunci: kunci, teks: teks });
+  });
+  return true;
+});
+adminAksi_('adminPesanTandai', function (d) {
+  var jk = d.jk === 'P' ? 'P' : 'L';
+  kunciTulis_(function () {
+    var ada = baca_('PesanKirim', true).filter(function (r) { return r.angkatan_id === d.angkatanId && r.kunci === d.kunci && r.jk === jk; });
+    if (ada.length) hapusBaris_('PesanKirim', ada);
+    if (d.kirim) tambah_('PesanKirim', { angkatan_id: d.angkatanId, kunci: d.kunci, jk: jk, waktu: Date.now() });
+  });
+  return { waktu: d.kirim ? Date.now() : 0 };
+});
+
 /* ---------- tahan & hapus akun ---------- */
 adminAksi_('adminTahan', function (d) {
   var r = kunciTulis_(function () {
@@ -1438,7 +1614,7 @@ function nomorSertifikat_(k, ak, p) {
 }
 function predikat_(n) { n = +n || 0; return n >= 100 ? "Mumtaz Murtafi'" : n >= 90 ? 'Mumtaz' : n >= 80 ? 'Jayyid Jiddan' : n >= 70 ? 'Jayyid' : n >= 60 ? 'Maqbul' : 'Rasib'; }
 var BAWAAN_SERT = { namaLembaga: 'KHOBAR', subjudul: 'Kelas Halaqoh Bahasa Arab', kota: '', tampilNilai: 'predikat', pengajarNama: '', pengajarJabatan: 'Pengajar', pimpinanNama: '', pimpinanJabatan: '',
-  bankNama: '', rekeningNo: '', rekeningNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '' };
+  bankNama: '', rekeningNo: '', rekeningNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '', sapaanL: 'Ikhwah fillah', sapaanP: 'Akhawat fillah' };
 var GAMBAR_SERT = ['pengajar', 'pimpinan', 'stempel', 'qris'];
 function pengaturan_() {
   var o = {}; Object.keys(BAWAAN_SERT).forEach(function (k) { o[k] = BAWAAN_SERT[k]; });

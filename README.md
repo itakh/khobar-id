@@ -109,6 +109,12 @@ Semua peserta bisa meraihnya (tidak bersaing); tampil di Beranda (kartu Pencapai
 - **Najih** (نَاجِح): lulus.
 Definisi ada di konstanta `LENCANA` di Kode.gs.
 
+## Pesan harian grup WhatsApp (versi 1.17)
+Pesan yang sudah disiapkan untuk dikirim admin secara manual ke grup (tanpa WhatsApp API berbayar).
+- Beranda admin → kartu **Pesan grup hari ini** per angkatan: pratinjau, **Salin & buka grup** ikhwan/akhawat (menyalin teks lalu membuka tautan grup), tombol ✓ untuk menandai terkirim per grup, **Semua pesan** (daftar per tanggal; pesan hari lain bisa dikirim kapan saja).
+- Jadwal dibentuk otomatis dari jadwal unit: `pra` (sehari sebelum mulai), `bab<N>`, `pekan<N>` (tes pekanan), `ujian`, `ahad<k>`, `jeda<k>`, `normalAkhir`, lalu masa toleransi tiap Senin & Kamis (`t<k>`) dan `akhir`. Teks bawaan di `PESAN_BAWAAN` (Kode.gs); perubahan admin per kelas di tabel `PesanGrup`; tanda terkirim di `PesanKirim`.
+- Placeholder: {sapaan} (Pengaturan `sapaanL`/`sapaanP`, bawaan "Ikhwah fillah"/"Akhawat fillah"), {bab_judul}, {link_unit} (tautan langsung `?u=<unitId>` yang membuka bab/tes itu setelah masuk), {link}, {cakupan}, {tgl_ujian}, {akhir_normal}, {akhir_toleransi}, {sisa_toleransi}, dll. Baris yang placeholder-nya kosong dibuang.
+
 ## Kuota dipisah ikhwan & akhawat (versi 1.16)
 - Form angkatan → **Kuota peserta**: *Gabungan* (satu angka, seperti sebelumnya) atau *Dipisah ikhwan & akhawat* (kursi ikhwan dan kursi akhawat). Kolom `Angkatan.kuota_jk` = Y, `kuota_l`, `kuota_p`; kosong = 50, 0 = tanpa batas.
 - Kuota dipisah dihitung sendiri-sendiri: bila kursi ikhwan penuh, pendaftar ikhwan masuk angkatan berikutnya/daftar tunggu, sedangkan akhawat tetap masuk (dan sebaliknya). Daftar tunggu ditempatkan otomatis urut waktu daftar, per jenis kelamin.
