@@ -111,7 +111,7 @@ Definisi ada di konstanta `LENCANA` di Kode.gs.
 
 ## Pesan harian grup WhatsApp (versi 1.17)
 Pesan yang sudah disiapkan untuk dikirim admin secara manual ke grup (tanpa WhatsApp API berbayar).
-- Beranda admin → kartu **Pesan grup hari ini** per angkatan: pratinjau, **Salin & buka grup** ikhwan/akhawat (menyalin teks lalu membuka tautan grup), tombol ✓ untuk menandai terkirim per grup, **Semua pesan** (daftar per tanggal; pesan hari lain bisa dikirim kapan saja).
+- Beranda admin → kartu **Pesan grup hari ini** per angkatan: pratinjau, **Kirim ke ikhwan/akhawat** (membuka `wa.me/?text=` dengan pesan terisi; admin memilih grup lalu kirim; otomatis ditandai terkirim, ✓ untuk membatalkan), tombol salin sebagai cadangan, **Semua pesan** (daftar per tanggal; pesan hari lain bisa dikirim kapan saja).
 - Jadwal dibentuk otomatis dari jadwal unit: `pra` (sehari sebelum mulai), `bab<N>`, `pekan<N>` (tes pekanan), `ujian`, `ahad<k>`, `jeda<k>`, `normalAkhir`, lalu masa toleransi tiap Senin & Kamis (`t<k>`) dan `akhir`. Teks bawaan di `PESAN_BAWAAN` (Kode.gs); perubahan admin per kelas di tabel `PesanGrup`; tanda terkirim di `PesanKirim`.
 - Placeholder: {sapaan} (Pengaturan `sapaanL`/`sapaanP`, bawaan "Ikhwah fillah"/"Akhawat fillah"), {bab_judul}, {link_unit} (tautan langsung `?u=<unitId>` yang membuka bab/tes itu setelah masuk), {link}, {cakupan}, {tgl_ujian}, {akhir_normal}, {akhir_toleransi}, {sisa_toleransi}, dll. Baris yang placeholder-nya kosong dibuang.
 

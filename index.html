@@ -735,6 +735,7 @@ iframe.drive-pemutar{width:100%;height:360px;border:0;border-radius:10px;backgro
 .baris-kirim .btn-wa{flex:1;min-width:0}
 .baris-kirim .btn-wa span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tanda-kirim{background:#fff;border:1.5px solid var(--garis);color:#B7C0C3;width:44px;padding:0;flex:none;justify-content:center}
+.tombol-salin{background:#fff;border:1.5px solid var(--garis);color:var(--muted);width:44px;padding:0;flex:none;justify-content:center}
 .ket-kirim{margin-top:8px;font-size:12.5px}
 .tanda-kirim.on{background:var(--hijau-muda);border-color:transparent;color:var(--hijau)}
 .chip-ph{display:flex;flex-wrap:wrap;gap:6px}
@@ -3909,29 +3910,38 @@ function muatPesanHari(box) {
 function tombolKirim(g, slot, i) {
   return [['L', 'ikhwan', g.angkatan.grupIkhwan], ['P', 'akhawat', g.angkatan.grupAkhawat]].map(function (x) {
     var t = slot.terkirim[x[0]];
-    return '<div class="baris-kirim"><button class="btn btn-wa btn-kecil" data-kirim="' + i + '|' + slot.kunci + '|' + x[0] + '">' + ik('salin', 'mini') + '<span>' + (x[2] ? 'Salin & buka grup ' : 'Salin untuk grup ') + x[1] + '</span></button>' +
+    return '<div class="baris-kirim"><button class="btn btn-wa btn-kecil" data-kirim="' + i + '|' + slot.kunci + '|' + x[0] + '">' + ik('pesan', 'mini') + '<span>Kirim ke ' + x[1] + '</span></button>' +
+      '<button class="btn btn-kecil tombol-salin" data-salin-pesan="' + i + '|' + slot.kunci + '|' + x[0] + '" aria-label="Salin teks untuk grup ' + x[1] + '">' + ik('salin', 'mini') + '</button>' +
       '<button class="btn btn-kecil tanda-kirim' + (t ? ' on' : '') + '" data-tandai-kirim="' + i + '|' + slot.kunci + '|' + x[0] + '" aria-label="Tandai terkirim ke grup ' + x[1] + '">' + ik('centang', 'mini') + '</button></div>';
   }).join('') + '<p class="hint ket-kirim">' + ketKirim(slot) + '</p>';
 }
 function ketKirim(slot) {
   var t = slot.terkirim, f = function (j, n) { return t[j] ? n + ' ✓ ' + jamKirim(t[j]) : n + ' belum'; };
-  return t.L || t.P ? 'Terkirim: ' + f('L', 'ikhwan') + ' · ' + f('P', 'akhawat') : 'Setelah pesan terkirim di grup, ketuk ✓ di sampingnya.';
+  return t.L || t.P ? 'Terkirim: ' + f('L', 'ikhwan') + ' · ' + f('P', 'akhawat') + '. Ketuk ✓ untuk membatalkan tanda.' : '"Kirim" membuka WhatsApp dengan pesan terisi; pilih grupnya lalu kirim. Tanda terkirim tercatat otomatis.';
 }
 function pasangKirim(root, d, segar) {
   var cari = function (v) { var p = v.split('|'), g = d.angkatan[+p[0]]; return { g: g, slot: g.jadwal.slot.filter(function (x) { return x.kunci === p[1]; })[0], jk: p[2] }; };
-  $$('[data-kirim]', root).forEach(function (b) {
-    b.onclick = function () { var c = cari(b.dataset.kirim); salinDanBuka(isiPesan(c.slot.teks, c.slot, c.g, c.jk, sapaanPesan(d)), c.jk === 'P' ? c.g.angkatan.grupAkhawat : c.g.angkatan.grupIkhwan); };
-  });
-  $$('[data-tandai-kirim]', root).forEach(function (b) {
-    b.onclick = function () {
-      var c = cari(b.dataset.tandaiKirim), kirim = !c.slot.terkirim[c.jk];
+  var tandai = function (v, kirim, b) {
+    var c = cari(v); b = b || root.querySelector('[data-tandai-kirim="' + v + '"]');
+    if (!b) return;
       proses(b, function () { return call('adminPesanTandai', { angkatanId: c.g.angkatan.id, kunci: c.slot.kunci, jk: c.jk, kirim: kirim }); }).then(function (r) {
         if (kirim) c.slot.terkirim[c.jk] = r.waktu; else delete c.slot.terkirim[c.jk];
         b.classList.toggle('on', kirim); b.innerHTML = ik('centang', 'mini');
         var ket = b.closest('.baris-kirim').parentNode.querySelector('.ket-kirim'); if (ket) ket.textContent = ketKirim(c.slot);
-        if (kirim) toast('Ditandai terkirim', 'sukses');
       }, function () {});
+  };
+  $$('[data-kirim]', root).forEach(function (b) {
+    b.onclick = function () {
+      var c = cari(b.dataset.kirim);
+      window.open('https://wa.me/?text=' + encodeURIComponent(isiPesan(c.slot.teks, c.slot, c.g, c.jk, sapaanPesan(d))), '_blank', 'noopener');
+      if (!c.slot.terkirim[c.jk]) tandai(b.dataset.kirim, true);
     };
+  });
+  $$('[data-salin-pesan]', root).forEach(function (b) {
+    b.onclick = function () { var c = cari(b.dataset.salinPesan); salinDanBuka(isiPesan(c.slot.teks, c.slot, c.g, c.jk, sapaanPesan(d)), ''); };
+  });
+  $$('[data-tandai-kirim]', root).forEach(function (b) {
+    b.onclick = function () { var c = cari(b.dataset.tandaiKirim); tandai(b.dataset.tandaiKirim, !c.slot.terkirim[c.jk], b); };
   });
 }
 
