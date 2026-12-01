@@ -111,6 +111,7 @@ Definisi ada di konstanta `LENCANA` di Kode.gs.
 
 ## Coba ulang otomatis saat server ramai (versi 1.18)
 Apps Script membatasi 30 eksekusi bersamaan per akun pemilik (semua peserta dihitung bersama). Saat batas itu tercapai, atau antrean tulis penuh (`kunciTulis_` gagal dalam 25 detik → kode `SIBUK`), aplikasi mencoba ulang otomatis sampai 3 kali dengan jeda bertambah + acak (±1–2, 3–4, 5–6 detik) dan menampilkan toast "Server sedang ramai. Mencoba lagi otomatis…".
+- 1.18.1: tes yang sudah dimulai sebelum masa angkatan berakhir (24.00 hari terakhir toleransi) tetap bisa dikirim lewat tengah malam selama waktunya belum habis; sebelumnya ditolak "Masa angkatan sudah berakhir".
 - Permintaan baca diulang untuk semua galat sementara.
 - Permintaan tulis (kirim tes, tandai selesai, dll.) hanya diulang bila jelas belum diproses: ditolak sebelum dijalankan (HTTP galat / halaman galat Google) atau `SIBUK`. Putus sinyal/waktu habis pada permintaan tulis tidak diulang agar tidak tercatat dua kali.
 

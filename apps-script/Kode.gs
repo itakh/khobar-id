@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.18.0';
+var VERSI = '1.18.1';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -757,10 +757,15 @@ function nilaiSoal_(s, j) {
   }
   return 0;
 }
-function tesUnit_(d, saya, lewatiCekSisa) {
+function tesUnit_(d, saya, lewatiCekSisa, bolehLewatMasa) {
   var p = pendaftaranSaya_(saya, d.pid), st = hitung_(p), x = unitDari_(st, d.unitId);
   if (TIPE_TES.indexOf(x.tipe) < 0) throw Galat('Unit ini bukan tes.');
-  wajibTerbuka_(x);
+  /* Tes yang sudah dimulai sebelum masa angkatan berakhir (pukul 24.00 hari terakhir) tetap boleh dikirim
+     selama waktunya belum habis, walaupun pengirimannya lewat tengah malam. */
+  var lewatMasa = bolehLewatMasa && !x.terbuka && st.fase === 'tutup' && st.periode && (function () {
+    var r = berjalan_(p.id, x.id); return r && (+r.mulai_pada || 0) <= st.periode.tolMs;
+  })();
+  if (!lewatMasa) wajibTerbuka_(x);
   if (!lewatiCekSisa && x.maks && x.dikerjakan >= x.maks) throw Galat('Kesempatan mengerjakan ' + x.nama + ' sudah habis.', 'HABIS');
   var soal = paket_(x.u.paket_soal_id || x.id);
   if (!soal.length) throw Galat('Soal ' + x.nama + ' belum disiapkan. Mohon tunggu, insyaallah segera.');
@@ -806,7 +811,7 @@ AKSI.tesKirim = function (d, saya) {
   var jw = d.jawaban && typeof d.jawaban === 'object' ? d.jawaban : {};
   if (JSON.stringify(jw).length > 60000) throw Galat('Jawaban terlalu panjang.');
   return kunciTulis_(function () {
-    var t = tesUnit_(d, saya, true), x = t.x, r = berjalan_(t.p.id, x.id), bt = batasMs_(t), kini = Date.now();
+    var t = tesUnit_(d, saya, true, true), x = t.x, r = berjalan_(t.p.id, x.id), bt = batasMs_(t), kini = Date.now();
     if (!r) throw Galat('Pengerjaan ini sudah dikirim atau belum dimulai. Buka tesnya lagi.', 'TIDAK_ADA');
     var mulai = +r.mulai_pada || kini;
     if (bt && kini > mulai + bt + TENGGANG_MS) { tutupKedaluwarsa_(t); throw Galat('Waktu pengerjaan sudah habis lebih dari 5 menit lalu, jadi jawaban tidak bisa diterima.', 'HABIS_WAKTU'); }
