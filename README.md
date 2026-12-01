@@ -109,6 +109,13 @@ Semua peserta bisa meraihnya (tidak bersaing); tampil di Beranda (kartu Pencapai
 - **Najih** (نَاجِح): lulus.
 Definisi ada di konstanta `LENCANA` di Kode.gs.
 
+## Absen grup WhatsApp (versi 1.15)
+Memastikan setiap peserta angkatan sudah masuk grup WA sebelum info pra-belajar dibagikan.
+- Setiap angkatan punya kode acak (kolom `Angkatan.kode_absen`, dibuat otomatis). Tautan grup ikhwan `?absen=<kode>L`, grup akhawat `?absen=<kode>P`; tautan ikhwan hanya menerima akun ikhwan, begitu pula akhawat.
+- Peserta mengetuk tautan yang disematkan di grup → aplikasi terbuka (bila belum masuk, diminta masuk dulu) → waktu absen tersimpan di `Pendaftaran.grup_pada`.
+- Beranda peserta yang belum absen menampilkan kartu "Absen di grup WhatsApp" beserta tombol buka grup; kartu hilang setelah absen.
+- Admin: Dashboard angkatan → **Absen grup x/y**: salin pesan berisi tautan absen per grup, daftar Belum/Sudah per ikhwan/akhawat, tombol WA (template "Belum absen di grup WA"), tandai manual, dan Ganti tautan (yang sudah absen tetap tercatat). Kartu angkatan di Beranda admin menampilkan "x/y absen grup". Selama kelas belum dimulai, peserta yang belum absen otomatis masuk daftar Pengingat dengan saran pesan ini.
+
 ## Sertifikat & transkrip
 
 - Nomor diberikan otomatis saat peserta lulus, dengan urutan per angkatan: `KHOBAR/[kode kelas]/A[angkatan]/[urut]`.

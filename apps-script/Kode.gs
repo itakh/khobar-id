@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.14.0';
+var VERSI = '1.15.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -19,8 +19,8 @@ var TABEL = {
   Kelas: ['id', 'kode', 'nama', 'deskripsi', 'aturan_json', 'aktif', 'biaya', 'landing_json'],
   Unit: ['id', 'kelas_id', 'urutan', 'tipe', 'hari_ke', 'pekan', 'bab', 'judul', 'audio_url', 'konten', 'paket_soal_id', 'wajib'],
   Soal: ['paket_soal_id', 'Tipe', 'Bab', 'Soal', 'A', 'B', 'C', 'D', 'E', 'F', 'Kunci', 'Pembahasan', 'Poin'],
-  Angkatan: ['id', 'kelas_id', 'nama', 'tanggal_mulai', 'batas_normal', 'batas_toleransi', 'link_grup_ikhwan', 'link_grup_akhawat', 'status', 'kuota'],
-  Pendaftaran: ['id', 'akun_id', 'angkatan_id', 'kelas_id', 'percobaan_ke', 'status', 'nilai_akhir', 'tanggal_daftar', 'tanggal_lulus', 'no_sertifikat', 'batas_khusus', 'bayar_status', 'bayar_catatan', 'uji'],
+  Angkatan: ['id', 'kelas_id', 'nama', 'tanggal_mulai', 'batas_normal', 'batas_toleransi', 'link_grup_ikhwan', 'link_grup_akhawat', 'status', 'kuota', 'kode_absen'],
+  Pendaftaran: ['id', 'akun_id', 'angkatan_id', 'kelas_id', 'percobaan_ke', 'status', 'nilai_akhir', 'tanggal_daftar', 'tanggal_lulus', 'no_sertifikat', 'batas_khusus', 'bayar_status', 'bayar_catatan', 'uji', 'grup_pada'],
   Progres: ['pendaftaran_id', 'unit_id', 'selesai_pada', 'posisi_audio'],
   Percobaan: ['id', 'pendaftaran_id', 'unit_id', 'ke', 'nilai', 'jawaban_json', 'dikirim_pada', 'mulai_pada', 'durasi'],
   KuisSkor: ['id', 'pendaftaran_id', 'unit_id', 'skor', 'benar', 'jumlah', 'dimainkan_pada'],
@@ -588,7 +588,7 @@ function ringkas_(st, saya) {
     id: st.p.id, status: st.status, fase: st.fase, percobaanKe: +st.p.percobaan_ke || 1, nilaiAkhir: st.nilaiAkhir, nilaiSementara: nilaiSementara_(st), rinci: st.rinci, semuaTes: st.semuaTes,
     kelas: { id: st.kelas.id, kode: st.kelas.kode, nama: st.kelas.nama },
     aturan: { batasLulus: st.aturan.batas_lulus, bobot: st.aturan.bobot, kesempatan: st.aturan.kesempatan, jamRilis: st.aturan.jam_rilis },
-    angkatan: ak ? { id: ak.id, nama: ak.nama, grup: saya.jenis_kelamin === 'P' ? ak.link_grup_akhawat : ak.link_grup_ikhwan } : null,
+    angkatan: ak ? { id: ak.id, nama: ak.nama, grup: saya.jenis_kelamin === 'P' ? ak.link_grup_akhawat : ak.link_grup_ikhwan, diGrup: !!st.p.grup_pada } : null,
     periode: per ? { mulai: per.mulai, mulaiMs: per.mulaiMs, mulaiLabel: labelTgl_(per.mulai, true), normal: per.normal, normalMs: per.normalMs, normalLabel: labelTgl_(per.normal, true),
       tol: per.tol, tolMs: per.tolMs, tolLabel: labelTgl_(per.tol, true) } : null,
     progres: { materi: materi.filter(function (x) { return x.selesai; }).length, totalMateri: materi.length },
@@ -932,6 +932,7 @@ function barisPeserta_(p, akun) {
     batasKhusus: tgl_(p.batas_khusus), tanggalDaftar: +p.tanggal_daftar || 0, tanggalLulus: +p.tanggal_lulus || 0,
     bayar: +st.kelas.biaya > 0 ? (p.bayar_status || 'belum') : '', bayarCatatan: p.bayar_catatan || '', saran: saranPengingat_(st, babRilis, babSelesai.length, p), babTerbuka: babRilis,
     tesBerikut: (u.filter(function (x) { return x.wajib && TIPE_TES.indexOf(x.tipe) >= 0 && x.terbuka && !x.dikerjakan; })[0] || {}).nama || '',
+    grupPada: grupPada_(p), grupManual: String(p.grup_pada || '').indexOf('m') === 0,
     mulaiLabel: st.periode ? labelTgl_(st.periode.mulai, true) : '', tolLabel: st.periode ? labelTgl_(st.periode.tol, true) : '', normalLabel: st.periode ? labelTgl_(st.periode.normal, true) : '', adaUlasan: baca_('Ulasan').some(function (u) { return u.pendaftaran_id === p.id; }) };
 }
 function petaAkun_() { var m = {}; baca_('Akun').forEach(function (a) { m[a.id] = a; }); return m; }
@@ -954,7 +955,8 @@ AKSI.adminRingkas = function (d, saya) {
       var o = angkatanPublik_(ak), n = {};
       var anggota = ps.filter(function (p) { return p.angkatan_id === ak.id; });
       anggota.forEach(function (p) { var s = p.status || 'menunggu'; n[s] = (n[s] || 0) + 1; });
-      o.jumlah = anggota.filter(function (p) { return STATUS_TUTUP.indexOf(p.status) < 0; }).length; o.perStatus = n;
+      var aktif = anggota.filter(function (p) { return STATUS_TUTUP.indexOf(p.status) < 0; });
+      o.jumlah = aktif.length; o.perStatus = n; o.diGrup = aktif.filter(function (p) { return p.grup_pada; }).length;
       return o;
     }).sort(function (a, b) { return (b.mulai || '9') < (a.mulai || '9') ? -1 : 1; })
   };
@@ -966,7 +968,7 @@ adminAksi_('adminAngkatan', function (d) {
   var peserta = pendNyata_().filter(function (p) { return p.angkatan_id === ak.id && STATUS_TUTUP.indexOf(p.status) < 0; }).map(function (p) { return barisPeserta_(p, akun); });
   var lain = baca_('Angkatan').filter(function (x) { return x.kelas_id === ak.kelas_id && x.id !== ak.id; }).map(function (x) { return { id: x.id, nama: x.nama, mulai: tgl_(x.tanggal_mulai) }; });
   var tpl = {}, set = pengaturan_(); Object.keys(set).forEach(function (k) { if (k.indexOf('tpl_') === 0) tpl[k.slice(4)] = set[k]; });
-  return { angkatan: angkatanPublik_(ak), peserta: peserta.sort(function (a, b) { return a.nama < b.nama ? -1 : 1; }), angkatanLain: lain, template: tpl };
+  return { angkatan: angkatanPublik_(ak), peserta: peserta.sort(function (a, b) { return a.nama < b.nama ? -1 : 1; }), angkatanLain: lain, template: tpl, kodeAbsen: kodeAbsen_(ak) };
 });
 adminAksi_('adminPeserta', function (d) {
   var p = baca_('Pendaftaran').filter(function (x) { return x.id === d.pid; })[0];
@@ -1000,6 +1002,53 @@ adminAksi_('adminAngkatanSimpan', function (d) {
   bersihkanCache();
   aturAntrean_(o.kelas_id);
   return { id: r };
+});
+
+/* ---------- absen grup WhatsApp ---------- */
+/* Setiap angkatan punya satu kode acak. Tautan grup ikhwan = ?absen=<kode>L, grup akhawat = ?absen=<kode>P.
+   Peserta yang mengetuk tautan itu (hanya ada di grup) tercatat di Pendaftaran.grup_pada. Admin juga bisa menandai manual ("m" + waktu). */
+function grupPada_(p) { var v = String(p.grup_pada || ''); return v ? +v.replace(/^m/, '') || 1 : 0; }
+/* diawali huruf supaya Sheet tidak mengubahnya jadi angka (mis. "12e45678") */
+function kodeAcak_() { return 'k' + Utilities.getUuid().replace(/-/g, '').slice(0, 7).toLowerCase(); }
+function kodeAbsen_(ak) {
+  if (teks_(ak.kode_absen)) return teks_(ak.kode_absen);
+  return kunciTulis_(function () {
+    var x = baca_('Angkatan', true).filter(function (a) { return a.id === ak.id; })[0];
+    if (teks_(x.kode_absen)) return teks_(x.kode_absen);
+    var kode = kodeAcak_();
+    ubah_('Angkatan', x, { kode_absen: kode }); bersihkanCache(); return kode;
+  });
+}
+AKSI.absenGrup = function (d, saya) {
+  var t = teks_(d.kode).toLowerCase(), jk = t.slice(-1).toUpperCase(), kode = t.slice(0, -1);
+  var ak = kode.length >= 6 && (jk === 'L' || jk === 'P') && baca_('Angkatan').filter(function (a) { return teks_(a.kode_absen).toLowerCase() === kode; })[0];
+  if (!ak) throw Galat('Tautan absen ini tidak dikenal atau sudah diganti. Gunakan tautan terbaru yang disematkan admin di grup.');
+  if (!isAdmin_(saya) && saya.jenis_kelamin && saya.jenis_kelamin !== jk) throw Galat('Tautan ini untuk grup ' + (jk === 'P' ? 'akhawat' : 'ikhwan') + '. Silakan bergabung ke grup ' + (jk === 'P' ? 'ikhwan' : 'akhawat') + ' ' + ak.nama + ', lalu ketuk tautan absen di sana.');
+  return kunciTulis_(function () {
+    var p = baca_('Pendaftaran', true).filter(function (x) { return x.akun_id === saya.id && x.angkatan_id === ak.id && STATUS_TUTUP.indexOf(x.status) < 0; })
+      .sort(function (a, b) { return (a.uji ? 1 : 0) - (b.uji ? 1 : 0); })[0];
+    if (!p) throw Galat('Akun ini tidak terdaftar di ' + ak.nama + '. Pastikan Anda masuk dengan nomor WhatsApp yang dipakai saat mendaftar.');
+    var sudah = !!p.grup_pada;
+    if (!sudah) ubah_('Pendaftaran', p, { grup_pada: Date.now() });
+    return { pid: p.id, angkatan: ak.nama, sudah: sudah };
+  });
+};
+adminAksi_('adminAbsenTandai', function (d) {
+  return kunciTulis_(function () {
+    var p = baca_('Pendaftaran', true).filter(function (x) { return x.id === d.pid; })[0];
+    if (!p) throw Galat('Data pendaftaran tidak ditemukan.');
+    ubah_('Pendaftaran', p, { grup_pada: d.hadir ? 'm' + Date.now() : '' });
+    return true;
+  });
+});
+adminAksi_('adminAbsenGanti', function (d) {
+  var kode = kunciTulis_(function () {
+    var x = baca_('Angkatan', true).filter(function (a) { return a.id === d.id; })[0];
+    if (!x) throw Galat('Angkatan tidak ditemukan.');
+    var k = kodeAcak_(); ubah_('Angkatan', x, { kode_absen: k }); return k;
+  });
+  bersihkanCache();
+  return { kode: kode };
 });
 
 /* ---------- tahan & hapus akun ---------- */
@@ -1728,6 +1777,7 @@ function saranPengingat_(st, babRilis, babSelesai, p) {
   if (st.fase === 'bayar') return p.bayar_status === 'menunggu' ? null : 'bayar';
   if (st.status === 'lulus') return 'lulus';
   if (['tidak_lulus', 'tidak_selesai'].indexOf(st.status) >= 0) return 'daftar_lagi';
+  if (st.fase === 'menunggu' && !p.grup_pada && st.angkatan && (st.angkatan.link_grup_ikhwan || st.angkatan.link_grup_akhawat)) return 'absen';
   if (st.fase === 'menunggu' || st.fase === 'antre') return 'mulai';
   var terbuka = st.units.filter(function (x) { return x.wajib && x.terbuka && !x.selesai; });
   var ada = function (tp) { return terbuka.some(function (x) { return x.tipe === tp; }); };

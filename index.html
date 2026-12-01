@@ -722,6 +722,7 @@ iframe.drive-pemutar{width:100%;height:360px;border:0;border-radius:10px;backgro
 .lencana-mini .medali{box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 0 0 1.5px #E8CC80}
 .lencana-mini small{position:absolute;right:-5px;bottom:-4px;min-width:14px;height:14px;border-radius:7px;background:#fff;color:#1f2937;font-size:9px;font-weight:700;line-height:14px;text-align:center;box-shadow:0 0 0 1px #DDE3E1;padding:0 2px}
 .lar{font-family:var(--font-arab);font-weight:400;direction:rtl;unicode-bidi:isolate}
+.kartu-absen{margin-bottom:12px}
 /* stat yang bisa diketuk */
 .stat-ketuk{cursor:pointer;position:relative}.stat-ketuk>.i:last-child{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);width:16px;height:16px}
 .btn-teks-kecil{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--aksen-tua);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
@@ -2130,7 +2131,7 @@ function berandaAdmin(el) {
       (d.angkatan.length ? '<div class="daftar">' + d.angkatan.map(function (a) {
         return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + chipFase(a.fase) + '</div>' +
           '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · masa normal sampai ' + h(a.normalLabel) : '') + ' · <b>' + a.terisi + (a.kuota ? '/' + a.kuota : '') + ' peserta</b>' + (a.kuota && a.terisi >= a.kuota ? ' <span class="chip oranye">Penuh</span>' + (d.antre ? ' <button class="btn-teks-kecil" data-lihat-antre>' + d.antre + ' di daftar tunggu ›</button>' : '') : '') + '</div>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + (a.fase === 'selesai' ? '<span class="chip">Angkatan ditutup · data tetap tersimpan</span>' : '<span class="chip ' + (a.status === 'buka' ? 'hijau' : '') + '">' + (a.status === 'buka' ? (a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' : 'Pendaftar baru → daftar tunggu') : a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf') + '</span>') + '<span class="chip">' + a.jumlah + ' peserta</span></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + (a.fase === 'selesai' ? '<span class="chip">Angkatan ditutup · data tetap tersimpan</span>' : '<span class="chip ' + (a.status === 'buka' ? 'hijau' : '') + '">' + (a.status === 'buka' ? (a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' : 'Pendaftar baru → daftar tunggu') : a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf') + '</span>') + '<span class="chip">' + a.jumlah + ' peserta</span>' + (a.jumlah && (a.grupIkhwan || a.grupAkhawat) && a.fase !== 'selesai' ? '<span class="chip ' + (a.diGrup >= a.jumlah ? 'hijau' : '') + '">' + a.diGrup + '/' + a.jumlah + ' absen grup</span>' : '') + '</div>' +
           '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-utama btn-kecil" data-dash="' + a.id + '">' + ik('grafik', 'mini') + 'Dashboard</button><button class="btn btn-garis btn-kecil" data-ubah-ak="' + a.id + '">' + ik('pensil', 'mini') + 'Ubah</button></div></div>';
       }).join('') + '</div>' : kosongHtml('lapis', 'Belum ada angkatan', 'Buat angkatan pertama untuk membuka pendaftaran.')) +
       '<p class="hint" style="margin-top:16px"><a href="' + h(d.urlSheet) + '" target="_blank" rel="noopener">Buka Google Sheet data</a> (cadangan; semua pengaturan sudah bisa dari aplikasi).</p>';
@@ -2182,7 +2183,7 @@ VIEW.angkatan = function (el) {
     el.innerHTML = '<button class="btn btn-teks btn-kecil" id="b-kembali-ak" style="margin-bottom:6px">' + ik('kiri', 'mini') + 'Semua angkatan</button>' +
       '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:16px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + chipFase(a.fase) + '</div>' +
       '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal sampai ' + h(a.normalLabel) + ' · toleransi sampai ' + h(a.tolLabel) : '') + '</div></div>' +
-      '<div class="judul-bag"><h2>' + d.peserta.length + ' peserta</h2><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-wa btn-kecil" id="b-pengingat">' + ik('pesan', 'mini') + 'Pengingat (' + d.peserta.filter(function (p) { return p.saran; }).length + ')</button><button class="btn btn-garis btn-kecil" id="b-peringkat">' + ik('piala', 'mini') + 'Peringkat</button>' + (d.peserta.some(function (p) { return p.status === 'lulus'; }) ? '<button class="btn btn-garis btn-kecil" id="b-sert-ak">' + ik('piagam', 'mini') + 'Sertifikat</button>' : '') + '<button class="btn btn-garis btn-kecil" id="b-csv"' + (d.peserta.length ? '' : ' disabled') + '>' + ik('unduh', 'mini') + 'Rekap</button></div></div>' +
+      '<div class="judul-bag"><h2>' + d.peserta.length + ' peserta</h2><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-wa btn-kecil" id="b-pengingat">' + ik('pesan', 'mini') + 'Pengingat (' + d.peserta.filter(function (p) { return p.saran; }).length + ')</button>' + (a.grupIkhwan || a.grupAkhawat ? '<button class="btn btn-garis btn-kecil" id="b-absen">' + ik('centang', 'mini') + 'Absen grup ' + d.peserta.filter(function (p) { return p.grupPada; }).length + '/' + d.peserta.length + '</button>' : '') + '<button class="btn btn-garis btn-kecil" id="b-peringkat">' + ik('piala', 'mini') + 'Peringkat</button>' + (d.peserta.some(function (p) { return p.status === 'lulus'; }) ? '<button class="btn btn-garis btn-kecil" id="b-sert-ak">' + ik('piagam', 'mini') + 'Sertifikat</button>' : '') + '<button class="btn btn-garis btn-kecil" id="b-csv"' + (d.peserta.length ? '' : ' disabled') + '>' + ik('unduh', 'mini') + 'Rekap</button></div></div>' +
       '<div class="filter" style="margin-bottom:10px">' + FILTER_PESERTA.map(function (f) { return '<button data-fp="' + f.v + '" class="' + (S.filterPeserta === f.v ? 'on' : '') + '">' + h(f.t) + ' (' + hitung(f.v) + ')</button>'; }).join('') + '</div>' +
       '<input class="input" id="cari-peserta" placeholder="Cari nama, WA, atau kota" value="' + h(cari) + '" style="margin-bottom:12px">' +
       (list.length ? '<div class="gulir-x"><table class="tabel-mini"><thead><tr><th>Nama</th><th>Bab</th><th>Tes</th><th>Nilai</th><th>Status</th></tr></thead><tbody>' + list.map(function (p) {
@@ -2198,6 +2199,7 @@ VIEW.angkatan = function (el) {
     $('#b-csv', el).onclick = function () { unduhRekap(a, d.peserta); };
     a.kelasKode = (S.adminRingkas && (S.adminRingkas.kelas.filter(function (k) { return k.id === a.kelasId; })[0] || {}).kode) || a.kelasId;
     $('#b-pengingat', el).onclick = function () { lembarPengingat(a, d, function () { VIEW.angkatan(el); }); };
+    if ($('#b-absen', el)) $('#b-absen', el).onclick = function () { lembarAbsen(a, d, function () { delete S.cache; hapusLokal(); VIEW.angkatan(el); }); };
     $('#b-peringkat', el).onclick = function () { lembarPeringkatAdmin(a, d, function () { hapusLokal(); VIEW.angkatan(el); }); };
     if ($('#b-sert-ak', el)) $('#b-sert-ak', el).onclick = function () { lembarPilihCetak(function () { return call('adminSertifikatAngkatan', { id: a.id }); }, 'Sertifikat ' + a.kelas + ' ' + a.nama); };
     $$('[data-p]', el).forEach(function (tr) { tr.onclick = function () { lembarPeserta(tr.dataset.p, d, function () { delete S.cache; hapusLokal(); VIEW.angkatan(el); }); }; });
@@ -3213,12 +3215,13 @@ function lembarTahan(a, kelas, selesai) {
 
 /* ================= pengingat WhatsApp (admin) ================= */
 var JENIS_WA = [
-  ['antre', 'Masuk daftar tunggu'], ['mulai', 'Kelas segera dimulai (+ tautan grup)'], ['materi', 'Materi hari ini'], ['tes_harian', 'Tes harian belum dikerjakan'], ['tertinggal', 'Tertinggal beberapa bab'],
+  ['antre', 'Masuk daftar tunggu'], ['mulai', 'Kelas segera dimulai (+ tautan grup)'], ['absen', 'Belum absen di grup WA'], ['materi', 'Materi hari ini'], ['tes_harian', 'Tes harian belum dikerjakan'], ['tertinggal', 'Tertinggal beberapa bab'],
   ['tes_pekanan', 'Tes pekanan (Sabtu)'], ['ujian', 'Ujian akhir dibuka'], ['toleransi', 'Masa toleransi'], ['remedial', 'Nilai belum cukup, masih ada kesempatan'],
   ['bayar', 'Pembayaran belum diterima'], ['lulus', 'Selamat lulus & unduh sertifikat'], ['daftar_lagi', 'Ajak daftar angkatan berikutnya'], ['umum', 'Pesan umum']
 ];
 var TEMPLATE_WA = {
   mulai: "Assalamu'alaikum {nama},\n\nJazakumullahu khairan sudah mendaftar {kelas} ({angkatan}). Kelas dimulai {mulai} pukul 08.00 WIB. Bab 1 akan terbuka otomatis di aplikasi.\n\nSilakan bergabung ke grup WhatsApp angkatan untuk pengumuman: {grup}\n\nAplikasi belajar: {tautan}\nSampai jumpa di Bab 1, insyaallah.",
+  absen: "Assalamu'alaikum {nama},\n\nAnda terdaftar di {kelas} ({angkatan}), mulai {mulai}. Kami belum mencatat Anda di grup WhatsApp angkatan, padahal info penting sebelum kelas dimulai dibagikan di sana.\n\nSilakan bergabung lewat tautan ini: {grup}\n\nSetelah masuk grup, ketuk tautan absen yang disematkan admin agar kehadiran Anda tercatat. Jazakumullahu khairan.",
   antre: "Assalamu'alaikum {nama},\n\nJazakumullahu khairan sudah mendaftar {kelas}. Kuota angkatan saat ini sudah penuh, jadi Anda berada di daftar tunggu nomor {urut}. Begitu angkatan berikutnya dibuka, Anda otomatis terdaftar tanpa perlu mendaftar ulang, dan kami kabari jadwal serta tautan grupnya.\n\nAgar tidak ketinggalan kabar, silakan ikuti saluran info KHOBAR: {saluran}",
   materi: "Assalamu'alaikum {nama},\n\nMateri {kelas} hari ini sudah terbuka. Cukup ±10 menit: dengarkan audionya, baca ringkasannya, lalu kerjakan tes hariannya.\n\nBuka aplikasi: {tautan}\nSemangat, sedikit demi sedikit lama-lama menjadi bukit.",
   tes_harian: "Assalamu'alaikum {nama},\n\nAlhamdulillah materinya sudah disimak. Tinggal satu langkah lagi: {tes} belum dikerjakan. Bab berikutnya terbuka setelah tes ini selesai.\n\nBuka aplikasi: {tautan}",
@@ -3669,6 +3672,120 @@ function kartuLencana(d) {
       return '<button type="button" class="lencana" data-lencana="' + x.id + '">' + medali(x.id, 52, x.raih) + '<small>' + (ket || '&nbsp;') + '</small>' +
         (!x.raih && x.target > 1 ? '<i class="bar"><i style="width:' + Math.min(100, x.n / x.target * 100) + '%;background:' + g.w + '"></i></i>' : '') + '</button>';
     }).join('') + '</div><p class="hint" style="text-align:center;margin-top:8px">Ketuk lencana untuk melihat nama dan cara meraihnya.</p></div>';
+}
+/* ================= absen grup WhatsApp ================= */
+/* Peserta mengetuk tautan absen yang disematkan di grup WA angkatan (?absen=<kode>L / <kode>P).
+   Bila belum masuk, kode disimpan dulu lalu diproses setelah login. */
+function urlAbsen(kode, jk) { return location.origin + location.pathname + '?absen=' + encodeURIComponent(kode + jk); }
+mulai = (function (asli) {
+  return function () {
+    var m = location.search.match(/[?&]absen=([^&]+)/);
+    if (m) { try { store.set('kho_absen', decodeURIComponent(m[1])); } catch (e) {} history.replaceState(null, '', location.pathname); }
+    return asli();
+  };
+})(mulai);
+bingkai = (function (asli) {
+  return function (isi) {
+    var html = asli(isi);
+    if (S.token || !store.get('kho_absen')) return html;
+    return html.replace('<div class="kartu">', '<div class="info" style="margin-bottom:12px">' + ik('pesan') + '<span><b>Absen grup WhatsApp</b><br>Masuk dengan akun yang dipakai saat mendaftar. Kehadiran Anda di grup langsung tercatat setelah masuk.</span></div><div class="kartu">');
+  };
+})(bingkai);
+muatBoot = (function (asli) {
+  return function () { var r = asli.apply(this, arguments); return r && r.then ? r.then(function (x) { prosesAbsen(); return x; }) : r; };
+})(muatBoot);
+function prosesAbsen() {
+  var kode = store.get('kho_absen');
+  if (!kode || !S.token || !S.boot) return;
+  store.del('kho_absen');
+  call('absenGrup', { kode: kode }).then(function (r) {
+    if (S.beranda && S.beranda.id === r.pid && S.beranda.angkatan) S.beranda.angkatan.diGrup = true;
+    try { store.del(kunciSalinan()); } catch (e) {}
+    if (S.view === 'beranda' && !isAdmin()) render();
+    lembar({ judul: 'Absen grup', tanpaFokus: true, isi: '<div class="layar-tengah" style="min-height:0;padding:0"><div><div style="background:var(--hijau-muda);color:var(--hijau);width:64px;height:64px;border-radius:20px;display:grid;place-items:center;margin:0 auto 12px">' + ik('centang') + '</div>' +
+      '<p><b>' + (r.sudah ? 'Kehadiran Anda sudah tercatat sebelumnya.' : 'Alhamdulillah, kehadiran Anda di grup tercatat.') + '</b></p><p class="hint" style="margin-top:6px">' + h(r.angkatan) + '. Pantau grup untuk info sebelum kelas dimulai.</p></div></div>',
+      kaki: '<button class="btn btn-utama" data-batal>Oke</button>' });
+  }, function (e) {
+    if (e.kode === 'SESI') { try { store.set('kho_absen', kode); } catch (x) {} return; }
+    lembar({ judul: 'Absen belum tercatat', tanpaFokus: true, isi: '<p style="color:var(--muted)">' + h(e.message) + '</p>', kaki: '<button class="btn btn-utama" data-batal>Tutup</button>' });
+  });
+}
+
+/** Kartu pengingat di Beranda peserta: muncul selama peserta belum absen di grup angkatannya. */
+kartuWaktu = (function (asli) {
+  return function (d) {
+    var html = asli(d), ak = d.angkatan;
+    if (!ak || !ak.grup || ak.diGrup || ['menunggu', 'aktif', 'toleransi'].indexOf(d.status) < 0 || d.fase === 'bayar') return html;
+    return html + '<div class="kartu kartu-absen"><div style="display:flex;gap:12px;align-items:flex-start"><span class="inisial kotak" style="background:#E3F5EA;color:#178A4C;flex:none">' + ik('pesan') + '</span>' +
+      '<div style="flex:1;min-width:0"><b style="display:block;font-size:15px">Absen di grup WhatsApp</b><p class="hint" style="margin-top:3px">Gabung ke grup ' + h(ak.nama) + ' (' + (S.boot.saya.jk === 'P' ? 'akhawat' : 'ikhwan') + '), lalu ketuk <b>tautan absen</b> yang disematkan admin di grup. Info penting sebelum kelas dibagikan di sana.</p></div></div>' +
+      '<a class="btn btn-wa btn-blok" style="margin-top:12px" href="' + h(ak.grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Buka grup WhatsApp</a></div>';
+  };
+})(kartuWaktu);
+
+/** Admin: siapa yang sudah dan belum absen di grup, tautan absen per grup, dan tombol WA untuk yang belum. */
+function lembarAbsen(a, d, segar) {
+  var kode = d.kodeAbsen, tab = 'belum', ubah = false;
+  var tautan = function (jk) { return urlAbsen(kode, jk); };
+  var pesanGrup = function (jk) {
+    return 'Bismillah. Absen kehadiran grup ' + a.kelas + ' ' + a.nama + ' (' + (jk === 'P' ? 'akhawat' : 'ikhwan') + ').\n\nKetuk tautan di bawah, lalu masuk dengan akun aplikasi bila diminta. Cukup sekali, langsung tercatat:\n' + tautan(jk) +
+      '\n\nYang belum absen akan kami hubungi lewat WA pribadi, agar tidak ada yang ketinggalan info sebelum kelas dimulai.';
+  };
+  var gambar = function (l) {
+    var ps = d.peserta, sudah = ps.filter(function (p) { return p.grupPada; }), belum = ps.filter(function (p) { return !p.grupPada; });
+    var list = tab === 'belum' ? belum : sudah;
+    var blok = function (jk, judul, link) {
+      var x = list.filter(function (p) { return (p.jk === 'P' ? 'P' : 'L') === jk; });
+      var nTotal = ps.filter(function (p) { return (p.jk === 'P' ? 'P' : 'L') === jk; }).length, nSudah = sudah.filter(function (p) { return (p.jk === 'P' ? 'P' : 'L') === jk; }).length;
+      if (!nTotal) return '';
+      return '<div class="sub-judul" style="display:flex;justify-content:space-between;align-items:center"><span>' + judul + ' · ' + nSudah + '/' + nTotal + ' sudah absen</span></div>' +
+        (x.length ? '<div class="daftar-soal">' + x.map(function (p) {
+          return '<div class="baris-soal" style="cursor:default"><span class="isi"><b style="font-size:14px">' + h(p.nama) + '</b><small>' +
+            (p.grupPada ? (p.grupManual ? 'ditandai admin · ' : 'absen ') + fTglJam(p.grupPada) : [p.kota, fWa(p.wa)].filter(Boolean).join(' · ')) + '</small></span>' +
+            (p.grupPada ? '<button class="btn btn-teks btn-kecil" data-batal-absen="' + h(p.pid) + '">Batalkan</button>' :
+              '<button class="btn btn-garis btn-kecil" data-tandai="' + h(p.pid) + '" title="Tandai sudah di grup">' + ik('centang', 'mini') + '</button>' +
+              (link ? '<button class="btn btn-wa btn-kecil" data-wa-absen="' + h(p.pid) + '">' + ik('pesan', 'mini') + 'WA</button>' : '')) + '</div>';
+        }).join('') + '</div>' : '<p class="hint" style="margin:4px 0 12px">' + (tab === 'belum' ? 'Semua sudah absen. Alhamdulillah.' : 'Belum ada yang absen.') + '</p>');
+    };
+    l.$('#isi-absen').innerHTML =
+      '<div class="filter" style="margin-bottom:6px"><button data-tab="belum" class="' + (tab === 'belum' ? 'on' : '') + '">Belum absen (' + belum.length + ')</button><button data-tab="sudah" class="' + (tab === 'sudah' ? 'on' : '') + '">Sudah (' + sudah.length + ')</button></div>' +
+      (ps.length ? blok('L', 'Ikhwan', a.grupIkhwan) + blok('P', 'Akhawat', a.grupAkhawat) : kosongHtml('kartu', 'Belum ada peserta', 'Peserta angkatan ini akan tampil di sini.'));
+    l.$$('[data-tab]').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; gambar(l); }; });
+    l.$$('[data-wa-absen]').forEach(function (b) {
+      b.onclick = function () { var p = ps.filter(function (x) { return x.pid === b.dataset.waAbsen; })[0]; lembarIngatkan(p, a, d.template, 'absen', function () { gambar(l); }); };
+    });
+    var tandai = function (pid, hadir, btn) {
+      proses(btn, function () { return call('adminAbsenTandai', { pid: pid, hadir: hadir }); }).then(function () {
+        ps.forEach(function (p) { if (p.pid === pid) { p.grupPada = hadir ? Date.now() : 0; p.grupManual = hadir; } });
+        ubah = true; gambar(l); toast(hadir ? 'Ditandai sudah di grup' : 'Tanda absen dibatalkan', 'sukses');
+      }, function () {});
+    };
+    l.$$('[data-tandai]').forEach(function (b) { b.onclick = function () { tandai(b.dataset.tandai, true, b); }; });
+    l.$$('[data-batal-absen]').forEach(function (b) {
+      b.onclick = function () { konfirmasi({ judul: 'Batalkan absen?', pesan: 'Peserta ini akan kembali ke daftar "Belum absen" dan kartu pengingat muncul lagi di Beranda-nya.', ya: 'Batalkan absen' }).then(function (y) { if (y) tandai(b.dataset.batalAbsen, false, b); }); };
+    });
+  };
+  var htmlTautan = function () {
+    return '<div class="kartu" style="box-shadow:none;border:1.5px solid var(--garis);padding:14px"><b style="font-size:14px">Tautan absen</b><p class="hint" style="margin:4px 0 10px">Sematkan di masing-masing grup. Tautan grup ikhwan hanya menerima akun ikhwan, begitu pula akhawat. Peserta yang belum masuk aplikasi akan diminta masuk dulu.</p>' +
+      [['L', 'Grup ikhwan', a.grupIkhwan], ['P', 'Grup akhawat', a.grupAkhawat]].filter(function (x) { return x[2]; }).map(function (x) {
+        return '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="flex:1;min-width:0"><b style="font-size:13px">' + x[1] + '</b><br><span class="hint" style="word-break:break-all;font-size:12px">' + h(tautan(x[0])) + '</span></span>' +
+          '<button class="btn btn-utama btn-kecil" data-salin-absen="' + x[0] + '">' + ik('salin', 'mini') + 'Salin pesan</button></div>';
+      }).join('') + '</div>';
+  };
+  lembar({ judul: 'Absen grup · ' + a.nama, lebar: true, tanpaFokus: true,
+    isi: '<div id="tautan-absen">' + htmlTautan() + '</div><div id="isi-absen" style="margin-top:12px"></div>',
+    kaki: '<button class="btn btn-garis" data-ganti>' + ik('ulang', 'mini') + 'Ganti tautan</button><button class="btn btn-utama" data-batal>Selesai</button>',
+    saatTutup: function () { if (ubah && segar) segar(); },
+    pasang: function (l) {
+      var pasangSalin = function () { l.$$('[data-salin-absen]').forEach(function (b) { b.onclick = function () { salin(pesanGrup(b.dataset.salinAbsen)); }; }); };
+      pasangSalin(); gambar(l);
+      l.$('[data-ganti]').onclick = function () {
+        var btn = this;
+        konfirmasi({ judul: 'Ganti tautan absen?', pesan: 'Tautan lama tidak berlaku lagi, jadi tautan baru perlu disematkan ulang di kedua grup. Peserta yang sudah absen tetap tercatat.', ya: 'Ganti tautan' }).then(function (y) {
+          if (!y) return;
+          proses(btn, function () { return call('adminAbsenGanti', { id: a.id }); }).then(function (r) { kode = d.kodeAbsen = r.kode; l.$('#tautan-absen').innerHTML = htmlTautan(); pasangSalin(); toast('Tautan baru siap disalin', 'sukses'); }, function () {});
+        });
+      };
+    } });
 }
 
 mulai();
