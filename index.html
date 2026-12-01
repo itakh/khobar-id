@@ -1656,10 +1656,10 @@ function layarDaftar(kelasAwal) {
 function lembarSambut(p, b) {
   var grup = b && b.angkatan && b.angkatan.grup;
   lembar({ judul: 'Pendaftaran berhasil', tanpaFokus: true, isi: '<div class="layar-tengah" style="min-height:0;padding:0"><div><div class="ikon-besar" style="background:var(--hijau-muda);color:var(--hijau);width:64px;height:64px;border-radius:20px;display:grid;place-items:center;margin:0 auto 12px">' + ik('centang') + '</div>' +
-    '<p style="margin-bottom:10px">Alhamdulillah. ' + (p.antre ? (p.penuh ? 'Kuota ' + h(p.penuh) + ' sudah penuh' : 'Angkatan yang sedang berjalan sudah dimulai') + ', jadi Anda masuk <b>daftar tunggu angkatan berikutnya</b>. Jadwalnya akan tampil di Beranda.' :
+    '<p style="margin-bottom:10px">Alhamdulillah. ' + (p.antre ? (p.penuh ? 'Kuota ' + h(p.penuh) + ' sudah penuh' : 'Angkatan yang sedang berjalan sudah dimulai') + ', jadi Anda masuk <b>daftar tunggu angkatan berikutnya</b>. Begitu angkatan baru dibuka, Anda otomatis terdaftar dan jadwalnya tampil di Beranda.' + (S.boot && S.boot.linkInfo ? ' Ikuti saluran info KHOBAR agar tidak ketinggalan kabarnya.' : '') :
       'Anda terdaftar di <b>' + h(p.angkatan) + '</b>' + (b && b.periode ? ', mulai <b>' + h(b.periode.mulaiLabel) + '</b> pukul ' + h(String(b.aturan.jamRilis).replace(':', '.')) + ' WIB' : '') + '.') + '</p>' +
     (grup ? '<p class="hint">Silakan bergabung ke grup WhatsApp angkatan untuk pengumuman.</p>' : '') + '</div></div>',
-    kaki: (grup ? '<a class="btn btn-wa" href="' + h(grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Gabung grup WA</a>' : '') + '<button class="btn btn-utama" data-batal>Lanjut</button>' });
+    kaki: (grup ? '<a class="btn btn-wa" href="' + h(grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Gabung grup WA</a>' : p.antre && S.boot && S.boot.linkInfo ? '<a class="btn btn-wa" href="' + h(S.boot.linkInfo) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Ikuti saluran info</a>' : '') + '<button class="btn btn-utama" data-batal>Lanjut</button>' });
 }
 
 /* ================= muat awal & kerangka ================= */
@@ -1795,7 +1795,7 @@ function kartuHariIni(d) {
 }
 function kartuWaktu(d) {
   var p = d.periode;
-  if (d.fase === 'antre') return '<div class="info">' + ik('jam') + '<span>Anda berada di <b>daftar tunggu angkatan berikutnya</b>. Jadwal mulai tampil di sini setelah angkatan baru dibuka.</span></div>';
+  if (d.fase === 'antre') return '<div class="info" style="flex-wrap:wrap">' + ik('jam') + '<span style="flex:1;min-width:200px">Anda berada di <b>daftar tunggu angkatan berikutnya</b>. Begitu angkatan baru dibuka, Anda otomatis terdaftar dan jadwal serta tautan grupnya tampil di sini.' + (S.boot.linkInfo ? ' Ikuti saluran info KHOBAR agar tidak ketinggalan kabarnya.' : '') + '</span>' + (S.boot.linkInfo ? '<a class="btn btn-wa btn-kecil" style="margin-top:8px" target="_blank" rel="noopener" href="' + h(S.boot.linkInfo) + '">' + ik('pesan', 'mini') + 'Ikuti saluran info</a>' : '') + '</div>';
   if (!p) return '';
   if (d.fase === 'menunggu') return '<div class="kartu kartu-mulai"><div class="km-label">Kelas dimulai dalam</div><div class="nilai-besar" id="hitung-mundur">' + fSisa(p.mulaiMs - kini()) + '</div><div class="km-ket">' + h(p.mulaiLabel) + ', ' + h(String(d.aturan.jamRilis).replace(':', '.')) + ' WIB · Bab 1 terbuka otomatis</div></div>';
   if (d.fase === 'toleransi' && ['aktif', 'toleransi', 'menunggu'].indexOf(d.status) >= 0) return '<div class="peringatan" style="background:var(--oranye-muda);color:#8A4A00">' + ik('jam') + '<span><b>Masa toleransi, berakhir ' + h(p.tolLabel) + '.</b> Selesaikan semua tes sebelum tanggal itu.</span></div>';
@@ -2458,19 +2458,26 @@ function lembarSusun(k, selesai) {
 
 /* ---------- daftar tunggu ---------- */
 function lembarAntrean(segar) {
-  call('adminAntrean', {}).then(function (grup) {
+  call('adminAntrean', {}).then(function (res) {
+    var grup = res.grup || res;
     var n = grup.reduce(function (t, g) { return t + g.peserta.length; }, 0);
     lembar({ judul: 'Daftar tunggu', lebar: true, isi:
       '<p class="hint" style="margin-bottom:12px">Pendaftar yang belum mendapat kursi karena kuota angkatan penuh atau angkatan berikutnya belum dibuka. Urutan = urutan mendaftar; saat angkatan baru dibuka atau ada kursi kosong, mereka masuk otomatis sesuai urutan ini.</p>' +
       (n ? grup.map(function (g) {
         return '<div class="sub-judul">' + h(g.kelas) + ' · ' + g.peserta.length + ' orang</div><div class="daftar-soal">' + g.peserta.map(function (p, i) {
           return '<div class="baris-soal" style="cursor:default"><span class="no">' + (i + 1) + '</span><span class="isi"><b style="font-size:14px">' + h(p.nama) + '</b><small>' + [p.jk === 'P' ? 'Akhawat' : p.jk === 'L' ? 'Ikhwan' : '', p.kota, 'daftar ' + fTglJam(p.daftar), p.percobaanKe > 1 ? 'mengulang (ke-' + p.percobaanKe + ')' : ''].filter(Boolean).join(' · ') + '</small></span>' +
-            '<a class="btn btn-garis btn-kecil" href="' + waLink(p.wa) + '" target="_blank" rel="noopener">' + ik('pesan', 'mini') + '</a>' +
+            '<button class="btn btn-garis btn-kecil" data-kabar="' + h(p.pid) + '" data-kls="' + h(g.kelasId) + '" data-urut="' + (i + 1) + '">' + ik('pesan', 'mini') + '</button>' +
             (g.angkatan.length ? '<button class="btn btn-utama btn-kecil" data-tempat="' + h(p.pid) + '" data-kls="' + h(g.kelasId) + '">Tempatkan</button>' : '') + '</div>';
         }).join('') + '</div>' + (g.angkatan.length ? '' : '<p class="hint" style="margin:6px 0 14px">Belum ada angkatan yang dibuka untuk kelas ini. Buat angkatan baru; pendaftar di atas akan masuk otomatis.</p>');
       }).join('') : kosongHtml('jam', 'Daftar tunggu kosong', 'Semua pendaftar sudah mendapat kursi di angkatan.')),
       kaki: '<button class="btn btn-utama" data-batal>Tutup</button>',
       pasang: function (l) {
+        l.$$('[data-kabar]').forEach(function (b) {
+          b.onclick = function () {
+            var g = grup.filter(function (x) { return x.kelasId === b.dataset.kls; })[0], p = g.peserta.filter(function (x) { return x.pid === b.dataset.kabar; })[0];
+            lembarIngatkan(Object.assign({ urut: b.dataset.urut, saran: 'antre' }, p), { kelas: g.kelas, kelasId: g.kelasId, nama: 'daftar tunggu', linkInfo: res.linkInfo }, res.template || {}, 'antre');
+          };
+        });
         l.$$('[data-tempat]').forEach(function (b) {
           b.onclick = function () {
             var g = grup.filter(function (x) { return x.kelasId === b.dataset.kls; })[0];
@@ -2620,6 +2627,7 @@ VIEW.sertifikat = function (el) {
       pilihChip('Halaman donasi (kelas gratis)', 'donasiAktif', p.donasiAktif || 'Y', [{ v: 'Y', t: 'Tampilkan' }, { v: 'N', t: 'Sembunyikan' }], { seg: 1, hint: 'Muncul setelah peserta mengisi penilaian, sebelum mengunduh sertifikat. Selalu bisa dilewati.' }) +
       fld('Pesan donasi', 'donasiPesan', p.donasiPesan, { tipe: 'textarea', ph: 'Kosongkan untuk memakai pesan bawaan: kelas tetap gratis, donasi sukarela, boleh dilewati.' }) +
       '<div class="grid2">' + fld('Akun media sosial', 'sosmed', p.sosmed, { ph: '@khobar.id', hint: 'Tampil di flyer dan landing page.' }) + fld('WA admin (untuk pertanyaan)', 'kontakWa', p.kontakWa, { mode: 'tel', ph: '0812…' }) + '</div>' +
+      fld('Tautan saluran / grup info KHOBAR', 'linkInfo', p.linkInfo, { ph: 'https://whatsapp.com/channel/…', hint: 'Ditawarkan kepada pendaftar di <b>daftar tunggu</b> agar mereka tahu saat angkatan berikutnya dibuka. Paling cocok: Saluran WhatsApp KHOBAR.' }) +
       '<button type="button" class="btn btn-utama" id="b-simpan-bayar">' + ik('centang') + 'Simpan</button></form>' +
       '<div style="margin-top:14px">' + kotakTtd('qris', 'Gambar QRIS (opsional)', 'Tampil di bawah info rekening.', g.qris) + '</div></div>' + bagianTemplateWa(p);
     var f = $('#f-sert', el); pasangPilih(f);
@@ -3188,12 +3196,13 @@ function lembarTahan(a, kelas, selesai) {
 
 /* ================= pengingat WhatsApp (admin) ================= */
 var JENIS_WA = [
-  ['mulai', 'Kelas segera dimulai'], ['materi', 'Materi hari ini'], ['tes_harian', 'Tes harian belum dikerjakan'], ['tertinggal', 'Tertinggal beberapa bab'],
+  ['antre', 'Masuk daftar tunggu'], ['mulai', 'Kelas segera dimulai (+ tautan grup)'], ['materi', 'Materi hari ini'], ['tes_harian', 'Tes harian belum dikerjakan'], ['tertinggal', 'Tertinggal beberapa bab'],
   ['tes_pekanan', 'Tes pekanan (Sabtu)'], ['ujian', 'Ujian akhir dibuka'], ['toleransi', 'Masa toleransi'], ['remedial', 'Nilai belum cukup, masih ada kesempatan'],
   ['bayar', 'Pembayaran belum diterima'], ['lulus', 'Selamat lulus & unduh sertifikat'], ['daftar_lagi', 'Ajak daftar angkatan berikutnya'], ['umum', 'Pesan umum']
 ];
 var TEMPLATE_WA = {
-  mulai: "Assalamu'alaikum {nama},\n\nJazakumullahu khairan sudah mendaftar {kelas} ({angkatan}). Kelas dimulai {mulai} pukul 08.00 WIB. Bab 1 akan terbuka otomatis di aplikasi.\n\nSilakan simpan tautan ini: {tautan}\nSampai jumpa di Bab 1, insyaallah.",
+  mulai: "Assalamu'alaikum {nama},\n\nJazakumullahu khairan sudah mendaftar {kelas} ({angkatan}). Kelas dimulai {mulai} pukul 08.00 WIB. Bab 1 akan terbuka otomatis di aplikasi.\n\nSilakan bergabung ke grup WhatsApp angkatan untuk pengumuman: {grup}\n\nAplikasi belajar: {tautan}\nSampai jumpa di Bab 1, insyaallah.",
+  antre: "Assalamu'alaikum {nama},\n\nJazakumullahu khairan sudah mendaftar {kelas}. Kuota angkatan saat ini sudah penuh, jadi Anda berada di daftar tunggu nomor {urut}. Begitu angkatan berikutnya dibuka, Anda otomatis terdaftar tanpa perlu mendaftar ulang, dan kami kabari jadwal serta tautan grupnya.\n\nAgar tidak ketinggalan kabar, silakan ikuti saluran info KHOBAR: {saluran}",
   materi: "Assalamu'alaikum {nama},\n\nMateri {kelas} hari ini sudah terbuka. Cukup ±10 menit: dengarkan audionya, baca ringkasannya, lalu kerjakan tes hariannya.\n\nBuka aplikasi: {tautan}\nSemangat, sedikit demi sedikit lama-lama menjadi bukit.",
   tes_harian: "Assalamu'alaikum {nama},\n\nAlhamdulillah materinya sudah disimak. Tinggal satu langkah lagi: {tes} belum dikerjakan. Bab berikutnya terbuka setelah tes ini selesai.\n\nBuka aplikasi: {tautan}",
   tertinggal: "Assalamu'alaikum {nama},\n\nSemoga Anda sehat selalu. Di {kelas}, Anda {progres}, sementara materi sudah terbuka sampai Bab {bab_terbuka}. Tidak apa-apa, masih bisa dikejar. Boleh menyelesaikan beberapa bab dalam sehari asalkan berurutan, dan satu bab cukup ±10 menit.\n\nBuka aplikasi: {tautan}\nKami tunggu, insyaallah bisa!",
@@ -3210,8 +3219,11 @@ function teksTemplate(jenis, tpl) { var x = tpl && tpl[jenis]; return x && Strin
 function isiTemplate(teks, p, a) {
   var nama = String(p.nama || '').split(' ')[0];
   var data = { nama: nama, nama_lengkap: p.nama, kelas: a.kelas, angkatan: a.nama, mulai: p.mulaiLabel || a.mulaiLabel, batas: p.tolLabel || a.tolLabel, tes: p.tesBerikut || 'tes berikutnya',
-    bab_terakhir: p.babTerakhir, bab_terbuka: p.babTerbuka, progres: p.babTerakhir ? 'baru sampai Bab ' + p.babTerakhir : 'belum memulai Bab 1', nilai: fNilai(p.nilaiAkhir), batas_lulus: 60, tautan: location.origin + location.pathname, info: urlLanding(a.kelasKode || a.kelasId || '') };
-  return String(teks).replace(/\{([a-z_]+)\}/g, function (m, k) { return data[k] !== undefined && data[k] !== '' ? data[k] : m; });
+    bab_terakhir: p.babTerakhir, bab_terbuka: p.babTerbuka, progres: p.babTerakhir ? 'baru sampai Bab ' + p.babTerakhir : 'belum memulai Bab 1', nilai: fNilai(p.nilaiAkhir), batas_lulus: 60, tautan: location.origin + location.pathname, info: urlLanding(a.kelasKode || a.kelasId || ''),
+    grup: (p.jk === 'P' ? a.grupAkhawat : a.grupIkhwan) || '', urut: p.urut || '', saluran: a.linkInfo || '' };
+  /* baris yang placeholder-nya kosong (mis. grup belum diisi) dibuang, supaya tidak terkirim "{grup}" */
+  return String(teks).split('\n').filter(function (baris) { var m = baris.match(/\{(grup|saluran|urut)\}/g); return !m || m.every(function (x) { return data[x.slice(1, -1)]; }); }).join('\n')
+    .replace(/\n{3,}/g, '\n\n').replace(/\{([a-z_]+)\}/g, function (m, k) { return data[k] !== undefined && data[k] !== '' ? data[k] : m; });
 }
 function kunciKirim(pid, jenis) { var d = new Date(Date.now() + 7 * 3600e3); return 'kho_wa_' + pid + '_' + jenis + '_' + d.toISOString().slice(0, 10); }
 function lembarIngatkan(p, a, tpl, jenisAwal, selesai) {
@@ -3243,7 +3255,7 @@ function lembarPengingat(a, d, segarkan) {
 }
 /** Editor template di menu Pengaturan. */
 function bagianTemplateWa(p) {
-  return '<div class="judul-bag"><h2>Template pesan WA</h2></div><div class="kartu"><p class="hint" style="margin:0 0 12px">Dipakai tombol pengingat WA di Dashboard angkatan. Kata dalam kurung kurawal diisi otomatis: {nama}, {kelas}, {angkatan}, {mulai}, {batas}, {tes}, {progres}, {bab_terakhir}, {bab_terbuka}, {nilai}, {tautan}, {info}. Kosongkan untuk memakai teks bawaan.</p><form id="f-tpl">' +
+  return '<div class="judul-bag"><h2>Template pesan WA</h2></div><div class="kartu"><p class="hint" style="margin:0 0 12px">Dipakai tombol pengingat WA di Dashboard angkatan. Kata dalam kurung kurawal diisi otomatis: {nama}, {kelas}, {angkatan}, {mulai}, {batas}, {tes}, {progres}, {bab_terakhir}, {grup} (tautan grup WA sesuai ikhwan/akhawat), {urut} (nomor daftar tunggu), {saluran} (tautan saluran info), {bab_terbuka}, {nilai}, {tautan}, {info}. Kosongkan untuk memakai teks bawaan.</p><form id="f-tpl">' +
     JENIS_WA.map(function (x) { return fld(x[1], 'tpl_' + x[0], p['tpl_' + x[0]] || '', { tipe: 'textarea', ph: TEMPLATE_WA[x[0]] }); }).join('') +
     '<button type="button" class="btn btn-utama" id="b-simpan-tpl">' + ik('centang') + 'Simpan template</button></form></div>';
 }

@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.12.0';
+var VERSI = '1.13.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -566,7 +566,8 @@ AKSI.bootstrap = function (d, saya) {
   }).sort(function (a, b) { return b.tanggalDaftar - a.tanggalDaftar; });
   var ikut = daftar.filter(function (x) { return STATUS_IKUT.indexOf(x.status) >= 0; });
   daftar.forEach(function (x) { if (x.status === 'lulus') kelasLulus[x.kelasId] = x.kelas; });
-  var out = { kelasLulus: Object.keys(kelasLulus).map(function (k) { return kelasLulus[k]; }),
+  var setB = pengaturan_();
+  var out = { linkInfo: setB.linkInfo || '', kontakWa: setB.kontakWa || '', kelasLulus: Object.keys(kelasLulus).map(function (k) { return kelasLulus[k]; }),
     aplikasi: NAMA_APP, versi: VERSI, saya: akunPublik_(saya), pendaftaran: daftar, sedangIkut: ikut.length > 0,
     kelas: kelasAktif_().map(function (k) { var ak = angkatanTujuan_(k.id, kini); return { id: k.id, kode: k.kode, nama: k.nama, deskripsi: k.deskripsi, biaya: +k.biaya || 0, buka: adaAngkatanBuka_(k.id), angkatan: ak ? { nama: ak.nama, label: labelTgl_(tgl_(ak.tanggal_mulai), true) } : null }; })
   };
@@ -1013,7 +1014,8 @@ adminAksi_('adminAntrean', function () {
       var g = per[k.id] || (per[k.id] = { kelasId: k.id, kelas: k.nama, peserta: [], angkatan: angkatanKelas_(k.id).filter(function (x) { var s = String(x.status).toLowerCase(); return s === 'buka' || s === 'berjalan'; }).map(function (x) { var q = infoKuota_(x); return { id: x.id, nama: x.nama, mulai: labelTgl_(tgl_(x.tanggal_mulai), true), terisi: q.terisi, kuota: q.kuota }; }) });
       g.peserta.push({ pid: p.id, nama: a.nama || '-', jk: a.jenis_kelamin || '', wa: a.no_wa || '', kota: a.kota || '', daftar: tgl_ms_(p.tanggal_daftar), percobaanKe: +p.percobaan_ke || 1 });
     });
-  return Object.keys(per).map(function (id) { return per[id]; });
+  var tpl = {}, set = pengaturan_(); Object.keys(set).forEach(function (k) { if (k.indexOf('tpl_') === 0) tpl[k.slice(4)] = set[k]; });
+  return { grup: Object.keys(per).map(function (id) { return per[id]; }), template: tpl, linkInfo: set.linkInfo || '' };
 });
 
 /* ---------- tindakan manual ---------- */
@@ -1308,7 +1310,7 @@ function nomorSertifikat_(k, ak, p) {
 }
 function predikat_(n) { n = +n || 0; return n >= 100 ? "Mumtaz Murtafi'" : n >= 90 ? 'Mumtaz' : n >= 80 ? 'Jayyid Jiddan' : n >= 70 ? 'Jayyid' : n >= 60 ? 'Maqbul' : 'Rasib'; }
 var BAWAAN_SERT = { namaLembaga: 'KHOBAR', subjudul: 'Kelas Halaqoh Bahasa Arab', kota: '', tampilNilai: 'predikat', pengajarNama: '', pengajarJabatan: 'Pengajar', pimpinanNama: '', pimpinanJabatan: '',
-  bankNama: '', rekeningNo: '', rekeningNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '' };
+  bankNama: '', rekeningNo: '', rekeningNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '' };
 var GAMBAR_SERT = ['pengajar', 'pimpinan', 'stempel', 'qris'];
 function pengaturan_() {
   var o = {}; Object.keys(BAWAAN_SERT).forEach(function (k) { o[k] = BAWAAN_SERT[k]; });
