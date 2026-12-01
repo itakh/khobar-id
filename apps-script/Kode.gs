@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.17.0';
+var VERSI = '1.17.1';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1096,7 +1096,7 @@ adminAksi_('adminHadirGanti', function (d) {
    jeda<k> (hari kosong sesudah ujian), normalAkhir (hari terakhir masa normal bila kosong),
    t<k> (masa toleransi: setiap Senin & Kamis), akhir (hari terakhir masa toleransi).
    Teks bawaan ada di PESAN_BAWAAN; teks yang diubah admin disimpan per kelas di tabel PesanGrup.
-   Placeholder diisi di aplikasi: {sapaan} {kelas} {angkatan} {bab} {judul} {bab_judul} {pekan} {cakupan} {link} {link_unit}
+   Placeholder diisi di aplikasi: {sapaan} (satu sapaan untuk grup ikhwan & akhawat; tanda terkirim jk = 'G') {kelas} {angkatan} {bab} {judul} {bab_judul} {jumlah_bab} {pekan} {cakupan} {link} {link_unit}
    {mulai} {jam} {tgl_ujian} {akhir_normal} {akhir_toleransi} {sisa_toleransi}. Baris yang placeholder-nya kosong dibuang. */
 /* Teks bawaan pesan harian grup (bisa diubah admin per kelas dari aplikasi). Format WhatsApp: *tebal*, _miring_. */
 var PESAN_BAWAAN = {
@@ -1124,7 +1124,7 @@ var PESAN_BAWAAN = {
 
   bab9: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nPara ulama mengibaratkan ilmu sebagai hewan buruan, dan tulisan sebagai tali pengikatnya. Coba sesekali tulis ulang tabel tashrif dari ringkasan dengan tangan Anda sendiri. Tidak perlu rapi, yang penting ditulis. Biasanya, yang ditulis lebih lama melekat.",
 
-  bab10: "Jumat berkah, {sapaan}. Allahumma shalli 'ala Muhammad.\n\n*{bab_judul}* sudah terbuka:\n{link_unit}\n\nDengan bab ini, kita sudah di tengah perjalanan: 10 dari 20 bab. Besok ada *tes pekanan kedua* (Bab 6–10). Selamat mengulang ringkasan malam ini.",
+  babTengah: "Jumat berkah, {sapaan}. Allahumma shalli 'ala Muhammad.\n\n*{bab_judul}* sudah terbuka:\n{link_unit}\n\nDengan bab ini, kita sudah di tengah perjalanan: {bab} dari {jumlah_bab} bab. Besok ada *tes pekanan kedua* (Bab 6–10). Selamat mengulang ringkasan malam ini.",
 
   pekan2: "{sapaan}, *tes pekanan {pekan}* ({cakupan}) sudah terbuka:\n{link_unit}\n\nSebelum mulai, mari membaca doa yang diajarkan Rasulullah ﷺ:\nاللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي، وَعَلِّمْنِي مَا يَنْفَعُنِي، وَزِدْنِي عِلْمًا\n\"Ya Allah, berilah manfaat dari apa yang Engkau ajarkan kepadaku, ajarkanlah kepadaku apa yang bermanfaat, dan tambahkanlah ilmu kepadaku.\" (HR. At-Tirmidzi dan Ibnu Majah)\n\nKuis latihan pekan ini juga sudah ada. Selamat mengerjakan.",
 
@@ -1152,13 +1152,13 @@ var PESAN_BAWAAN = {
 
   bab19: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nإِنَّمَا الْعِلْمُ بِالتَّعَلُّمِ\n\"Ilmu itu hanya diraih dengan belajar.\" (disebutkan Al-Bukhari dalam Shahih-nya, Kitab Al-'Ilm)\n\nTidak ada jalan pintas, dan Anda sudah membuktikannya selama hampir empat pekan ini.",
 
-  bab20: "Jumat berkah, {sapaan}. Dan ini bab terakhir!\n\n*{bab_judul}*:\n{link_unit}\n\nAlhamdulillah, Allah mudahkan kita sampai di sini. Besok *tes pekanan keempat* (Bab 16–20), lalu *ujian akhir* terbuka {tgl_ujian}.\n\nTerima kasih sudah bertahan sejauh ini. Itu bukan hal kecil.",
+  babAkhir: "Jumat berkah, {sapaan}. Dan ini bab terakhir!\n\n*{bab_judul}*:\n{link_unit}\n\nAlhamdulillah, Allah mudahkan kita sampai di sini. Tinggal *tes pekanan* terakhir, lalu *ujian akhir* terbuka {tgl_ujian}.\n\nTerima kasih sudah bertahan sejauh ini. Itu bukan hal kecil.",
 
-  pekan4: "{sapaan}, *tes pekanan {pekan}* ({cakupan}) sudah terbuka:\n{link_unit}\n\nIni tes pekanan terakhir. *Ujian akhir* (Bab 1–20, 60 menit) terbuka {tgl_ujian}, setelah semua tes pekanan dikerjakan.\n\nSemoga Allah memberkahi kesungguhan Anda selama sebulan ini.",
+  pekanAkhir: "{sapaan}, *tes pekanan {pekan}* ({cakupan}) sudah terbuka:\n{link_unit}\n\nIni tes pekanan terakhir. *Ujian akhir* (semua bab, 60 menit) terbuka {tgl_ujian}, setelah semua tes pekanan dikerjakan.\n\nSemoga Allah memberkahi kesungguhan Anda selama sebulan ini.",
 
-  ahad4: "Ahad, {sapaan}. Besok ujian akhir.\n\nBeberapa saran untuk hari ini:\n1. Baca ulang ringkasan Bab 1–20, terutama tabel-tabelnya.\n2. Kerjakan lagi kuis latihan untuk pemanasan.\n3. Pastikan semua tes harian dan tes pekanan sudah dikerjakan, karena ujian baru terbuka setelahnya.\n4. Tidur cukup, dan jangan lupa berdoa.\n\n{link}\n\nبَارَكَ اللَّهُ فِيكُمْ",
+  ahadUjian: "Ahad, {sapaan}. Besok ujian akhir.\n\nBeberapa saran untuk hari ini:\n1. Baca ulang ringkasan semua bab, terutama tabel-tabelnya.\n2. Kerjakan lagi kuis latihan untuk pemanasan.\n3. Pastikan semua tes harian dan tes pekanan sudah dikerjakan, karena ujian baru terbuka setelahnya.\n4. Tidur cukup, dan jangan lupa berdoa.\n\n{link}\n\nبَارَكَ اللَّهُ فِيكُمْ",
 
-  ujian: "Bismillah. {sapaan}, *ujian akhir* sudah terbuka:\n{link_unit}\n\nMencakup Bab 1–20, waktunya 60 menit, ada dua kesempatan. Syarat lulus: nilai akhir minimal 60.\n\nTenang saja. Anda sudah belajar setiap hari selama empat pekan. Kerjakan dengan tenang, baca soal pelan-pelan, dan serahkan hasilnya kepada Allah.\n\nاللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا\n\"Ya Allah, tidak ada yang mudah kecuali yang Engkau jadikan mudah.\" (HR. Ibnu Hibban)",
+  ujian: "Bismillah. {sapaan}, *ujian akhir* sudah terbuka:\n{link_unit}\n\nMencakup semua bab, waktunya 60 menit, ada dua kesempatan. Syarat lulus: nilai akhir minimal 60.\n\nTenang saja. Anda sudah belajar setiap hari selama empat pekan. Kerjakan dengan tenang, baca soal pelan-pelan, dan serahkan hasilnya kepada Allah.\n\nاللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا\n\"Ya Allah, tidak ada yang mudah kecuali yang Engkau jadikan mudah.\" (HR. Ibnu Hibban)",
 
   jeda1: "{sapaan}, bagi yang sudah mengerjakan ujian akhir, alhamdulillah. Bila sudah lulus, sertifikat bisa langsung diunduh dari Beranda aplikasi.\n\nBagi yang belum, tidak perlu cemas. Ujian masih terbuka, dan tes yang tertinggal masih bisa dikerjakan:\n{link}\n\nMasa normal berakhir {akhir_normal}, lalu masih ada masa toleransi sampai {akhir_toleransi}.",
 
@@ -1184,6 +1184,8 @@ var PESAN_BAWAAN = {
 
   akhir: "{sapaan}, hari ini hari terakhir masa toleransi, sampai pukul 23.59 WIB.\n\nYang masih punya tes tersisa, masih ada beberapa jam:\n{link}\n\nDan bagi yang belum sempat menyelesaikan, jangan berkecil hati. Tidak ada belajar yang sia-sia. Anda bisa *mendaftar ulang* di angkatan berikutnya lewat tombol di Beranda, dan memulai lagi dengan bekal yang sudah ada.\n\nJazakumullahu khairan untuk kebersamaan selama kelas ini.",
 
+  pekanUmum: "{sapaan}, *tes pekanan {pekan}* ({cakupan}) sudah terbuka:\n{link_unit}\n\nWaktunya 30 menit, ada dua kesempatan, dan yang dipakai nilai tertinggi. Bismillah, semoga Allah mudahkan.\n\nرَبِّ زِدْنِي عِلْمًا",
+  ahadUmum: "Ahad, {sapaan}. Hari ini tidak ada bab baru.\n\nYang sudah tuntas, istirahatlah dengan tenang. Yang masih tertinggal, hari libur adalah waktu terbaik untuk mencicil, sebelum bab-bab baru menumpuk. Satu bab saja sudah berarti:\n{link}",
   babUmum: "{sapaan}, *{bab_judul}* sudah terbuka:\n{link_unit}\n\nSimak audionya sampai selesai, lalu kerjakan tes hariannya. Semoga Allah mudahkan."
 };
 var HARI_TOLERANSI = [1, 4]; /* Senin & Kamis */
@@ -1191,7 +1193,7 @@ function kunciPesanUmum_(k) {
   if (PESAN_BAWAAN[k] !== undefined) return k;
   var m = /^([a-zA-Z]+)(\d+)$/.exec(k); if (!m) return k;
   var ada = Object.keys(PESAN_BAWAAN).filter(function (x) { return new RegExp('^' + m[1] + '\\d+$').test(x); }).length;
-  if (m[1] === 'bab') return 'babUmum';
+  if (m[1] === 'bab' || m[1] === 'pekan' || m[1] === 'ahad') return m[1] + 'Umum';
   return ada ? m[1] + (((+m[2] - 1) % ada) + 1) : k;
 }
 function jadwalPesan_(ak) {
@@ -1200,6 +1202,8 @@ function jadwalPesan_(ak) {
   var units = unitKelas_(ak.kelas_id), rilis = {};
   units.forEach(function (u) { var t = tglHariKe_(per.mulai, Math.max(1, +u.hari_ke || 1), at.hari_aktif); (rilis[t] = rilis[t] || []).push(u); });
   var ujian = units.filter(function (u) { return u.tipe === 'ujian'; })[0];
+  var babs = units.filter(function (u) { return u.tipe === 'materi'; }).map(function (u) { return +u.bab || 0; }), maxBab = Math.max.apply(null, [0].concat(babs));
+  var maxPekan = Math.max.apply(null, [0].concat(units.filter(function (u) { return u.tipe === 'tes_pekanan'; }).map(function (u) { return +u.pekan || 0; })));
   var tglUjian = ujian ? tglHariKe_(per.mulai, Math.max(1, +ujian.hari_ke || 1), at.hari_aktif) : '';
   var ubah = {}; baca_('PesanGrup').forEach(function (r) { if (r.kelas_id === ak.kelas_id && teks_(r.kunci)) ubah[r.kunci] = String(r.teks || ''); });
   var kirim = {}; baca_('PesanKirim').forEach(function (r) { if (r.angkatan_id === ak.id) (kirim[r.kunci] = kirim[r.kunci] || {})[r.jk] = tgl_ms_(r.waktu); });
@@ -1222,10 +1226,15 @@ function jadwalPesan_(ak) {
       else { n.jeda++; kunci = 'jeda' + n.jeda; info.jenis = 'Sesudah ujian'; }
     } else if (d === per.tol) { kunci = 'akhir'; info.jenis = 'Hari terakhir masa toleransi'; }
     else if (HARI_TOLERANSI.indexOf(hariDari_(d)) >= 0) { n.t++; kunci = 't' + n.t; info.jenis = 'Masa toleransi'; }
+    /* kunci menurut posisi, supaya pesan "bab terakhir", "besok ujian", dll. tetap tepat di kelas dengan jumlah bab/pekan berbeda */
+    if (kunci === 'bab' + maxBab && maxBab > 1) kunci = 'babAkhir';
+    else if (maxBab >= 6 && kunci === 'bab' + Math.ceil(maxBab / 2)) kunci = 'babTengah';
+    else if (kunci === 'pekan' + maxPekan && maxPekan > 1) kunci = 'pekanAkhir';
+    else if (/^ahad/.test(kunci) && tglUjian && geser_(d, 1) === tglUjian) kunci = 'ahadUjian';
     if (kunci) {
       var umum = kunciPesanUmum_(kunci);
       out.push({ tgl: d, label: labelTgl_(d, true), kunci: kunci, jenis: info.jenis, unit: info.unit || '', bab: info.bab || '', judul: info.judul || '', pekan: info.pekan || '', cakupan: info.cakupan || '',
-        sisaToleransi: d > per.normal ? sisa(d) : '', teks: ubah[kunci] !== undefined ? ubah[kunci] : (PESAN_BAWAAN[umum] || ''), diubah: ubah[kunci] !== undefined, terkirim: kirim[kunci] || {} });
+        sisaToleransi: d > per.normal ? sisa(d) : '', jumlahBab: maxBab || '', teks: ubah[kunci] !== undefined ? ubah[kunci] : (PESAN_BAWAAN[umum] || ''), diubah: ubah[kunci] !== undefined, terkirim: kirim[kunci] || {} });
     }
     d = geser_(d, 1);
   }
@@ -1241,7 +1250,7 @@ adminAksi_('adminPesanGrup', function (d) {
     var pub = angkatanPublik_(a);
     return { angkatan: { id: a.id, nama: a.nama, kelas: pub.kelas, kelasId: a.kelas_id, grupIkhwan: pub.grupIkhwan, grupAkhawat: pub.grupAkhawat }, jadwal: j };
   }).filter(Boolean);
-  return { hariIni: hari, sapaanL: set.sapaanL, sapaanP: set.sapaanP, angkatan: daftar };
+  return { hariIni: hari, sapaan: set.sapaan, angkatan: daftar };
 });
 adminAksi_('adminPesanSimpan', function (d) {
   var kunci = teks_(d.kunci), kelas = teks_(d.kelasId);
@@ -1255,7 +1264,7 @@ adminAksi_('adminPesanSimpan', function (d) {
   return true;
 });
 adminAksi_('adminPesanTandai', function (d) {
-  var jk = d.jk === 'P' ? 'P' : 'L';
+  var jk = ['L', 'P', 'G'].indexOf(d.jk) >= 0 ? d.jk : 'G';
   kunciTulis_(function () {
     var ada = baca_('PesanKirim', true).filter(function (r) { return r.angkatan_id === d.angkatanId && r.kunci === d.kunci && r.jk === jk; });
     if (ada.length) hapusBaris_('PesanKirim', ada);
@@ -1614,7 +1623,7 @@ function nomorSertifikat_(k, ak, p) {
 }
 function predikat_(n) { n = +n || 0; return n >= 100 ? "Mumtaz Murtafi'" : n >= 90 ? 'Mumtaz' : n >= 80 ? 'Jayyid Jiddan' : n >= 70 ? 'Jayyid' : n >= 60 ? 'Maqbul' : 'Rasib'; }
 var BAWAAN_SERT = { namaLembaga: 'KHOBAR', subjudul: 'Kelas Halaqoh Bahasa Arab', kota: '', tampilNilai: 'predikat', pengajarNama: '', pengajarJabatan: 'Pengajar', pimpinanNama: '', pimpinanJabatan: '',
-  bankNama: '', rekeningNo: '', rekeningNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '', sapaanL: 'Ikhwah fillah', sapaanP: 'Akhawat fillah' };
+  bankNama: '', rekeningNo: '', rekeningNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '', sapaan: 'Ikhwah wa akhawat fillah' };
 var GAMBAR_SERT = ['pengajar', 'pimpinan', 'stempel', 'qris'];
 function pengaturan_() {
   var o = {}; Object.keys(BAWAAN_SERT).forEach(function (k) { o[k] = BAWAAN_SERT[k]; });

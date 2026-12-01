@@ -3852,14 +3852,14 @@ function lembarHadir(a, d, segar) {
 }
 /* ================= pesan harian grup WhatsApp (admin) ================= */
 /* Admin menyalin pesan yang sudah disiapkan lalu menempelkannya di grup. Placeholder diisi di sini. */
-var PH_PESAN = [['{sapaan}', 'sapaan grup'], ['{kelas}', 'nama kelas'], ['{angkatan}', 'nama angkatan'], ['{bab}', 'nomor bab hari itu'], ['{bab_judul}', '“Bab 3: judul” (atau “Bab 3” bila judul kosong)'], ['{judul}', 'judul bab'], ['{pekan}', 'nomor pekan'],
+var PH_PESAN = [['{sapaan}', 'sapaan (mis. Ikhwah wa akhawat fillah)'], ['{kelas}', 'nama kelas'], ['{angkatan}', 'nama angkatan'], ['{bab}', 'nomor bab hari itu'], ['{bab_judul}', '“Bab 3: judul” (atau “Bab 3” bila judul kosong)'], ['{judul}', 'judul bab'], ['{jumlah_bab}', 'jumlah bab kelas'], ['{pekan}', 'nomor pekan'],
   ['{cakupan}', 'cakupan tes pekanan'], ['{link}', 'tautan aplikasi'], ['{link_unit}', 'tautan langsung ke bab/tes hari itu'], ['{mulai}', 'tanggal mulai'], ['{jam}', 'jam rilis'],
   ['{tgl_ujian}', 'tanggal ujian'], ['{akhir_normal}', 'akhir masa normal'], ['{akhir_toleransi}', 'akhir masa toleransi'], ['{sisa_toleransi}', 'sisa hari toleransi']];
 function urlApp() { return location.origin + location.pathname; }
-function isiPesan(teks, slot, g, jk, sapaan) {
+function isiPesan(teks, slot, g, sapaan) {
   var j = g.jadwal, nilai = {
-    sapaan: jk === 'P' ? sapaan.P : sapaan.L, bab_judul: slot.bab ? 'Bab ' + slot.bab + (slot.judul && !/^bab\s*\d+$/i.test(slot.judul.trim()) ? ': ' + slot.judul : '') : '', kelas: g.angkatan.kelas, angkatan: g.angkatan.nama, bab: slot.bab, judul: slot.judul, pekan: slot.pekan, cakupan: slot.cakupan,
-    link: urlApp(), link_unit: slot.unit ? urlApp() + '?u=' + encodeURIComponent(slot.unit) : urlApp(), mulai: j.mulai, jam: j.jam, tgl_ujian: j.tglUjian,
+    sapaan: sapaan, bab_judul: slot.bab ? 'Bab ' + slot.bab + (slot.judul && !/^bab\s*\d+$/i.test(slot.judul.trim()) ? ': ' + slot.judul : '') : '', kelas: g.angkatan.kelas, angkatan: g.angkatan.nama, bab: slot.bab, judul: slot.judul, pekan: slot.pekan, cakupan: slot.cakupan,
+    jumlah_bab: slot.jumlahBab ? String(slot.jumlahBab) : '', link: urlApp(), link_unit: slot.unit ? urlApp() + '?u=' + encodeURIComponent(slot.unit) : urlApp(), mulai: j.mulai, jam: j.jam, tgl_ujian: j.tglUjian,
     akhir_normal: j.akhirNormal, akhir_toleransi: j.akhirToleransi, sisa_toleransi: slot.sisaToleransi === '' ? '' : String(slot.sisaToleransi)
   };
   return String(teks || '').split('\n').filter(function (b) {
@@ -3882,7 +3882,7 @@ function salinDanBuka(teks, link) {
   else toast('Pesan disalin', 'sukses');
 }
 var PESAN_DATA = null;
-function sapaanPesan(d) { return { L: d.sapaanL || 'Ikhwah fillah', P: d.sapaanP || 'Akhawat fillah' }; }
+function sapaanPesan(d) { return d.sapaan || 'Ikhwah wa akhawat fillah'; }
 function jamKirim(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); }
 
 /** Kartu di Beranda admin. */
@@ -3897,7 +3897,7 @@ function muatPesanHari(box) {
       if (!hari) return '<div class="kartu kartu-pesan">' + kepala + '<p class="hint" style="margin:6px 0 10px">Tidak ada pesan terjadwal hari ini.' + (berikut ? ' Berikutnya: <b>' + h(berikut.label) + '</b> (' + h(berikut.jenis.toLowerCase()) + ').' : '') + '</p>' +
         '<button class="btn btn-garis btn-kecil" data-pesan-semua="' + i + '">Semua pesan (' + s.length + ') ' + ik('kanan', 'mini') + '</button></div>';
       return '<div class="kartu kartu-pesan">' + kepala +
-        '<div class="pratinjau-wa pendek">' + htmlPesanWa(isiPesan(hari.teks, hari, g, 'L', sapaanPesan(d))) + '</div>' +
+        '<div class="pratinjau-wa pendek">' + htmlPesanWa(isiPesan(hari.teks, hari, g, sapaanPesan(d))) + '</div>' +
         '<button class="btn-teks-kecil" data-pesan-buka="' + i + '" style="margin:4px 0 10px">Baca lengkap / ubah ›</button>' +
         tombolKirim(g, hari, i) +
         '<div style="margin-top:10px"><button class="btn btn-teks btn-kecil" data-pesan-semua="' + i + '">Semua pesan (' + s.length + ') ' + ik('kanan', 'mini') + '</button></div></div>';
@@ -3908,16 +3908,15 @@ function muatPesanHari(box) {
   }, function () { box.innerHTML = ''; });
 }
 function tombolKirim(g, slot, i) {
-  return [['L', 'ikhwan', g.angkatan.grupIkhwan], ['P', 'akhawat', g.angkatan.grupAkhawat]].map(function (x) {
-    var t = slot.terkirim[x[0]];
-    return '<div class="baris-kirim"><button class="btn btn-wa btn-kecil" data-kirim="' + i + '|' + slot.kunci + '|' + x[0] + '">' + ik('pesan', 'mini') + '<span>Kirim ke ' + x[1] + '</span></button>' +
-      '<button class="btn btn-kecil tombol-salin" data-salin-pesan="' + i + '|' + slot.kunci + '|' + x[0] + '" aria-label="Salin teks untuk grup ' + x[1] + '">' + ik('salin', 'mini') + '</button>' +
-      '<button class="btn btn-kecil tanda-kirim' + (t ? ' on' : '') + '" data-tandai-kirim="' + i + '|' + slot.kunci + '|' + x[0] + '" aria-label="Tandai terkirim ke grup ' + x[1] + '">' + ik('centang', 'mini') + '</button></div>';
-  }).join('') + '<p class="hint ket-kirim">' + ketKirim(slot) + '</p>';
+  var v = i + '|' + slot.kunci + '|G', t = slot.terkirim.G;
+  return '<div class="baris-kirim"><button class="btn btn-wa btn-kecil" data-kirim="' + v + '">' + ik('pesan', 'mini') + '<span>Kirim ke grup</span></button>' +
+    '<button class="btn btn-kecil tombol-salin" data-salin-pesan="' + v + '" aria-label="Salin teks">' + ik('salin', 'mini') + '</button>' +
+    '<button class="btn btn-kecil tanda-kirim' + (t ? ' on' : '') + '" data-tandai-kirim="' + v + '" aria-label="Tandai terkirim">' + ik('centang', 'mini') + '</button></div>' +
+    '<p class="hint ket-kirim">' + ketKirim(slot) + '</p>';
 }
 function ketKirim(slot) {
-  var t = slot.terkirim, f = function (j, n) { return t[j] ? n + ' ✓ ' + jamKirim(t[j]) : n + ' belum'; };
-  return t.L || t.P ? 'Terkirim: ' + f('L', 'ikhwan') + ' · ' + f('P', 'akhawat') + '. Ketuk ✓ untuk membatalkan tanda.' : '"Kirim" membuka WhatsApp dengan pesan terisi; pilih grupnya lalu kirim. Tanda terkirim tercatat otomatis.';
+  var t = slot.terkirim.G;
+  return t ? 'Terkirim pukul ' + jamKirim(t) + '. Ketuk ✓ untuk membatalkan tanda.' : '"Kirim ke grup" membuka WhatsApp dengan pesan terisi. Pilih grup ikhwan dan akhawat sekaligus, lalu kirim. Tanda terkirim tercatat otomatis.';
 }
 function pasangKirim(root, d, segar) {
   var cari = function (v) { var p = v.split('|'), g = d.angkatan[+p[0]]; return { g: g, slot: g.jadwal.slot.filter(function (x) { return x.kunci === p[1]; })[0], jk: p[2] }; };
@@ -3933,12 +3932,12 @@ function pasangKirim(root, d, segar) {
   $$('[data-kirim]', root).forEach(function (b) {
     b.onclick = function () {
       var c = cari(b.dataset.kirim);
-      window.open('https://wa.me/?text=' + encodeURIComponent(isiPesan(c.slot.teks, c.slot, c.g, c.jk, sapaanPesan(d))), '_blank', 'noopener');
+      window.open('https://wa.me/?text=' + encodeURIComponent(isiPesan(c.slot.teks, c.slot, c.g, sapaanPesan(d))), '_blank', 'noopener');
       if (!c.slot.terkirim[c.jk]) tandai(b.dataset.kirim, true);
     };
   });
   $$('[data-salin-pesan]', root).forEach(function (b) {
-    b.onclick = function () { var c = cari(b.dataset.salinPesan); salinDanBuka(isiPesan(c.slot.teks, c.slot, c.g, c.jk, sapaanPesan(d)), ''); };
+    b.onclick = function () { var c = cari(b.dataset.salinPesan); salinDanBuka(isiPesan(c.slot.teks, c.slot, c.g, sapaanPesan(d)), ''); };
   });
   $$('[data-tandai-kirim]', root).forEach(function (b) {
     b.onclick = function () { var c = cari(b.dataset.tandaiKirim); tandai(b.dataset.tandaiKirim, !c.slot.terkirim[c.jk], b); };
@@ -3950,10 +3949,10 @@ function lembarSemuaPesan(g, d, segar) {
   var ubah = false, s = g.jadwal.slot;
   var isi = function () {
     return '<p class="hint" style="margin-bottom:10px">Pesan disiapkan untuk setiap hari masa normal, lalu Senin dan Kamis selama masa toleransi. Tidak wajib dikirim semua; hari yang terlewat tidak apa-apa.</p>' +
-      '<div class="info" style="margin-bottom:12px">' + ik('pesan') + '<span>Sapaan: <b>' + h(sapaanPesan(d).L) + '</b> (grup ikhwan) · <b>' + h(sapaanPesan(d).P) + '</b> (grup akhawat). <button class="btn-teks-kecil" data-ubah-sapaan>Ubah</button></span></div>' +
+      '<div class="info" style="margin-bottom:12px">' + ik('pesan') + '<span>Sapaan: <b>' + h(sapaanPesan(d)) + '</b>. <button class="btn-teks-kecil" data-ubah-sapaan>Ubah</button></span></div>' +
       '<div class="daftar-soal">' + s.map(function (x, i) {
         var lewat = x.tgl < d.hariIni, kini = x.tgl === d.hariIni;
-        var tanda = ['L', 'P'].map(function (j) { return x.terkirim[j] ? '<span class="chip hijau">' + (j === 'L' ? 'Ikhwan' : 'Akhawat') + ' ✓</span>' : ''; }).join('');
+        var tanda = x.terkirim.G ? '<span class="chip hijau">Terkirim ✓</span>' : '';
         return '<button class="baris-soal" data-slot="' + i + '"' + (lewat && !kini ? ' style="opacity:.62"' : '') + '><span class="isi"><b style="font-size:14px">' + h(x.label) + (kini ? ' <span class="chip aksen">Hari ini</span>' : '') + '</b><small>' + h(x.jenis) + (x.bab && x.judul && !/^bab\s*\d+$/i.test(x.judul) ? ': ' + h(x.judul) : '') + (x.diubah ? ' · diubah' : '') + '</small>' +
           (tanda ? '<span style="display:flex;gap:4px;margin-top:4px">' + tanda + '</span>' : '') + '</span>' + ik('kanan', 'mini') + '</button>';
       }).join('') + '</div>';
@@ -3971,12 +3970,12 @@ function lembarSemuaPesan(g, d, segar) {
     } });
 }
 function lembarSapaan(d, selesai) {
-  lembar({ judul: 'Sapaan di pesan grup', isi: '<form>' + fld('Grup ikhwan', 'sapaanL', sapaanPesan(d).L, { wajib: 1 }) + fld('Grup akhawat', 'sapaanP', sapaanPesan(d).P, { wajib: 1 }) + '<p class="hint">Menggantikan {sapaan} di setiap pesan.</p></form>',
+  lembar({ judul: 'Sapaan di pesan grup', isi: '<form>' + fld('Sapaan', 'sapaan', sapaanPesan(d), { wajib: 1 }) + '<p class="hint">Menggantikan {sapaan} di setiap pesan, untuk grup ikhwan maupun akhawat.</p></form>',
     kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-ok>Simpan</button>',
     pasang: function (l) {
       l.$('[data-ok]').onclick = function () {
-        var x = nilaiForm(l.$('form')); if (!x.sapaanL || !x.sapaanP) return toast('Isi kedua sapaan.', 'galat');
-        proses(this, function () { return call('adminPengaturanSimpan', x); }).then(function () { d.sapaanL = x.sapaanL; d.sapaanP = x.sapaanP; l.tutup(true); toast('Sapaan tersimpan', 'sukses'); if (selesai) selesai(); }, function () {});
+        var x = nilaiForm(l.$('form')); if (!x.sapaan) return toast('Isi sapaan.', 'galat');
+        proses(this, function () { return call('adminPengaturanSimpan', x); }).then(function () { d.sapaan = x.sapaan; l.tutup(true); toast('Sapaan tersimpan', 'sukses'); if (selesai) selesai(); }, function () {});
       };
     } });
 }
@@ -3985,18 +3984,15 @@ function lembarPesan(g, slot, d, selesai) {
   if (!slot) return;
   var jk = 'L', i = d.angkatan.indexOf(g), berubah = false;
   var gambar = function (l) {
-    l.$('#pw-isi').innerHTML = htmlPesanWa(isiPesan(slot.teks, slot, g, jk, sapaanPesan(d)));
-    l.$$('[data-pw-jk]').forEach(function (b) { b.classList.toggle('on', b.dataset.pwJk === jk); });
+    l.$('#pw-isi').innerHTML = htmlPesanWa(isiPesan(slot.teks, slot, g, sapaanPesan(d)));
   };
   lembar({ judul: slot.label, lebar: true, tanpaFokus: true,
     isi: '<div class="pesan-sub" style="margin-bottom:10px">' + h(slot.jenis) + (slot.bab && slot.judul && !/^bab\s*\d+$/i.test(slot.judul) ? ': ' + h(slot.judul) : '') + (slot.diubah ? ' · teks sudah diubah' : '') + '</div>' +
-      '<div class="seg" style="margin-bottom:10px"><button type="button" data-pw-jk="L">Grup ikhwan</button><button type="button" data-pw-jk="P">Grup akhawat</button></div>' +
       '<div class="pratinjau-wa" id="pw-isi"></div><div id="pw-kirim" style="margin-top:12px">' + tombolKirim(g, slot, i) + '</div>',
     kaki: '<button class="btn btn-garis" data-ubah-teks>' + ik('pensil', 'mini') + 'Ubah teks</button><button class="btn btn-utama" data-batal>Tutup</button>',
     saatTutup: function () { if (selesai) selesai(); },
     pasang: function (l) {
       gambar(l);
-      l.$$('[data-pw-jk]').forEach(function (b) { b.onclick = function () { jk = b.dataset.pwJk; gambar(l); }; });
       pasangKirim(l.el, d, null);
       l.$('[data-ubah-teks]').onclick = function () { lembarUbahPesan(g, slot, function () { berubah = true; gambar(l); }); };
     } });
