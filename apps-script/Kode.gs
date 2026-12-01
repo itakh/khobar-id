@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.17.1';
+var VERSI = '1.18.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -189,7 +189,7 @@ var KEDALAMAN_KUNCI = 0;
 function kunciTulis_(fn) {
   if (KEDALAMAN_KUNCI > 0) { KEDALAMAN_KUNCI++; try { return fn(); } finally { KEDALAMAN_KUNCI--; } }
   var l = LockService.getScriptLock();
-  if (!l.tryLock(25000)) throw Galat('Server sedang sibuk. Coba lagi beberapa detik lagi.');
+  if (!l.tryLock(25000)) throw Galat('Server sedang sibuk. Coba lagi beberapa detik lagi.', 'SIBUK');
   KEDALAMAN_KUNCI = 1;
   try { MEMO = {}; return fn(); } finally { KEDALAMAN_KUNCI = 0; SpreadsheetApp.flush(); l.releaseLock(); }
 }

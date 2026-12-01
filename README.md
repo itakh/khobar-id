@@ -109,6 +109,11 @@ Semua peserta bisa meraihnya (tidak bersaing); tampil di Beranda (kartu Pencapai
 - **Najih** (نَاجِح): lulus.
 Definisi ada di konstanta `LENCANA` di Kode.gs.
 
+## Coba ulang otomatis saat server ramai (versi 1.18)
+Apps Script membatasi 30 eksekusi bersamaan per akun pemilik (semua peserta dihitung bersama). Saat batas itu tercapai, atau antrean tulis penuh (`kunciTulis_` gagal dalam 25 detik → kode `SIBUK`), aplikasi mencoba ulang otomatis sampai 3 kali dengan jeda bertambah + acak (±1–2, 3–4, 5–6 detik) dan menampilkan toast "Server sedang ramai. Mencoba lagi otomatis…".
+- Permintaan baca diulang untuk semua galat sementara.
+- Permintaan tulis (kirim tes, tandai selesai, dll.) hanya diulang bila jelas belum diproses: ditolak sebelum dijalankan (HTTP galat / halaman galat Google) atau `SIBUK`. Putus sinyal/waktu habis pada permintaan tulis tidak diulang agar tidak tercatat dua kali.
+
 ## Pesan harian grup WhatsApp (versi 1.17)
 Pesan yang sudah disiapkan untuk dikirim admin secara manual ke grup (tanpa WhatsApp API berbayar).
 - Beranda admin → kartu **Pesan grup hari ini** per angkatan: pratinjau, **Kirim ke grup** (satu pesan untuk kedua grup; membuka `wa.me/?text=` dengan pesan terisi, admin memilih grup ikhwan & akhawat lalu kirim; otomatis ditandai terkirim, ✓ untuk membatalkan), tombol salin sebagai cadangan, **Semua pesan** (daftar per tanggal; pesan hari lain bisa dikirim kapan saja).

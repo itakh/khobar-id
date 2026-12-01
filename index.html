@@ -1546,22 +1546,39 @@ function kirimFetch(aksi, data, token, ulang) {
   var selesai = function () { window.__khMinta--; if (tm) clearTimeout(tm); };
   return fetch(window.KHOBAR_API, { method: 'POST', body: JSON.stringify({ aksi: aksi, data: data || {}, token: token }), redirect: 'follow', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
     .then(function (r) {
-      if (!r.ok) throw { pesan: 'Server menjawab dengan galat (HTTP ' + r.status + '). Coba lagi sebentar lagi.' };
+      if (!r.ok) throw { pesan: 'Server menjawab dengan galat (HTTP ' + r.status + '). Coba lagi sebentar lagi.', jenis: 'ditolak' };
       return r.text().then(function (t) {
-        try { return JSON.parse(t); } catch (e) { throw { pesan: 'Server tidak menjawab dengan data aplikasi. Hubungi admin KHOBAR.' }; }
+        try { return JSON.parse(t); } catch (e) { throw { pesan: 'Server sedang sangat ramai atau tidak menjawab dengan data aplikasi. Coba lagi sebentar lagi.', jenis: 'ditolak' }; }
       });
     })
     .then(function (r) { selesai(); return r; }, function (e) {
       selesai();
       if (ulang > 0 && !(e && e.pesan)) return kirimFetch(aksi, data, token, ulang - 1);
       var msg = e && e.pesan ? e.pesan : e && e.name === 'AbortError' ? 'Server tidak menjawab dalam ' + Math.round(batas / 1000) + ' detik. Coba lagi sebentar lagi.' : 'Tidak bisa terhubung ke server. Periksa sinyal internet lalu coba lagi.';
-      throw new Error(msg);
+      var err = new Error(msg); err.jenis = e && e.jenis ? e.jenis : e && e.name === 'AbortError' ? 'waktu' : 'jaringan'; throw err;
     });
 }
 var AKSI_BACA = { status: 1, bootstrap: 1, beranda: 1, riwayat: 1, materiBuka: 1, tesMulai: 1, adminRingkas: 1 };
-function kirim(aksi, data) {
+/* Coba ulang otomatis saat server ramai (batas 30 permintaan bersamaan di Apps Script, atau antrean tulis penuh).
+   Jeda makin panjang + acak, supaya permintaan yang datang serentak tidak kembali serentak.
+   Permintaan tulis hanya diulang bila jelas belum diproses server: ditolak sebelum dijalankan (HTTP/halaman galat Google)
+   atau antrean tulis penuh (SIBUK). Putus sinyal / waktu habis pada permintaan tulis tidak diulang, agar tidak tercatat dua kali. */
+var ULANG_MAKS = 3;
+function jedaUlang(n) { return new Promise(function (ok) { setTimeout(ok, 1200 * Math.pow(2, n) + Math.random() * 1500); }); }
+function kabarRamai(n) { if (n === 0) toast('Server sedang ramai. Mencoba lagi otomatis…'); }
+function ramaiServer(r) { return r && !r.ok && (r.kode === 'SIBUK' || (r.kode === 'SERVER' && /too many|simultan|simultaneous|invoked|terlalu banyak|timed out|lock/i.test(String(r.detail || '')))); }
+function kirim(aksi, data, n) {
   if (!window.KHOBAR_API) return Promise.reject(new Error('Alamat server belum diisi di index.html.'));
-  return kirimFetch(aksi, data, S.token, AKSI_BACA[aksi] ? 1 : 0).then(function (r) { if (r && r.kini) S.offset = r.kini - Date.now(); return r; });
+  n = n || 0;
+  var baca = !!AKSI_BACA[aksi];
+  return kirimFetch(aksi, data, S.token, baca ? 1 : 0).then(function (r) {
+    if (r && r.kini) S.offset = r.kini - Date.now();
+    if (n < ULANG_MAKS && (ramaiServer(r) || (baca && r && !r.ok && r.kode === 'SERVER'))) { kabarRamai(n); return jedaUlang(n).then(function () { return kirim(aksi, data, n + 1); }); }
+    return r;
+  }, function (e) {
+    if (n < ULANG_MAKS && (e.jenis === 'ditolak' || (baca && e.jenis !== 'waktu'))) { kabarRamai(n); return jedaUlang(n).then(function () { return kirim(aksi, data, n + 1); }); }
+    throw e;
+  });
 }
 function call(aksi, data) {
   var token = S.token;
