@@ -724,6 +724,7 @@ iframe.drive-pemutar{width:100%;height:360px;border:0;border-radius:10px;backgro
 .lar{font-family:var(--font-arab);font-weight:400;direction:rtl;unicode-bidi:isolate}
 .kartu-absen{margin-bottom:12px}
 .kartu-hadir{margin-bottom:12px}
+#info-kelas .chip{white-space:normal;height:auto;line-height:1.35;padding-top:4px;padding-bottom:4px;max-width:100%}
 .kartu-pesan{margin-top:14px}
 .pesan-kepala{display:flex;align-items:center;gap:6px;color:var(--merek);font-size:15px}
 .pesan-sub{font-size:13px;color:var(--muted);margin:4px 0 8px}
@@ -1657,6 +1658,7 @@ function layarSetup() {
 }
 function infoAngkatan(k) {
   if (k.angkatan) return '<span class="chip hijau">' + h(k.angkatan.nama) + ' · mulai ' + h(k.angkatan.label) + (k.angkatan.sisa !== null && k.angkatan.sisa <= 10 ? ' · sisa ' + k.angkatan.sisa + ' kursi' : '') + '</span>';
+  if (k.buka && k.tutup) return '<span class="chip">' + (k.penuh ? 'Kuota penuh · pendaftaran ditutup' : 'Pendaftaran ditutup') + '</span>';
   return k.buka ? '<span class="chip aksen">' + (k.penuh ? 'Kuota ' + h(k.penuh) + ' penuh · daftar tunggu' : 'Daftar tunggu angkatan berikutnya') + '</span>' : '<span class="chip">Pendaftaran belum dibuka</span>';
 }
 function layarDaftar(kelasAwal) {
@@ -1681,10 +1683,17 @@ function layarDaftar(kelasAwal) {
       '<div class="atau"><span>sudah punya akun?</span></div><button class="btn btn-garis btn-blok" id="b-ke-masuk">Masuk</button></div>');
     var f = $('#f-daftar');
     var segarInfo = function () {
-      var id = nilaiForm(f).kelasId, k = kelas.filter(function (x) { return x.id === id; })[0];
+      var x0 = nilaiForm(f), id = x0.kelasId, k = kelas.filter(function (x) { return x.id === id; })[0];
+      var tutup = k.tutup || (x0.jk && k['tutup' + x0.jk]) || '';
+      f.querySelector('button[type=submit]').style.display = tutup ? 'none' : '';
+      var kotak = $('#tutup-daftar'); if (kotak) kotak.remove();
+      if (tutup) { $('#info-kelas').insertAdjacentHTML('afterend', '<div id="tutup-daftar" style="margin-bottom:14px">' + htmlTutupDaftar(tutup, d) + '</div>'); if (x0.jk) $('#tutup-daftar').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      /* kelas tutup untuk semua: sembunyikan isian; tutup untuk satu jenis kelamin: isian tetap (perlu memilih ikhwan/akhawat) */
+      var lewat = false; Array.prototype.forEach.call(f.children, function (el) { if (el.id === 'info-kelas') { lewat = true; return; } if (lewat && el.id !== 'tutup-daftar') el.style.display = k.tutup ? 'none' : ''; });
+      var bawah = $('.atau', f.parentNode); if (bawah) bawah.style.display = '';
       $('#info-kelas').innerHTML = ik('buku') + '<span><b>' + h(k.nama) + '</b>' + (k.deskripsi ? '<br>' + h(k.deskripsi) : '') + '<br><b>' + (+k.biaya > 0 ? 'Biaya ' + rupiah(k.biaya) + '</b> (dibayar setelah mendaftar, dengan mengirim bukti transfer)' : 'Gratis</b>') + '<br><span style="display:inline-block;margin-top:6px">' + infoAngkatan(k) + '</span></span>';
     };
-    pasangPilih(f, function (n) { if (n === 'kelasId') segarInfo(); }); segarInfo(); pasangLihatPw(f);
+    pasangPilih(f, function (n) { if (n === 'kelasId' || n === 'jk') segarInfo(); }); segarInfo(); pasangLihatPw(f);
     $('#b-ke-masuk').onclick = layarMasuk;
     f.onsubmit = function (e) {
       e.preventDefault();
@@ -2152,6 +2161,14 @@ function stat(i, bg, fg, angka, label, ke) { return '<' + (ke ? 'button data-ke=
 
 
 
+/** Pendaftaran ditutup (kelas dengan pilihan "tutup bila penuh"): arahkan ke saluran WA / Instagram. */
+function htmlTutupDaftar(pesan, d) {
+  var ig = d && d.sosmed && /^@?[\w.]+$/.test(d.sosmed.trim()) ? 'https://instagram.com/' + d.sosmed.trim().replace(/^@/, '') : '';
+  return '<div class="info" style="background:var(--aksen-muda);color:var(--aksen-tua);margin-top:4px">' + ik('kunci2') + '<span>' + h(pesan) + '</span></div>' +
+    (d && d.linkInfo ? '<a class="btn btn-wa btn-blok" style="margin-top:10px" href="' + h(d.linkInfo) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Ikuti saluran WhatsApp KHOBAR</a>' : '') +
+    (ig ? '<a class="btn btn-garis btn-blok" style="margin-top:8px" href="' + h(ig) + '" target="_blank" rel="noopener">Instagram ' + h(d.sosmed) + '</a>' : '');
+}
+
 /* ================= admin: angkatan & dashboard ================= */
 var NAMA_TIPE = { materi: 'Materi', tes_harian: 'Tes harian', kuis_latihan: 'Kuis latihan', tes_pekanan: 'Tes pekanan', ujian: 'Ujian akhir' };
 var HARI_PENDEK = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -2337,7 +2354,7 @@ VIEW.kelas = function (el) {
     var kurang = k.units.filter(function (u) { return (u.tipe === 'materi' && !u.konten && !u.audio) || (u.tipe !== 'materi' && !u.soal); });
     el.innerHTML = (list.length > 1 ? tombolPilihKelas(k.nama, list.length) : '') +
       '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:16px">' + h(k.nama) + '</b><div class="hint">Kode ' + h(k.kode) + ' · ' + labelBiaya(k.biaya) + (k.aktif ? '' : ' · nonaktif') + '</div></div><button class="btn btn-garis btn-kecil" id="b-ubah-kelas">' + ik('pensil', 'mini') + 'Aturan</button></div>' +
-      '<div class="hint" style="margin-top:8px;line-height:1.6">Rilis ' + h(at.jam_rilis.replace(':', '.')) + ' WIB pada hari ' + at.hari_aktif.map(function (x) { return HARI_PENDEK[x]; }).join(', ') + '<br>Masa normal ' + at.masa_normal_bulan + ' bulan + toleransi ' + at.masa_toleransi_bulan + ' bulan · lulus ≥ ' + at.batas_lulus +
+      '<div class="hint" style="margin-top:8px;line-height:1.6">Rilis ' + h(at.jam_rilis.replace(':', '.')) + ' WIB pada hari ' + at.hari_aktif.map(function (x) { return HARI_PENDEK[x]; }).join(', ') + '<br>Masa normal ' + at.masa_normal_bulan + ' bulan + toleransi ' + at.masa_toleransi_bulan + ' bulan · lulus ≥ ' + at.batas_lulus + (at.saat_penuh === 'tutup' ? ' · <b>pendaftaran ditutup bila penuh</b>' : '') +
       '<br>Bobot: harian ' + at.bobot.tes_harian + '%, pekanan ' + at.bobot.tes_pekanan + '%, ujian ' + at.bobot.ujian + '% · kesempatan ' + at.kesempatan.tes_harian + '/' + at.kesempatan.tes_pekanan + '/' + at.kesempatan.ujian + '<br>Waktu: harian ' + (at.durasi.tes_harian || '∞') + ' mnt, pekanan ' + (at.durasi.tes_pekanan || '∞') + ' mnt, ujian ' + (at.durasi.ujian || '∞') + ' mnt · kuis ' + (at.detik_kuis || '∞') + ' dtk/soal</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-utama btn-kecil" id="b-landing">' + ik('layar', 'mini') + 'Landing page</button><button class="btn btn-garis btn-kecil" id="b-sbg">' + ik('mata', 'mini') + 'Lihat sebagai peserta</button><button class="btn btn-garis btn-kecil" id="b-bagikan">' + ik('tautan', 'mini') + 'Tautan & QR</button><button class="btn btn-garis btn-kecil" id="b-flyer">' + ik('gambar', 'mini') + 'Flyer</button></div></div>' +
       (kurang.length ? '<div class="peringatan" style="margin-top:12px">' + ik('awas') + '<span><b>' + kurang.length + ' unit belum lengkap</b> (materi tanpa ringkasan/audio, atau tes tanpa soal). Peserta akan melihat pesan "belum disiapkan" di unit itu.</span></div>' : '') +
@@ -2373,6 +2390,8 @@ function formKelas(k, selesai) {
     pilihChip('Hari aktif', 'hari', at.hari_aktif.map(String), HARI_PENDEK.map(function (x, i) { return { v: String(i), t: x }; }), { multi: 1, hint: 'hari_ke setiap unit dihitung hanya pada hari-hari ini.' }) +
     '<div class="grid2">' + fld('Jam rilis (WIB)', 'jam', at.jam_rilis, { tipe: 'time' }) + fld('Batas nilai lulus', 'lulus', at.batas_lulus, { tipe: 'number', mode: 'numeric' }) + '</div>' +
     '<div class="grid2">' + fld('Masa normal (bulan)', 'normal', at.masa_normal_bulan, { tipe: 'number' }) + fld('Masa toleransi (bulan)', 'tol', at.masa_toleransi_bulan, { tipe: 'number' }) + '</div>' +
+    pilihChip('Bila kuota penuh atau angkatan sudah berjalan', 'saatPenuh', at.saat_penuh === 'tutup' ? 'tutup' : 'antre', [{ v: 'antre', t: 'Masuk daftar tunggu' }, { v: 'tutup', t: 'Tutup pendaftaran' }], { seg: 1 }) +
+    '<p class="hint" style="margin:-6px 0 14px">"Tutup pendaftaran": formulir daftar dan landing page menampilkan kuota penuh, lalu mengarahkan calon peserta ke saluran WhatsApp dan Instagram. Peserta yang sudah di daftar tunggu tetap ditempatkan otomatis bila kuota ditambah.</p>' +
     '<div class="sub-judul">Bobot nilai akhir (%)</div><div class="grid3">' + fld('Tes harian', 'bh', at.bobot.tes_harian, { tipe: 'number' }) + fld('Tes pekanan', 'bp', at.bobot.tes_pekanan, { tipe: 'number' }) + fld('Ujian akhir', 'bu', at.bobot.ujian, { tipe: 'number' }) + '</div>' +
     '<div class="sub-judul">Batas waktu per pengerjaan (menit, 0 = tanpa batas)</div><div class="grid3">' + fld('Tes harian', 'dh', (at.durasi || {}).tes_harian === undefined ? 15 : at.durasi.tes_harian, { tipe: 'number' }) + fld('Tes pekanan', 'dp', (at.durasi || {}).tes_pekanan === undefined ? 30 : at.durasi.tes_pekanan, { tipe: 'number' }) + fld('Ujian akhir', 'du', (at.durasi || {}).ujian === undefined ? 60 : at.durasi.ujian, { tipe: 'number' }) + '</div>' +
     fld('Kuis latihan: detik per soal (0 = tanpa batas)', 'dk', at.detik_kuis === undefined ? 20 : at.detik_kuis, { tipe: 'number' }) +
@@ -2389,7 +2408,7 @@ function formKelas(k, selesai) {
         var d = { id: baru ? '' : k.id, kode: x.kode, nama: x.nama, deskripsi: x.deskripsi, aktif: x.aktif !== 'N', biaya: x.biaya,
           aturan: { hari_aktif: x.hari.map(Number), jam_rilis: x.jam, masa_normal_bulan: x.normal, masa_toleransi_bulan: x.tol, batas_lulus: x.lulus,
             bobot: { tes_harian: x.bh, tes_pekanan: x.bp, ujian: x.bu }, kesempatan: { tes_harian: x.kh, tes_pekanan: x.kp, ujian: x.ku },
-            durasi: { tes_harian: x.dh, tes_pekanan: x.dp, ujian: x.du }, detik_kuis: x.dk } };
+            durasi: { tes_harian: x.dh, tes_pekanan: x.dp, ujian: x.du }, detik_kuis: x.dk, saat_penuh: x.saatPenuh } };
         if (baru && x.susunMode !== 'kosong') d.susun = dataSusun(x);
         proses(this, function () { return call('adminKelasSimpan', d); }).then(function (r) { S.kelasId = r.id; l.tutup(true); toast('Kelas tersimpan', 'sukses'); STATUS_PUB = null; if (selesai) selesai(); }, function () {});
       };
@@ -2835,7 +2854,11 @@ function layarLanding(kode) {
     var L = landingIsi(d), k = d.kelas, ak = d.angkatan, f = d.fakta, jam = String(f.jamRilis).replace(':', '.');
     document.title = k.nama + ' · KHOBAR Kelas Online';
     var pola = typeof polaSert === 'function' ? polaSert('#E2C26E', .16, 46) : 'none';
-    var bisaDaftar = d.buka;
+    var bisaDaftar = d.buka, ditutup = !!(d.buka && d.tutup);
+    if (ditutup) bisaDaftar = false;
+    var igUrl = d.sosmed && /^@?[\w.]+$/.test(d.sosmed.trim()) ? 'https://instagram.com/' + d.sosmed.trim().replace(/^@/, '') : '';
+    var aksiTutup = (d.linkInfo ? '<a class="btn btn-aksen" href="' + h(d.linkInfo) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Ikuti saluran WhatsApp</a>' : '') +
+      (igUrl ? '<a class="btn" style="background:rgba(255,255,255,.14);color:#fff" href="' + h(igUrl) + '" target="_blank" rel="noopener">Instagram ' + h(d.sosmed) + '</a>' : '');
     var alur = [
       ['Daftar & gabung grup', 'Isi formulir singkat (±2 menit), lalu bergabung ke grup WhatsApp angkatan untuk pengumuman.'],
       ['Bab baru setiap pagi', 'Setiap hari aktif (' + rentangHari(f.hariAktif.filter(function (x) { return x !== 6; }).length ? f.hariAktif.filter(function (x) { return x !== 6; }) : f.hariAktif) + ') pukul ' + jam + ' WIB satu bab terbuka: audio ±10 menit + ringkasan.'],
@@ -2850,14 +2873,15 @@ function layarLanding(kode) {
       '<h1>' + h(k.nama) + '</h1>' + (L.judulArab ? '<div class="ar">' + h(L.judulArab) + '</div>' : '') + '<p class="tg">' + h(L.tagline) + '</p>' +
       '<div class="lp-harga">' + (+k.biaya > 0 ? '<small>Biaya</small>' + rupiah(k.biaya) : 'GRATIS') + '</div>' +
       '<div class="lp-fakta">' + (ak ? '<span>' + ik('jam') + 'Mulai ' + h(ak.mulaiLabel) + '</span>' : '') + '<span>' + ik('buku') + f.bab + ' bab · ' + (f.pekan || 4) + ' pekan</span><span>' + ik('putar') + '±10 menit/hari</span><span>' + ik('piagam') + 'Sertifikat</span></div>' +
-      (bisaDaftar && d.penuh ? '<p class="lp-penuh">Kuota ' + h(d.penuh) + ' sudah penuh. Pendaftar baru masuk daftar tunggu angkatan berikutnya.</p>' : bisaDaftar && d.kuotaJk ? (catatanKuotaJk(d.kuotaJk) ? '<p class="lp-penuh">' + catatanKuotaJk(d.kuotaJk) + '</p>' : '') : bisaDaftar && ak && ak.kuota && ak.sisa <= 10 ? '<p class="lp-penuh">Tersisa ' + ak.sisa + ' kursi</p>' : '') +
+      (ditutup ? '<p class="lp-penuh">' + h(d.tutup.replace(/ Ikuti kabar.*$/, '')) + ' Kabar angkatan berikutnya diumumkan di saluran WhatsApp dan Instagram KHOBAR.</p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">' + aksiTutup + '</div>' :
+      bisaDaftar && d.penuh ? '<p class="lp-penuh">Kuota ' + h(d.penuh) + ' sudah penuh. Pendaftar baru masuk daftar tunggu angkatan berikutnya.</p>' : bisaDaftar && d.kuotaJk ? (catatanKuotaJk(d.kuotaJk, d.tutupPenuh) ? '<p class="lp-penuh">' + catatanKuotaJk(d.kuotaJk, d.tutupPenuh) + '</p>' : '') : bisaDaftar && ak && ak.kuota && ak.sisa <= 10 ? '<p class="lp-penuh">Tersisa ' + ak.sisa + ' kursi</p>' : '') +
       (bisaDaftar ? '<a class="btn btn-aksen" href="' + urlDaftar(k.kode) + '">' + ik('daftar') + (d.penuh ? 'Daftar di daftar tunggu' : 'Daftar sekarang') + '</a>' : '') + '</section>' +
       '<div class="lp-bag"><div class="lp-ringkas">' + h(L.ringkasan) + '</div></div>' +
       '<div class="lp-bag"><h2>Yang Anda dapatkan</h2><p class="sub-lp">Dirancang untuk orang dewasa yang belajar mandiri dari HP.</p><div class="lp-grid">' +
       L.benefit.map(function (b, i) { return '<div class="lp-ben"><span class="ik-lp">' + ik(IKON_BEN[i % IKON_BEN.length]) + '</span><div><b>' + h(b.judul) + '</b><span>' + h(b.teks || '') + '</span></div></div>'; }).join('') + '</div></div>' +
       '<div class="lp-bag"><h2>Jadwal angkatan</h2>' + (ak ? '<div class="lp-jadwal"><div><small>Pendaftaran sampai</small><b>' + h(ak.tutupDaftar) + '</b></div><div><small>Kelas dimulai</small><b>' + h(ak.mulaiLabel) + ', ' + jam + ' WIB</b></div>' +
         '<div><small>Masa belajar sampai</small><b>' + h(ak.normalLabel) + '</b></div><div><small>Masa toleransi sampai</small><b>' + h(ak.tolLabel) + '</b></div>' + (d.kuotaJk ? '<div><small>Kuota</small><b>' + kuotaJkJadwal(d.kuotaJk) + '</b></div>' : ak.kuota ? '<div><small>Kuota</small><b>' + (ak.sisa <= 10 ? 'Tersisa ' + ak.sisa + ' kursi' : ak.kuota + ' peserta') + '</b></div>' : '') + '</div>' :
-        '<div class="lp-ringkas">' + (bisaDaftar && d.penuh ? 'Kuota ' + h(d.penuh) + ' sudah penuh. Pendaftar baru masuk daftar tunggu angkatan berikutnya dan akan dikabari jadwalnya.' : bisaDaftar ? 'Angkatan ' + (d.berjalan ? h(d.berjalan.nama) + ' ' : '') + 'sudah berjalan. Pendaftar baru masuk daftar tunggu angkatan berikutnya dan akan dikabari jadwalnya.' : 'Pendaftaran angkatan berikutnya belum dibuka. Pantau info dari ' + h(d.sosmed || 'KHOBAR') + '.') + '</div>') + '</div>' +
+        '<div class="lp-ringkas">' + (ditutup ? h(d.tutup.replace(/ Ikuti kabar.*$/, '')) + ' Kabar angkatan berikutnya diumumkan di saluran WhatsApp dan Instagram ' + h(d.sosmed || 'KHOBAR') + '.' : bisaDaftar && d.penuh ? 'Kuota ' + h(d.penuh) + ' sudah penuh. Pendaftar baru masuk daftar tunggu angkatan berikutnya dan akan dikabari jadwalnya.' : bisaDaftar ? 'Angkatan ' + (d.berjalan ? h(d.berjalan.nama) + ' ' : '') + 'sudah berjalan. Pendaftar baru masuk daftar tunggu angkatan berikutnya dan akan dikabari jadwalnya.' : 'Pendaftaran angkatan berikutnya belum dibuka. Pantau info dari ' + h(d.sosmed || 'KHOBAR') + '.') + '</div>') + '</div>' +
       '<div class="lp-bag"><h2>Cara belajarnya</h2><p class="sub-lp">Tanpa tatap muka dan tanpa absensi. Yang dicatat hanya materi yang sudah disimak dan nilai tes.</p><div class="lp-alur">' +
       alur.map(function (a, i) { return '<div><i>' + (i + 1) + '</i><p><b>' + h(a[0]) + '</b><span>' + h(a[1]) + '</span></p></div>'; }).join('') + '</div></div>' +
       '<div class="lp-bag"><h2>Cocok untuk</h2><ul class="lp-untuk">' + L.untuk.map(function (u) { return '<li>' + ik('centang') + '<span>' + h(u) + '</span></li>'; }).join('') + '</ul></div>' +
@@ -3014,10 +3038,10 @@ function lembarFlyer(kls) {
 }
 
 /** Kuota dipisah ikhwan/akhawat: catatan singkat di hero (hanya bila ada yang penuh atau tersisa sedikit). */
-function catatanKuotaJk(q) {
+function catatanKuotaJk(q, tutup) {
   return [['L', 'ikhwan'], ['P', 'akhawat']].map(function (x) {
     var o = q[x[0]];
-    if (o.penuh) return 'Kursi ' + x[1] + ' ' + h(o.penuh) + ' sudah penuh: pendaftar ' + x[1] + ' masuk daftar tunggu';
+    if (o.penuh) return 'Kursi ' + x[1] + ' ' + h(o.penuh) + ' sudah penuh: ' + (tutup ? 'pendaftaran ' + x[1] + ' ditutup' : 'pendaftar ' + x[1] + ' masuk daftar tunggu');
     return o.angkatan && o.sisa !== null && o.sisa <= 10 ? 'Kursi ' + x[1] + ' tersisa ' + o.sisa : '';
   }).filter(Boolean).join('<br>');
 }

@@ -109,6 +109,11 @@ Semua peserta bisa meraihnya (tidak bersaing); tampil di Beranda (kartu Pencapai
 - **Najih** (نَاجِح): lulus.
 Definisi ada di konstanta `LENCANA` di Kode.gs.
 
+## Tutup pendaftaran bila kuota penuh (versi 1.19)
+Pilihan per kelas (form Kelas → "Bila kuota penuh atau angkatan sudah berjalan"): **Masuk daftar tunggu** (bawaan, seperti sebelumnya) atau **Tutup pendaftaran** (`aturan.saat_penuh = 'tutup'`).
+- Mode tutup: bila tidak ada angkatan yang menerima pendaftar (kuota penuh, atau angkatan sudah berjalan), pendaftaran baru ditolak (`TUTUP`) sebelum akun dibuat. Formulir daftar menyembunyikan isian dan menampilkan tombol saluran WhatsApp (`linkInfo`) dan Instagram (`sosmed`); landing page menyembunyikan tombol daftar dan menampilkan kedua tombol itu. Pada kuota dipisah, penutupan berlaku per jenis kelamin.
+- Daftar tunggu yang sudah ada tetap ditempatkan otomatis bila kuota ditambah; admin tetap bisa menempatkan manual.
+
 ## Coba ulang otomatis saat server ramai (versi 1.18)
 Apps Script membatasi 30 eksekusi bersamaan per akun pemilik (semua peserta dihitung bersama). Saat batas itu tercapai, atau antrean tulis penuh (`kunciTulis_` gagal dalam 25 detik → kode `SIBUK`), aplikasi mencoba ulang otomatis sampai 3 kali dengan jeda bertambah + acak (±1–2, 3–4, 5–6 detik) dan menampilkan toast "Server sedang ramai. Mencoba lagi otomatis…".
 - 1.18.1: tes yang sudah dimulai sebelum masa angkatan berakhir (24.00 hari terakhir toleransi) tetap bisa dikirim lewat tengah malam selama waktunya belum habis; sebelumnya ditolak "Masa angkatan sudah berakhir".
