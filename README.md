@@ -109,6 +109,12 @@ Semua peserta bisa meraihnya (tidak bersaing); tampil di Beranda (kartu Pencapai
 - **Najih** (نَاجِح): lulus.
 Definisi ada di konstanta `LENCANA` di Kode.gs.
 
+## Nomor WA tidak aktif, email wajib, konfirmasi nomor (versi 1.21)
+- **Email wajib** saat mendaftar (dicek di klien dan server), sebagai jalur cadangan bila nomor WA tidak bisa dihubungi. Akun lama tanpa email tidak terpengaruh.
+- **Konfirmasi nomor sebelum mendaftar:** lembar "Periksa nomor WhatsApp" menampilkan nomor dalam format rapi (+62 812-3456-7890) dengan tombol Perbaiki / Benar, daftar.
+- **Tandai WA tidak aktif** (admin, di detail peserta Dashboard angkatan dan Peserta & Alumni): kolom `Akun.wa_tidak_aktif`; badge "WA tidak aktif"; Beranda peserta menampilkan peringatan + tombol chat WA admin (`kontakWa` di Pengaturan). Tanda lepas otomatis bila nomornya diganti lewat Ubah data.
+- **Kirim email** (bila peserta mengisi email): membuka aplikasi email admin (`mailto:`) dengan pesan meminta nomor WA yang benar.
+
 ## Nomor WA disimpan sebagai teks + ubah data akun (versi 1.20)
 - Perbaikan bug: `tulisNilai_` mengubah angka 1e12–1e13 menjadi tanggal (untuk kolom waktu), sehingga nomor WA 13 digit (62812…) yang terbaca sebagai angka lalu ditulis ulang (mis. saat login memperbarui `terakhir_masuk`) tersimpan sebagai tanggal tahun 2169. Login tetap berjalan karena nilainya dibaca kembali sebagai milidetik, tetapi Sheet sulit dibaca/diedit.
 - Kini kolom di `KOLOM_TEKS` (`no_wa`) selalu ditulis sebagai teks dan berformat teks biasa (`@`). `perbaikiNoWa_()` berjalan sekali otomatis pada permintaan pertama setelah versi ini dipasang (penanda `perbaikan_no_wa_1` di Script Properties) dan mengembalikan nilai tanggal/angka menjadi teks nomor aslinya. Bisa dijalankan ulang dari menu Sheet KHOBAR → Periksa & perbaiki format nomor WA (menampilkan nomor yang perlu dicek manual).

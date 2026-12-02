@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.20.1';
+var VERSI = '1.21.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -15,7 +15,7 @@ var UMUR_SESI = 60 * 864e5; /* 60 hari */
 var FITUR_KUIS = true;       /* kuis latihan: opsional, tidak dinilai, boleh diulang */
 
 var TABEL = {
-  Akun: ['id', 'nama', 'nama_sertifikat', 'jenis_kelamin', 'no_wa', 'kota', 'email', 'pengalaman_belajar', 'peran', 'sandi_hash', 'dibuat_pada', 'terakhir_masuk', 'nama_arab', 'tahan_json'],
+  Akun: ['id', 'nama', 'nama_sertifikat', 'jenis_kelamin', 'no_wa', 'kota', 'email', 'pengalaman_belajar', 'peran', 'sandi_hash', 'dibuat_pada', 'terakhir_masuk', 'nama_arab', 'tahan_json', 'wa_tidak_aktif'],
   Kelas: ['id', 'kode', 'nama', 'deskripsi', 'aturan_json', 'aktif', 'biaya', 'landing_json'],
   Unit: ['id', 'kelas_id', 'urutan', 'tipe', 'hari_ke', 'pekan', 'bab', 'judul', 'audio_url', 'konten', 'paket_soal_id', 'wajib'],
   Soal: ['paket_soal_id', 'Tipe', 'Bab', 'Soal', 'A', 'B', 'C', 'D', 'E', 'F', 'Kunci', 'Pembahasan', 'Poin'],
@@ -329,7 +329,7 @@ function adaAdmin_() { return baca_('Akun').some(function (a) { return String(a.
 function isAdmin_(a) { return String(a.peran || '').indexOf('admin') >= 0; }
 function cekPw_(pw) { if (String(pw || '').length < 6) throw Galat('Password minimal 6 karakter.'); }
 function akunPublik_(a) {
-  return { id: a.id, nama: a.nama, namaSertifikat: a.nama_sertifikat, namaArab: a.nama_arab || '', jk: a.jenis_kelamin, wa: String(a.no_wa), kota: a.kota, email: a.email, pengalaman: a.pengalaman_belajar, admin: isAdmin_(a) };
+  return { id: a.id, nama: a.nama, namaSertifikat: a.nama_sertifikat, namaArab: a.nama_arab || '', jk: a.jenis_kelamin, wa: String(a.no_wa), kota: a.kota, email: a.email, pengalaman: a.pengalaman_belajar, admin: isAdmin_(a), waTidakAktif: !!a.wa_tidak_aktif };
 }
 
 AKSI.status = function () {
@@ -374,6 +374,7 @@ AKSI.daftar = function (d) {
   if (!String(d.nama || '').trim()) throw Galat('Isi nama lengkap.');
   if (wa.length < 10 || wa.length > 15) throw Galat('Nomor WA belum benar. Contoh: 0812 3456 7890.');
   if (['L', 'P'].indexOf(d.jk) < 0) throw Galat('Pilih ikhwan atau akhawat.');
+  if (!emailSah_(d.email)) throw Galat('Isi email yang aktif. Email dipakai bila nomor WhatsApp Anda tidak bisa dihubungi.');
   cekPw_(d.password); if (d.password !== d.ulang) throw Galat('Ulangan password tidak sama.');
   var k = kelasAktif_().filter(function (x) { return x.id === d.kelasId; })[0];
   if (!k) throw Galat('Pilih kelas yang ingin diikuti.');
@@ -1056,7 +1057,7 @@ function barisPeserta_(p, akun) {
   var tesWajib = u.filter(function (x) { return x.wajib && TIPE_TES.indexOf(x.tipe) >= 0; });
   var belum = tesWajib.filter(function (x) { return !x.dikerjakan; });
   var berjalan = st.fase === 'aktif' || st.fase === 'toleransi';
-  return { pid: p.id, akunId: a.id, nama: a.nama || '(akun terhapus)', namaSertifikat: a.nama_sertifikat || '', jk: a.jenis_kelamin, wa: String(a.no_wa || ''), kota: a.kota || '',
+  return { pid: p.id, akunId: a.id, nama: a.nama || '(akun terhapus)', namaSertifikat: a.nama_sertifikat || '', jk: a.jenis_kelamin, wa: String(a.no_wa || ''), kota: a.kota || '', email: a.email || '', waTidakAktif: !!a.wa_tidak_aktif,
     pengalaman: a.pengalaman_belajar || '', status: st.status, fase: st.fase, nilaiAkhir: st.nilaiAkhir, rinci: st.rinci, percobaanKe: +p.percobaan_ke || 1,
     babTerakhir: babSelesai.length ? Math.max.apply(null, babSelesai.map(function (x) { return +x.bab || 0; })) : 0, babSelesai: babSelesai.length, totalBab: materi.length,
     tertinggal: berjalan && STATUS_IKUT.indexOf(st.status) >= 0 ? Math.max(0, babRilis - babSelesai.length) : 0,
@@ -2045,6 +2046,16 @@ AKSI.kuisInfo = function (d, saya) {
 /* ================= peserta & alumni (lintas kelas dan angkatan) ================= */
 /** Status yang masih "berjalan" dihitung ulang supaya status angkatan yang sudah ditutup ikut final. */
 function statusTerkini_(p) { return STATUS_IKUT.indexOf(p.status) >= 0 || !p.status ? hitung_(p).status : p.status; }
+/** Tandai nomor WA peserta tidak terdaftar di WhatsApp: Beranda peserta menampilkan peringatan + tombol chat admin. */
+adminAksi_('adminWaTandai', function (d) {
+  return kunciTulis_(function () {
+    var a = baca_('Akun', true).filter(function (x) { return x.id === d.id; })[0];
+    if (!a) throw Galat('Akun tidak ditemukan.');
+    ubah_('Akun', a, { wa_tidak_aktif: d.tidakAktif ? Date.now() : '' });
+    return true;
+  });
+});
+function emailSah_(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim()); }
 adminAksi_('adminAkunUbah', function (d) {
   var wa = normalWa_(d.wa), nama = teks_(d.nama);
   if (!nama) throw Galat('Nama wajib diisi.');
@@ -2055,7 +2066,9 @@ adminAksi_('adminAkunUbah', function (d) {
     if (!a) throw Galat('Akun tidak ditemukan.');
     var lain = semua.filter(function (x) { return x.id !== a.id && normalWa_(x.no_wa) === wa; })[0];
     if (lain) throw Galat('Nomor ' + wa + ' sudah dipakai akun lain (' + lain.nama + ').');
-    ubah_('Akun', a, { nama: nama, nama_sertifikat: teks_(d.namaSertifikat) || nama, jenis_kelamin: d.jk, no_wa: wa, kota: teks_(d.kota), email: teks_(d.email) });
+    var patch = { nama: nama, nama_sertifikat: teks_(d.namaSertifikat) || nama, jenis_kelamin: d.jk, no_wa: wa, kota: teks_(d.kota), email: teks_(d.email) };
+    if (normalWa_(a.no_wa) !== wa) patch.wa_tidak_aktif = ''; /* nomor diganti: tanda "tidak aktif" dilepas */
+    ubah_('Akun', a, patch);
     return true;
   });
 });
@@ -2063,7 +2076,7 @@ function ringkasAkun_(a, ps, kelas, ak) {
   var milik = ps.filter(function (p) { return p.akun_id === a.id && STATUS_TUTUP.indexOf(p.status) < 0; });
   var riw = milik.map(function (p) { var st = statusTerkini_(p); return { kelasId: p.kelas_id, kelas: (kelas[p.kelas_id] || {}).nama || p.kelas_id, kode: (kelas[p.kelas_id] || {}).kode || '', angkatan: (ak[p.angkatan_id] || {}).nama || 'Daftar tunggu', status: st, nilai: +p.nilai_akhir || 0, nomor: p.no_sertifikat || '', pid: p.id, angkatanId: p.angkatan_id, percobaanKe: +p.percobaan_ke || 1, tanggal: +p.tanggal_daftar || 0 }; });
   var lulus = {}; riw.forEach(function (r) { if (r.status === 'lulus') lulus[r.kelasId] = r.kelas; });
-  return { id: a.id, nama: a.nama, namaSertifikat: a.nama_sertifikat || '', email: a.email || '', kota: a.kota || '', jk: a.jenis_kelamin, wa: String(a.no_wa || ''), dibuat: +a.dibuat_pada || 0,
+  return { id: a.id, nama: a.nama, namaSertifikat: a.nama_sertifikat || '', email: a.email || '', waTidakAktif: !!a.wa_tidak_aktif, kota: a.kota || '', jk: a.jenis_kelamin, wa: String(a.no_wa || ''), dibuat: +a.dibuat_pada || 0,
     jumlahKelas: Object.keys(riw.reduce(function (m, r) { m[r.kelasId] = 1; return m; }, {})).length, kelasLulus: Object.keys(lulus).map(function (k) { return lulus[k]; }),
     sedangIkut: riw.some(function (r) { return STATUS_IKUT.indexOf(r.status) >= 0; }), riwayat: riw.sort(function (x, y) { return y.tanggal - x.tanggal; }),
     tahan: daftarTahan_(a, kelas) };
