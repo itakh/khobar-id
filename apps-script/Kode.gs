@@ -97,7 +97,7 @@ function perbaikiNoWa_(paksa) {
       });
       s.getRange(2, i + 1, Math.max(1, s.getMaxRows() - 1), 1).setNumberFormat('@');
       r.setValues(baru);
-    }
+    } else if (i >= 0) s.getRange(2, i + 1, Math.max(1, s.getMaxRows() - 1), 1).setNumberFormat('@'); /* Sheet masih kosong: siapkan formatnya saja */
     props.setProperty('perbaikan_no_wa_2', JSON.stringify({ waktu: Date.now(), diubah: hasil.diubah, cek: hasil.cek }));
     delete MEMO.Akun;
     return hasil;
