@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.20.0';
+var VERSI = '1.20.1';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -71,37 +71,74 @@ function doPost(e) {
   r.kini = Date.now();
   return json_(r);
 }
-/* Perbaikan sekali jalan (v1.20): nomor WA yang telanjur tersimpan sebagai tanggal/angka diubah kembali menjadi teks.
-   Nilai tanggal itu adalah milidetik dari nomor aslinya, jadi nomornya bisa dipulihkan utuh. */
+/* Nomor WA yang telanjur tersimpan sebagai tanggal/angka dikembalikan menjadi teks.
+   PENTING: nilai dibaca DULU, baru format kolom diubah ke teks. Kalau format diubah lebih dulu, sel tanggal terbaca
+   sebagai nomor seri hari (mis. 98268) dan nomor aslinya hilang. (Itulah kesalahan v1.20.0.) */
+function nilaiNoWa_(x) {
+  if (Object.prototype.toString.call(x) === '[object Date]') return isNaN(x) ? '' : String(x.getTime());
+  if (typeof x === 'number') return String(Math.round(x));
+  return String(x || '').replace(/\D/g, '');
+}
 function perbaikiNoWa_(paksa) {
   var props = PropertiesService.getScriptProperties();
-  if (!paksa && props.getProperty('perbaikan_no_wa_1')) return null;
+  if (!paksa && props.getProperty('perbaikan_no_wa_2')) return null;
   return kunciTulis_(function () {
     var s = lembar_('Akun'), k = kepala_('Akun'), i = k.indexOf('no_wa'), n = s.getLastRow() - 1;
     var hasil = { diubah: 0, cek: [] };
     if (i >= 0 && n > 0) {
       var r = s.getRange(2, i + 1, n, 1), v = r.getValues(), nama = s.getRange(2, k.indexOf('nama') + 1, n, 1).getValues();
       var baru = v.map(function (b, j) {
-        var x = b[0], t;
-        var tgl = Object.prototype.toString.call(x) === '[object Date]';
-        if (tgl) t = isNaN(x) ? '' : String(x.getTime());
-        else if (typeof x === 'number') t = String(Math.round(x));
-        else return [x];
-        hasil.diubah++;
-        /* tiga digit terakhir 000 dari nilai tanggal: kemungkinan milidetiknya terpotong, cek manual */
+        var x = b[0], tgl = Object.prototype.toString.call(x) === '[object Date]';
+        if (typeof x === 'string' && !/^62\d{8,13}$/.test(x) && x) hasil.cek.push(nama[j][0] + ' (' + x + ')');
+        if (!tgl && typeof x !== 'number') return [x];
+        var t = nilaiNoWa_(x); hasil.diubah++;
         if (!/^62\d{8,13}$/.test(t) || (tgl && /000$/.test(t))) hasil.cek.push(nama[j][0] + ' (' + t + ')');
         return [t];
       });
-      r.setNumberFormat('@'); r.setValues(baru);
+      s.getRange(2, i + 1, Math.max(1, s.getMaxRows() - 1), 1).setNumberFormat('@');
+      r.setValues(baru);
     }
-    props.setProperty('perbaikan_no_wa_1', JSON.stringify({ waktu: Date.now(), diubah: hasil.diubah, cek: hasil.cek }));
+    props.setProperty('perbaikan_no_wa_2', JSON.stringify({ waktu: Date.now(), diubah: hasil.diubah, cek: hasil.cek }));
+    delete MEMO.Akun;
+    return hasil;
+  });
+}
+/** Pulihkan nomor WA dari salinan Sheet versi lama (File → Histori versi → Buat salinan), dicocokkan per id akun.
+    Hanya mengganti nomor yang sekarang tidak wajar (bukan 62…), jadi nomor yang sudah benar/baru diubah admin tidak tersentuh. */
+function pulihkanNoWaDari_(alamat) {
+  var id = (String(alamat).match(/[-\w]{25,}/) || [])[0];
+  if (!id) throw Galat('Alamat salinan Sheet tidak dikenali.');
+  var lama = SpreadsheetApp.openById(id).getSheetByName('Akun');
+  if (!lama) throw Galat('Tab "Akun" tidak ada di salinan itu.');
+  var lv = lama.getDataRange().getValues(), lk = lv[0].map(function (x) { return String(x).trim(); }), li = lk.indexOf('id'), lw = lk.indexOf('no_wa'), peta = {};
+  lv.slice(1).forEach(function (r) { var t = nilaiNoWa_(r[lw]); if (/^62\d{8,13}$/.test(t)) peta[r[li]] = t; });
+  return kunciTulis_(function () {
+    var s = lembar_('Akun'), k = kepala_('Akun'), iw = k.indexOf('no_wa'), ii = k.indexOf('id'), inm = k.indexOf('nama'), n = s.getLastRow() - 1, hasil = { dipulihkan: 0, gagal: [] };
+    if (n > 0) {
+      var data = s.getRange(2, 1, n, k.length).getValues();
+      var baru = data.map(function (r) {
+        var kini = nilaiNoWa_(r[iw]);
+        if (/^62\d{8,13}$/.test(kini) && Object.prototype.toString.call(r[iw]) !== '[object Date]') return [kini];
+        if (Object.prototype.toString.call(r[iw]) === '[object Date]' && /^62\d{8,13}$/.test(kini)) { hasil.dipulihkan++; return [kini]; }
+        if (peta[r[ii]]) { hasil.dipulihkan++; return [peta[r[ii]]]; }
+        hasil.gagal.push(r[inm] + ' (' + (r[iw] === '' ? 'kosong' : String(r[iw])) + ')'); return [String(r[iw])];
+      });
+      s.getRange(2, iw + 1, Math.max(1, s.getMaxRows() - 1), 1).setNumberFormat('@');
+      s.getRange(2, iw + 1, n, 1).setValues(baru);
+    }
     delete MEMO.Akun;
     return hasil;
   });
 }
 function perbaikiNoWaMenu() {
   var h = perbaikiNoWa_(true);
-  SpreadsheetApp.getUi().alert('Nomor WA diperiksa', h.diubah + ' nomor dikembalikan ke format teks.' + (h.cek.length ? '\n\nPerlu dicek manual:\n' + h.cek.join('\n') : '\n\nSemua nomor tampak wajar.'), SpreadsheetApp.getUi().ButtonSet.OK);
+  SpreadsheetApp.getUi().alert('Nomor WA diperiksa', h.diubah + ' nomor dikembalikan ke format teks.' + (h.cek.length ? '\n\nTidak wajar (pulihkan lewat menu "Pulihkan nomor WA dari salinan versi lama"):\n' + h.cek.join('\n') : '\n\nSemua nomor tampak wajar.'), SpreadsheetApp.getUi().ButtonSet.OK);
+}
+function pulihkanNoWaMenu() {
+  var ui = SpreadsheetApp.getUi(), r = ui.prompt('Pulihkan nomor WA', 'Tempel alamat (URL) salinan Sheet versi lama.\nCara membuatnya: File → Histori versi → Lihat histori versi → pilih versi sebelum nomor rusak → ⋮ → Buat salinan.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  var h = pulihkanNoWaDari_(r.getResponseText());
+  ui.alert('Selesai', h.dipulihkan + ' nomor dipulihkan.' + (h.gagal.length ? '\n\nBelum bisa dipulihkan (perbaiki lewat aplikasi → Peserta → Ubah data):\n' + h.gagal.join('\n') : '\n\nSemua nomor sudah wajar.'), ui.ButtonSet.OK);
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function Galat(pesan, kode) { var e = new Error(pesan); e.galat = true; e.kode = kode || ''; return e; }
@@ -178,9 +215,6 @@ function lembar_(nama) {
     var lc = Math.max(1, s.getLastColumn()), ada = s.getRange(1, 1, 1, lc).getValues()[0].map(function (x) { return String(x).trim(); });
     var kurang = TABEL[nama].filter(function (k) { return ada.indexOf(k) < 0; });
     if (kurang.length && ada.join('')) s.getRange(1, lc + 1, 1, kurang.length).setValues([kurang]).setFontWeight('bold');
-    /* kolom teks: format "teks biasa" supaya Sheet tidak mengubahnya jadi angka/tanggal */
-    var semua = ada.concat(kurang);
-    KOLOM_TEKS.forEach(function (kol) { var i = semua.indexOf(kol); if (i >= 0) s.getRange(1, i + 1, s.getMaxRows(), 1).setNumberFormat('@'); });
   }
   return s;
 }
@@ -898,6 +932,7 @@ function onOpen() {
     .addItem('Terapkan perubahan sekarang', 'bersihkanCacheMenu')
     .addItem('Atur ulang password peserta…', 'resetPasswordMenu')
     .addItem('Periksa & perbaiki format nomor WA', 'perbaikiNoWaMenu')
+    .addItem('Pulihkan nomor WA dari salinan versi lama…', 'pulihkanNoWaMenu')
     .addToUi();
 }
 function bersihkanCacheMenu() { bersihkanCache(); SpreadsheetApp.getActive().toast('Perubahan di Sheet sudah berlaku di aplikasi.', 'KHOBAR'); }
