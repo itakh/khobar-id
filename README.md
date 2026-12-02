@@ -109,6 +109,11 @@ Semua peserta bisa meraihnya (tidak bersaing); tampil di Beranda (kartu Pencapai
 - **Najih** (نَاجِح): lulus.
 Definisi ada di konstanta `LENCANA` di Kode.gs.
 
+## Nomor WA disimpan sebagai teks + ubah data akun (versi 1.20)
+- Perbaikan bug: `tulisNilai_` mengubah angka 1e12–1e13 menjadi tanggal (untuk kolom waktu), sehingga nomor WA 13 digit (62812…) yang terbaca sebagai angka lalu ditulis ulang (mis. saat login memperbarui `terakhir_masuk`) tersimpan sebagai tanggal tahun 2169. Login tetap berjalan karena nilainya dibaca kembali sebagai milidetik, tetapi Sheet sulit dibaca/diedit.
+- Kini kolom di `KOLOM_TEKS` (`no_wa`) selalu ditulis sebagai teks dan berformat teks biasa (`@`). `perbaikiNoWa_()` berjalan sekali otomatis pada permintaan pertama setelah versi ini dipasang (penanda `perbaikan_no_wa_1` di Script Properties) dan mengembalikan nilai tanggal/angka menjadi teks nomor aslinya. Bisa dijalankan ulang dari menu Sheet KHOBAR → Periksa & perbaiki format nomor WA (menampilkan nomor yang perlu dicek manual).
+- Admin: Peserta & Alumni → akun → **Ubah data** (nama, nama sertifikat, jenis kelamin, nomor WA, kota, email); nomor dicek tidak kembar. Peserta tetap tidak bisa mengubah nomornya sendiri.
+
 ## Tutup pendaftaran bila kuota penuh (versi 1.19)
 Pilihan per kelas (form Kelas → "Bila kuota penuh atau angkatan sudah berjalan"): **Masuk daftar tunggu** (bawaan, seperti sebelumnya) atau **Tutup pendaftaran** (`aturan.saat_penuh = 'tutup'`).
 - Mode tutup: bila tidak ada angkatan yang menerima pendaftar (kuota penuh, atau angkatan sudah berjalan), pendaftaran baru ditolak (`TUTUP`) sebelum akun dibuat. Formulir daftar menyembunyikan isian dan menampilkan tombol saluran WhatsApp (`linkInfo`) dan Instagram (`sosmed`); landing page menyembunyikan tombol daftar dan menampilkan kedua tombol itu. Pada kuota dipisah, penutupan berlaku per jenis kelamin.

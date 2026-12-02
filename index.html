@@ -3279,7 +3279,7 @@ function lembarAkun(a, d, ulang) {
     (a.tahan && a.tahan.length ? '<div class="sub-judul">Pendaftaran ditahan</div>' + a.tahan.map(function (t) {
       return '<div class="peringatan" style="align-items:flex-start">' + ik('kunci') + '<span style="flex:1"><b>' + h(t.kelas) + '</b>: ' + (t.n ? t.n + ' angkatan berikutnya' + (t.tertahan.length ? ' (' + h(t.tertahan.join(', ')) + (t.tertahan.length < t.n ? ', …' : '') + ')' : '') : 'sampai dicabut') + ' · sejak ' + fTglJam(t.sejak) + (t.berakhir ? ' · <b>sudah berakhir</b>' : '') + (t.alasan ? '<br><span class="hint">' + h(t.alasan) + '</span>' : '') + '</span><button class="btn btn-garis btn-kecil" data-cabut="' + h(t.kelasId) + '">Cabut</button></div>';
     }).join('') : '') +
-    '<div class="sub-judul">Tindakan</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-garis btn-kecil" data-pw-akun>' + ik('kunci2', 'mini') + 'Atur ulang password</button><button class="btn btn-garis btn-kecil" data-tahan>' + ik('kunci', 'mini') + 'Tahan pendaftaran</button><button class="btn btn-garis btn-kecil" data-hapus-akun style="color:var(--merah)">' + ik('sampah', 'mini') + 'Hapus akun</button></div>',
+    '<div class="sub-judul">Tindakan</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-garis btn-kecil" data-ubah-akun>' + ik('pensil', 'mini') + 'Ubah data</button><button class="btn btn-garis btn-kecil" data-pw-akun>' + ik('kunci2', 'mini') + 'Atur ulang password</button><button class="btn btn-garis btn-kecil" data-tahan>' + ik('kunci', 'mini') + 'Tahan pendaftaran</button><button class="btn btn-garis btn-kecil" data-hapus-akun style="color:var(--merah)">' + ik('sampah', 'mini') + 'Hapus akun</button></div>',
     kaki: '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink(a.wa, 'Assalamu\'alaikum ' + a.nama + ', ') + '">' + ik('pesan') + 'Chat WA</a><button class="btn btn-utama" data-batal>Tutup</button>',
     pasang: function (l) {
       l.$$('[data-ke-ak]').forEach(function (b) { b.onclick = function () { l.tutup(true); S.akId = b.dataset.keAk; buka('angkatan'); }; });
@@ -3288,6 +3288,7 @@ function lembarAkun(a, d, ulang) {
       l.$$('[data-cabut]').forEach(function (b) { b.onclick = function () { proses(b, function () { return call('adminTahan', { akunId: a.id, kelasId: b.dataset.cabut, cabut: true }); }).then(function () { selesai('Penahanan dicabut'); }, function (e) { toast(e.message, 'galat'); }); }; });
       l.$('[data-tahan]').onclick = function () { lembarTahan(a, d ? d.kelas : [], selesai); };
       l.$('[data-pw-akun]').onclick = function () { aturUlangPassword(a.id, a.nama); };
+      l.$('[data-ubah-akun]').onclick = function () { lembarUbahAkun(a, selesai); };
       l.$('[data-hapus-akun]').onclick = function () {
         var nPel = a.riwayat.length;
         konfirmasi({ judul: 'Hapus akun ' + a.nama + '?', pesan: 'Akun ' + fWa(a.wa) + ' dihapus permanen beserta ' + (nPel ? nPel + ' pendaftaran, progres, nilai, skor kuis, ulasan, dan donasinya' : 'seluruh datanya') + '. Kursi yang ditempatinya diberikan ke daftar tunggu. Tindakan ini tidak bisa dibatalkan.' + (a.kelasLulus.length ? ' Akun ini sudah lulus, jadi sertifikatnya tidak bisa dicek keasliannya lagi.' : ''), ya: 'Hapus permanen', bahaya: true }).then(function (y) {
@@ -3313,6 +3314,21 @@ function lembarTahan(a, kelas, selesai) {
         var x = nilaiForm(l.$('form'));
         if (!x.kelasId) { toast('Pilih kelasnya', 'galat'); return; }
         proses(this, function () { return call('adminTahan', { akunId: a.id, kelasId: x.kelasId, n: +x.n, alasan: x.alasan, batalkan: x.batalkan === 'Y' }); }).then(function (r) { l.tutup(true); selesai('Pendaftaran ditahan' + (r.batal ? ' · ' + r.batal + ' pendaftaran dibatalkan' : '')); }, function (e) { toast(e.message, 'galat'); });
+      };
+    } });
+}
+
+/** Admin mengubah data akun (termasuk nomor WA yang salah ketik). Peserta sendiri tidak bisa mengubah nomornya. */
+function lembarUbahAkun(a, selesai) {
+  lembar({ judul: 'Ubah data · ' + a.nama, isi: '<form>' + fld('Nama', 'nama', a.nama, { wajib: 1 }) + fld('Nama di sertifikat', 'namaSertifikat', a.namaSertifikat || a.nama) +
+      pilihChip('Jenis kelamin', 'jk', a.jk === 'P' ? 'P' : 'L', [{ v: 'L', t: 'Ikhwan' }, { v: 'P', t: 'Akhawat' }], { seg: 1 }) +
+      fld('Nomor WhatsApp', 'wa', a.wa, { tipe: 'tel', wajib: 1, hint: 'Peserta masuk dengan nomor ini. Kabari peserta bila nomornya diganti.' }) + fld('Kota', 'kota', a.kota) + fld('Email', 'email', a.email, { tipe: 'email' }) + '</form>',
+    kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-ok>Simpan</button>',
+    pasang: function (l) {
+      pasangPilih(l.el);
+      l.$('[data-ok]').onclick = function () {
+        var x = nilaiForm(l.$('form')); x.id = a.id;
+        proses(this, function () { return call('adminAkunUbah', x); }).then(function () { l.tutup(true); selesai('Data akun tersimpan'); }, function () {});
       };
     } });
 }

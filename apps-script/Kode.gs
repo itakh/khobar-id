@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.19.0';
+var VERSI = '1.20.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -62,6 +62,7 @@ function doPost(e) {
   var r;
   try {
     var m = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    try { perbaikiNoWa_(false); } catch (x) { console.error('perbaikiNoWa_', x); }
     r = { ok: true, data: jalankan_(String(m.aksi || ''), m.data || {}, m.token || '') };
   } catch (err) {
     r = err && err.galat ? { ok: false, error: err.message, kode: err.kode || '' } : { ok: false, error: 'Terjadi kesalahan di server. Coba lagi sebentar lagi.', kode: 'SERVER', detail: String(err && err.message || err) };
@@ -69,6 +70,38 @@ function doPost(e) {
   }
   r.kini = Date.now();
   return json_(r);
+}
+/* Perbaikan sekali jalan (v1.20): nomor WA yang telanjur tersimpan sebagai tanggal/angka diubah kembali menjadi teks.
+   Nilai tanggal itu adalah milidetik dari nomor aslinya, jadi nomornya bisa dipulihkan utuh. */
+function perbaikiNoWa_(paksa) {
+  var props = PropertiesService.getScriptProperties();
+  if (!paksa && props.getProperty('perbaikan_no_wa_1')) return null;
+  return kunciTulis_(function () {
+    var s = lembar_('Akun'), k = kepala_('Akun'), i = k.indexOf('no_wa'), n = s.getLastRow() - 1;
+    var hasil = { diubah: 0, cek: [] };
+    if (i >= 0 && n > 0) {
+      var r = s.getRange(2, i + 1, n, 1), v = r.getValues(), nama = s.getRange(2, k.indexOf('nama') + 1, n, 1).getValues();
+      var baru = v.map(function (b, j) {
+        var x = b[0], t;
+        var tgl = Object.prototype.toString.call(x) === '[object Date]';
+        if (tgl) t = isNaN(x) ? '' : String(x.getTime());
+        else if (typeof x === 'number') t = String(Math.round(x));
+        else return [x];
+        hasil.diubah++;
+        /* tiga digit terakhir 000 dari nilai tanggal: kemungkinan milidetiknya terpotong, cek manual */
+        if (!/^62\d{8,13}$/.test(t) || (tgl && /000$/.test(t))) hasil.cek.push(nama[j][0] + ' (' + t + ')');
+        return [t];
+      });
+      r.setNumberFormat('@'); r.setValues(baru);
+    }
+    props.setProperty('perbaikan_no_wa_1', JSON.stringify({ waktu: Date.now(), diubah: hasil.diubah, cek: hasil.cek }));
+    delete MEMO.Akun;
+    return hasil;
+  });
+}
+function perbaikiNoWaMenu() {
+  var h = perbaikiNoWa_(true);
+  SpreadsheetApp.getUi().alert('Nomor WA diperiksa', h.diubah + ' nomor dikembalikan ke format teks.' + (h.cek.length ? '\n\nPerlu dicek manual:\n' + h.cek.join('\n') : '\n\nSemua nomor tampak wajar.'), SpreadsheetApp.getUi().ButtonSet.OK);
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function Galat(pesan, kode) { var e = new Error(pesan); e.galat = true; e.kode = kode || ''; return e; }
@@ -145,6 +178,9 @@ function lembar_(nama) {
     var lc = Math.max(1, s.getLastColumn()), ada = s.getRange(1, 1, 1, lc).getValues()[0].map(function (x) { return String(x).trim(); });
     var kurang = TABEL[nama].filter(function (k) { return ada.indexOf(k) < 0; });
     if (kurang.length && ada.join('')) s.getRange(1, lc + 1, 1, kurang.length).setValues([kurang]).setFontWeight('bold');
+    /* kolom teks: format "teks biasa" supaya Sheet tidak mengubahnya jadi angka/tanggal */
+    var semua = ada.concat(kurang);
+    KOLOM_TEKS.forEach(function (kol) { var i = semua.indexOf(kol); if (i >= 0) s.getRange(1, i + 1, s.getMaxRows(), 1).setNumberFormat('@'); });
   }
   return s;
 }
@@ -167,16 +203,22 @@ function baca_(nama, segar) {
   return (MEMO[nama] = out);
 }
 function kepala_(nama) { var s = lembar_(nama); return s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); }); }
-function tulisNilai_(v) { return typeof v === 'number' && v > 1e12 && v < 1e13 ? new Date(v) : v; }
+/* Kolom yang selalu disimpan sebagai teks. Nomor WA 13 digit (62812…) jangan sampai dianggap angka/tanggal oleh Sheet. */
+var KOLOM_TEKS = ['no_wa'];
+/* Angka 1e12–1e13 (milidetik) ditulis sebagai tanggal supaya terbaca di Sheet, KECUALI kolom teks. */
+function tulisNilai_(v, kol) {
+  if (kol && KOLOM_TEKS.indexOf(kol) >= 0) return v === '' ? '' : String(v);
+  return typeof v === 'number' && v > 1e12 && v < 1e13 ? new Date(v) : v;
+}
 function tambah_(nama, o) {
   var k = kepala_(nama);
-  lembar_(nama).appendRow(k.map(function (x) { var v = o[x]; return v === undefined || v === null ? '' : tulisNilai_(v); }));
+  lembar_(nama).appendRow(k.map(function (x) { var v = o[x]; return v === undefined || v === null ? '' : tulisNilai_(v, x); }));
   delete MEMO[nama];
 }
 function ubah_(nama, baris, patch) {
   var k = kepala_(nama), s = lembar_(nama);
   Object.keys(patch).forEach(function (x) { baris[x] = patch[x]; });
-  s.getRange(baris._r, 1, 1, k.length).setValues([k.map(function (x) { var v = baris[x]; return v === undefined || v === null ? '' : tulisNilai_(v); })]);
+  s.getRange(baris._r, 1, 1, k.length).setValues([k.map(function (x) { var v = baris[x]; return v === undefined || v === null ? '' : tulisNilai_(v, x); })]);
 }
 /** Hapus beberapa baris sekaligus (dari bawah ke atas supaya nomor baris tidak bergeser). */
 function hapusBaris_(nama, baris) {
@@ -855,6 +897,7 @@ function onOpen() {
     .addItem('Siapkan Sheet (sekali)', 'siapkanSheet')
     .addItem('Terapkan perubahan sekarang', 'bersihkanCacheMenu')
     .addItem('Atur ulang password peserta…', 'resetPasswordMenu')
+    .addItem('Periksa & perbaiki format nomor WA', 'perbaikiNoWaMenu')
     .addToUi();
 }
 function bersihkanCacheMenu() { bersihkanCache(); SpreadsheetApp.getActive().toast('Perubahan di Sheet sudah berlaku di aplikasi.', 'KHOBAR'); }
@@ -1967,11 +2010,25 @@ AKSI.kuisInfo = function (d, saya) {
 /* ================= peserta & alumni (lintas kelas dan angkatan) ================= */
 /** Status yang masih "berjalan" dihitung ulang supaya status angkatan yang sudah ditutup ikut final. */
 function statusTerkini_(p) { return STATUS_IKUT.indexOf(p.status) >= 0 || !p.status ? hitung_(p).status : p.status; }
+adminAksi_('adminAkunUbah', function (d) {
+  var wa = normalWa_(d.wa), nama = teks_(d.nama);
+  if (!nama) throw Galat('Nama wajib diisi.');
+  if (!/^62\d{8,13}$/.test(wa)) throw Galat('Nomor WhatsApp tidak valid. Contoh: 081234567890.');
+  if (['L', 'P'].indexOf(d.jk) < 0) throw Galat('Pilih ikhwan atau akhawat.');
+  return kunciTulis_(function () {
+    var semua = baca_('Akun', true), a = semua.filter(function (x) { return x.id === d.id; })[0];
+    if (!a) throw Galat('Akun tidak ditemukan.');
+    var lain = semua.filter(function (x) { return x.id !== a.id && normalWa_(x.no_wa) === wa; })[0];
+    if (lain) throw Galat('Nomor ' + wa + ' sudah dipakai akun lain (' + lain.nama + ').');
+    ubah_('Akun', a, { nama: nama, nama_sertifikat: teks_(d.namaSertifikat) || nama, jenis_kelamin: d.jk, no_wa: wa, kota: teks_(d.kota), email: teks_(d.email) });
+    return true;
+  });
+});
 function ringkasAkun_(a, ps, kelas, ak) {
   var milik = ps.filter(function (p) { return p.akun_id === a.id && STATUS_TUTUP.indexOf(p.status) < 0; });
   var riw = milik.map(function (p) { var st = statusTerkini_(p); return { kelasId: p.kelas_id, kelas: (kelas[p.kelas_id] || {}).nama || p.kelas_id, kode: (kelas[p.kelas_id] || {}).kode || '', angkatan: (ak[p.angkatan_id] || {}).nama || 'Daftar tunggu', status: st, nilai: +p.nilai_akhir || 0, nomor: p.no_sertifikat || '', pid: p.id, angkatanId: p.angkatan_id, percobaanKe: +p.percobaan_ke || 1, tanggal: +p.tanggal_daftar || 0 }; });
   var lulus = {}; riw.forEach(function (r) { if (r.status === 'lulus') lulus[r.kelasId] = r.kelas; });
-  return { id: a.id, nama: a.nama, kota: a.kota || '', jk: a.jenis_kelamin, wa: String(a.no_wa || ''), dibuat: +a.dibuat_pada || 0,
+  return { id: a.id, nama: a.nama, namaSertifikat: a.nama_sertifikat || '', email: a.email || '', kota: a.kota || '', jk: a.jenis_kelamin, wa: String(a.no_wa || ''), dibuat: +a.dibuat_pada || 0,
     jumlahKelas: Object.keys(riw.reduce(function (m, r) { m[r.kelasId] = 1; return m; }, {})).length, kelasLulus: Object.keys(lulus).map(function (k) { return lulus[k]; }),
     sedangIkut: riw.some(function (r) { return STATUS_IKUT.indexOf(r.status) >= 0; }), riwayat: riw.sort(function (x, y) { return y.tanggal - x.tanggal; }),
     tahan: daftarTahan_(a, kelas) };
