@@ -1,0 +1,25 @@
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const API = 'http://localhost:8800/exec', api = async (aksi, data, token) => (await (await fetch(API, { method: 'POST', body: JSON.stringify({ aksi, data, token }) })).json()).data;
+const ok = (c, m) => console.log((c ? 'OK   ' : 'SALAH') + ' ' + m);
+(async () => {
+  const TA = (await api('login', { wa: '0811111111', password: 'rahasia' })).token;
+  await api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', grupIkhwan: 'https://chat.whatsapp.com/IKHWAN', grupAkhawat: 'https://chat.whatsapp.com/AKHAWAT' }, TA);
+  const org = [['Ahmad Fauzi', '081200000001', 'L', 'ahmad@x.id'], ['Muhammad Rizki', '081200000003', 'L', 'rizki@x.id'], ['Siti Aisyah', '081200000002', 'P', 'siti@x.id'], ['Nurul Hidayah', '081200000004', 'P', 'nurul@x.id'], ['Fatimah', '081200000005', 'P', 'fatimah@x.id']];
+  const akun = []; for (const o of org) akun.push(await api('daftar', { nama: o[0], jk: o[2], wa: o[1], password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', email: o[3] }));
+  const d = await api('adminAngkatan', { id: 'PIS-A01' }, TA); await api('hadirGrup', { kode: d.kodeHadir + 'P' }, akun[2].token);
+  const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const err = [];
+  const pg = await (await br.newContext({ viewport: { width: 360, height: 760 }, deviceScaleFactor: 2, acceptDownloads: true })).newPage(); pg.on('pageerror', e => err.push(e.message));
+  await pg.goto('http://localhost:8800/'); await pg.waitForSelector('#f-masuk'); await pg.fill('[name=wa]', '0811111111'); await pg.fill('[name=password]', 'rahasia'); await pg.click('#f-masuk button[type=submit]');
+  await pg.waitForSelector('[data-dash]'); await pg.click('[data-dash]'); await pg.waitForSelector('#b-hadir'); await pg.click('#b-hadir'); await pg.waitForSelector('[data-ekspor-kontak]');
+  await pg.click('[data-ekspor-kontak]'); await pg.waitForSelector('#ringkas-kontak'); await pg.waitForTimeout(400); await pg.screenshot({ path: 'ss_e1_ekspor.png' });
+  ok((await pg.textContent('#ringkas-kontak')).includes('4 kontak'), 'belum tercatat: 4 kontak');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-unduh]')]);
+  const isi = require('fs').readFileSync(await dl.path(), 'utf8'); console.log('  file:', dl.suggestedFilename()); console.log(isi.split('\r\n').filter(x => x.startsWith('FN') || x.startsWith('TEL')).join(' | '));
+  ok(/FN:PIS01I Ahmad Fauzi/.test(isi) && /FN:PIS01A Nurul Hidayah/.test(isi) && !/Siti/.test(isi) && /TEL;TYPE=CELL:\+6281200000001/.test(isi), 'vcf: awalan PIS01I/PIS01A, tanpa yang sudah tercatat');
+  await pg.click('.lembar >> nth=-1 >> [data-batal]'); await pg.waitForTimeout(300);
+  await pg.click('[data-email-belum]'); await pg.waitForSelector('[data-salin-email]'); await pg.waitForTimeout(400); await pg.screenshot({ path: 'ss_e2_email.png' });
+  const links = await pg.$$eval('a[href^="mailto:?bcc="]', a => a.map(x => decodeURIComponent(x.getAttribute('href'))));
+  console.log(links.map(x => x.slice(0, 200)));
+  ok(links.length === 2 && links[0].includes('ahmad@x.id,rizki@x.id') && links[0].includes('IKHWAN') && links[1].includes('nurul@x.id') && links[1].includes('fatimah@x.id') && links[1].includes('AKHAWAT') && !links[1].includes('siti@'), 'mailto BCC per grup, tanpa nama');
+  console.log('galat:', err.length ? err : 'tidak ada'); await br.close();
+})().catch(e => { console.error(e); process.exit(1); });

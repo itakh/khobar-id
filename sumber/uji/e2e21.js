@@ -1,0 +1,34 @@
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const API = 'http://localhost:8800/exec', api = async (aksi, data, token, gagal) => { const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ aksi, data, token }) })).json(); if (!r.ok && !gagal) console.log('GAGAL', aksi, r.error); return gagal ? r : r.data; };
+const ok = (c, m) => console.log((c ? 'OK   ' : 'SALAH') + ' ' + m);
+(async () => {
+  const TA = (await api('login', { wa: '0811111111', password: 'rahasia' })).token;
+  await api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', kuota: 50, kuotaJk: true, kuotaL: 2, kuotaP: 2, grupIkhwan: 'https://chat.whatsapp.com/I', grupAkhawat: 'https://chat.whatsapp.com/A' }, TA);
+  const org = [['Ahmad', 'L'], ['Bilal', 'L'], ['Hamzah', 'L'], ['Siti', 'P'], ['Nurul', 'P'], ['Fatimah', 'P'], ['Umar', 'L']];
+  const r = []; for (let i = 0; i < org.length; i++) r.push(await api('daftar', { nama: org[i][0], jk: org[i][1], wa: '08120000010' + i, password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', kota: 'Bandung' }));
+  const pd = x => x.pendaftaran || x;
+  console.log(r.map((x, i) => org[i][0] + ':' + (pd(x).antre ? 'antre(' + pd(x).penuh + ')' : pd(x).angkatan)).join('  '));
+  ok(pd(r[2]).antre && pd(r[2]).penuh === 'ikhwan Angkatan 1', 'ikhwan ke-3 daftar tunggu, pesan "ikhwan Angkatan 1"');
+  ok(!pd(r[3]).antre && !pd(r[4]).antre, 'akhawat tetap masuk walau kursi ikhwan penuh');
+  ok(pd(r[5]).antre && pd(r[5]).penuh === 'akhawat Angkatan 1', 'akhawat ke-3 daftar tunggu');
+  const rk = await api('adminRingkas', {}, TA), a1 = rk.angkatan.find(a => a.id === 'PIS-A01');
+  ok(a1.info.dipisah && a1.info.jk.L.terisi === 2 && a1.info.jk.P.terisi === 2, 'info admin: L 2/2, P 2/2');
+  let ld = await api('landing', { kode: 'PIS' }); console.log('landing kuotaJk', JSON.stringify(ld.kuotaJk), 'penuh=', ld.penuh);
+  ok(ld.kuotaJk && ld.kuotaJk.L.penuh === 'Angkatan 1' && ld.kuotaJk.P.penuh === 'Angkatan 1' && ld.penuh === 'Angkatan 1', 'landing: keduanya penuh');
+  await api('adminAngkatanSimpan', { id: '', kelasId: 'PIS', nama: 'Angkatan 2', mulai: '2026-12-21', status: 'buka', kuotaJk: true, kuotaL: 1, kuotaP: 5 }, TA);
+  const ant = await api('adminAntrean', {}, TA); const sisa = ant.grup.length ? ant.grup[0].peserta.map(p => p.nama) : [];
+  ok(sisa.length === 1 && sisa[0] === 'Umar', 'antrean setelah A2 (L1,P5): tersisa Umar (ikhwan ke-2 antre). sisa=' + sisa);
+  ld = await api('landing', { kode: 'PIS' }); console.log('landing2', JSON.stringify(ld.kuotaJk));
+  ok(ld.kuotaJk.L.penuh === 'Angkatan 2' && ld.kuotaJk.P.angkatan === 'Angkatan 2' && ld.kuotaJk.P.sisa === 4, 'landing: ikhwan penuh A2, akhawat sisa 4');
+  const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  const pg = await (await br.newContext({ viewport: { width: 360, height: 760 }, deviceScaleFactor: 2 })).newPage(); const err = []; pg.on('pageerror', e => err.push(e.message));
+  await pg.goto('http://localhost:8800/?info=PIS'); await pg.waitForSelector('.lp-hero'); await pg.waitForTimeout(600); await pg.screenshot({ path: 'ss_k1_landing.png' });
+  const jad = await pg.$('.lp-jadwal'); if (jad) { await jad.scrollIntoViewIfNeeded(); await pg.waitForTimeout(300); await jad.screenshot({ path: 'ss_k2_jadwal.png' }); }
+  await pg.goto('http://localhost:8800/'); await pg.waitForSelector('#f-masuk'); await pg.fill('[name=wa]', '0811111111'); await pg.fill('[name=password]', 'rahasia'); await pg.click('#f-masuk button[type=submit]');
+  await pg.waitForSelector('[data-dash]'); await pg.waitForTimeout(500); await pg.screenshot({ path: 'ss_k3_admin.png', fullPage: true });
+  await pg.click('[data-ubah-ak="PIS-A01"]'); await pg.waitForSelector('#kuota-jk'); await pg.waitForTimeout(400);
+  ok(await pg.isVisible('[name=kuotaL]') && !(await pg.isVisible('[name=kuota]')), 'form: kuota dipisah tampil');
+  await (await pg.$('#kuota-jk')).scrollIntoViewIfNeeded(); await pg.waitForTimeout(300); await pg.screenshot({ path: 'ss_k4_form.png' });
+  await pg.click('[data-pilih=jenisKuota] [data-v=gabung]'); ok(await pg.isVisible('[name=kuota]') && !(await pg.isVisible('[name=kuotaL]')), 'form: ganti ke gabungan');
+  console.log('galat:', err.length ? err : 'tidak ada'); await br.close();
+})().catch(e => { console.error(e); process.exit(1); });

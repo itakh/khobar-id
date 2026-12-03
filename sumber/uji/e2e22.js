@@ -1,0 +1,21 @@
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const API = 'http://localhost:8800/exec', api = async (aksi, data, token, g) => { const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ aksi, data, token }) })).json(); return g ? r : r.data; };
+const ok = (c, m) => console.log((c ? 'OK   ' : 'SALAH') + ' ' + m);
+(async () => {
+  const TA = (await api('login', { wa: '0811111111', password: 'rahasia' })).token;
+  await api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', kuota: 1 }, TA);
+  await api('daftar', { nama: 'Ahmad Fauzi', jk: 'L', wa: '081200000001', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', kota: 'Bandung' });
+  const r2 = await api('daftar', { nama: 'Hamzah Lupa', jk: 'L', wa: '081200000009', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', kota: 'Garut' });
+  ok((r2.pendaftaran || r2).antre, 'Hamzah di daftar tunggu');
+  const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  const pg = await (await br.newContext({ viewport: { width: 360, height: 760 }, deviceScaleFactor: 2 })).newPage(); const err = []; pg.on('pageerror', e => err.push(e.message));
+  await pg.goto('http://localhost:8800/'); await pg.waitForSelector('#f-masuk'); await pg.fill('[name=wa]', '0811111111'); await pg.fill('[name=password]', 'rahasia'); await pg.click('#f-masuk button[type=submit]');
+  await pg.waitForSelector('[data-dash]'); await pg.click('button[data-v=peserta]:visible'); await pg.waitForSelector('[data-akun]'); await pg.waitForTimeout(400);
+  await pg.click('[data-akun] >> text=Hamzah Lupa'); await pg.waitForSelector('[data-pw-akun]'); await pg.waitForTimeout(400); await pg.screenshot({ path: 'ss_p1_akun.png' });
+  await pg.click('[data-pw-akun]'); await pg.waitForTimeout(400); await pg.click('.lembar >> nth=-1 >> button:has-text("Atur ulang")');
+  await pg.waitForSelector('.lembar >> text=Password baru'); await pg.waitForTimeout(400); await pg.screenshot({ path: 'ss_p2_pw.png' });
+  const pw = (await pg.textContent('.lembar >> nth=-1 >> .nilai-besar')).trim();
+  const lg = await api('login', { wa: '081200000009', password: pw }, null, true); ok(lg.ok, 'login dengan password baru ' + pw);
+  const lama = await api('login', { wa: '081200000009', password: 'abcdef' }, null, true); ok(!lama.ok, 'password lama tidak berlaku');
+  console.log('galat:', err.length ? err : 'tidak ada'); await br.close();
+})().catch(e => { console.error(e); process.exit(1); });

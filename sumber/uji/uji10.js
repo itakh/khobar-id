@@ -1,0 +1,23 @@
+const buat = require('./gas'); const assert = require('assert');
+const W = (s, j='08:00') => Date.parse(s + 'T' + j + ':00+07:00');
+const g = buat({ kini: W('2026-12-01', '10:00') });
+g.ctx.siapkanSheet();
+const ok = (r) => { assert(r.ok, r.error); return r.data; };
+const TA = ok(g.api('setup', { nama: 'Admin', wa: '0811111111', password: 'rahasia', ulang: 'rahasia' })).token;
+ok(g.api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka' }, TA));
+for (let b = 1; b <= 6; b++) ok(g.api('adminSoalImpor', { paket: 'PIS-TH0' + b, mode: 'ganti', baris: [{ tipe: 'BS', soal: 'x', kunci: 'B' }] }, TA));
+ok(g.api('adminSoalImpor', { paket: 'PIS-TP1', mode: 'ganti', baris: [{ tipe: 'BS', soal: 'x', kunci: 'B' }] }, TA));
+const a = ok(g.api('daftar', { nama: 'Rajin', jk: 'L', wa: '081200000001', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS' }));
+const pid = a.pendaftaran.id, t = a.token;
+const hari = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'];
+hari.forEach((tg, i) => {
+  g.setJam(W(tg, i < 4 ? '09:00' : '20:00'));
+  ok(g.api('materiSelesai', { pid, unitId: 'PIS-M0' + (i + 1) }, t));
+  ok(g.api('tesMulai', { pid, unitId: 'PIS-TH0' + (i + 1) }, t)); ok(g.api('tesKirim', { pid, unitId: 'PIS-TH0' + (i + 1), jawaban: { ['PIS-TH0' + (i + 1) + '#1']: i === 2 ? 'S' : 'B' } }, t));
+});
+g.setJam(W('2026-12-12', '10:00'));
+ok(g.api('tesMulai', { pid, unitId: 'PIS-TP1' }, t)); ok(g.api('tesKirim', { pid, unitId: 'PIS-TP1', jawaban: { 'PIS-TP1#1': 'B' } }, t));
+const br = ok(g.api('beranda', { pid }, t));
+console.log(br.lencana.map(x => x.id + ' ' + x.n + '/' + x.target + (x.raih ? ' ✓' + (x.kali > 1 ? '×' + x.kali : '') : '')).join(' | '));
+const pk = ok(g.api('peringkat', { pid }, t)); console.log('peringkat lencana:', JSON.stringify(pk.daftar[0].lencana), 'def:', pk.lencanaDef.length);
+console.log('OK');

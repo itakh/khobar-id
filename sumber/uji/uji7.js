@@ -1,0 +1,37 @@
+const buat = require('./gas'); const assert = require('assert');
+const W = (s, j='08:00') => Date.parse(s + 'T' + j + ':00+07:00');
+const g = buat({ kini: W('2026-11-29', '10:00') });
+g.ctx.siapkanSheet();
+const ok = (r) => { assert(r.ok, r.error); return r.data; }, gagal = (r) => { assert(!r.ok, 'harusnya gagal'); return r.error; };
+const TA = ok(g.api('setup', { nama: 'Admin', wa: '0811111111', password: 'rahasia', ulang: 'rahasia' })).token;
+ok(g.api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka' }, TA));
+const P = 'PIS-TH01';
+ok(g.api('adminSoalSimpan', { paket: P, soal: { tipe: 'PG', soal: 'Satu', A: 'a', B: 'b', kunci: 'A' } }, TA));
+ok(g.api('adminSoalSimpan', { paket: P, soal: { tipe: 'BS', soal: 'Dua', kunci: 'S' } }, TA));
+let r = ok(g.api('adminSoalSimpan', { paket: P, soal: { tipe: 'ISIAN', soal: 'Nol', kunci: 'x|y' }, ke: 1 }, TA)); assert.equal(r.no, 1);
+const daftar = () => ok(g.api('adminSoal', { paket: P }, TA));
+console.log('urutan:', daftar().soal.map(s => s.Soal).join(','), 'kunci:', JSON.stringify(daftar().kunci));
+ok(g.api('adminSoalSimpan', { paket: P, no: 3, ke: 2, soal: { tipe: 'BS', soal: 'Dua', kunci: 'B' } }, TA));
+console.log('setelah geser 3→2:', daftar().soal.map(s => s.Soal + ':' + s.Kunci).join(','));
+ok(g.api('adminSoalHapus', { paket: P, no: 1 }, TA));
+console.log('setelah hapus 1:', daftar().soal.map(s => s.Soal).join(','));
+// peserta mengerjakan
+const p = ok(g.api('daftar', { nama: 'Ahmad', jk: 'L', wa: '081200001111', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS' }));
+g.setJam(W('2026-12-07', '09:00')); g.ctx.bersihkanCache();
+ok(g.api('materiSelesai', { pid: p.pendaftaran.id, unitId: 'PIS-M01' }, p.token));
+ok(g.api('tesMulai', { pid: p.pendaftaran.id, unitId: 'PIS-TH01' }, p.token));
+const n1 = ok(g.api('tesKirim', { pid: p.pendaftaran.id, unitId: 'PIS-TH01', jawaban: { 'PIS-TH01#1': 'B', 'PIS-TH01#2': 'A' } }, p.token)).nilai;
+console.log('nilai Ahmad:', n1, ' kunci sekarang:', daftar().kunci);
+console.log('tambah saat terkunci:', gagal(g.api('adminSoalSimpan', { paket: P, soal: { tipe: 'BS', soal: 'X', kunci: 'B' } }, TA)));
+console.log('hapus saat terkunci:', gagal(g.api('adminSoalHapus', { paket: P, no: 1 }, TA)).slice(0, 60));
+console.log('impor saat terkunci:', gagal(g.api('adminSoalImpor', { paket: P, mode: 'ganti', baris: [{ tipe: 'BS', soal: 'z', kunci: 'B' }] }, TA)).slice(0, 60));
+console.log('ganti tipe:', gagal(g.api('adminSoalSimpan', { paket: P, no: 1, soal: { tipe: 'PG', soal: 'Dua', A: 'a', B: 'b', kunci: 'A' } }, TA)));
+ok(g.api('adminSoalSimpan', { paket: P, no: 1, soal: { tipe: 'BS', soal: 'Dua (revisi)', kunci: 'S' } }, TA));
+console.log('revisi ok:', daftar().soal.map(s => s.Soal + ':' + s.Kunci).join(','));
+// angkatan berakhir
+g.setJam(W('2027-03-15', '09:00')); g.ctx.bersihkanCache();
+console.log('setelah angkatan berakhir, kunci:', JSON.stringify(daftar().kunci));
+ok(g.api('adminSoalImpor', { paket: P, mode: 'ganti', baris: [{ tipe: 'BS', soal: 'Baru', kunci: 'B' }] }, TA));
+const rk = ok(g.api('adminPeserta', { pid: p.pendaftaran.id }, TA));
+console.log('soal diganti:', daftar().soal.map(s => s.Soal).join(','), '| nilai Ahmad tetap:', JSON.stringify(rk).match(/"nilai":\d+/g).slice(0,2));
+console.log('OK');

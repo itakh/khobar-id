@@ -1,0 +1,62 @@
+@page { size: 148mm 210mm; margin: 0 }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+body { font-family: 'Source Sans 3', sans-serif; color: #1F2A2E; font-size: 9.6pt; line-height: 1.45 }
+.hal { width: 148mm; height: 210mm; padding: 11mm 11mm 12mm; position: relative; overflow: hidden; page-break-after: always; background: #fff }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5mm }
+.seksi { background: #E6F0EC; color: #0B4A41; font-weight: 700; font-size: 7.6pt; padding: 1.2mm 3mm; border-radius: 10mm; letter-spacing: .2px }
+.nohal { font-size: 8pt; color: #7A878B }
+h2 { font-family: Lora, serif; font-weight: 700; font-size: 16pt; color: #0B4A41; margin-bottom: 4mm; line-height: 1.2 }
+p { margin-bottom: 2.6mm }
+.lead { font-size: 9.8pt }
+.sub { font-weight: 700; color: #0B4A41; margin: 4mm 0 2mm }
+b { font-weight: 700 }
+footer { position: absolute; left: 11mm; right: 11mm; bottom: 7mm; border-top: .3mm solid #E3E8E6; padding-top: 2mm; font-size: 6.8pt; color: #8A9598 }
+figure { flex: none }
+figure img { width: 100%; display: block; border-radius: 3.2mm; border: .3mm solid #DDE3E1; box-shadow: 0 1.2mm 3.5mm rgba(10, 40, 35, .14) }
+figcaption { text-align: center; font-size: 7.8pt; color: #5E6B6F; margin-top: 1.8mm }
+.dua { display: flex; gap: 6mm; align-items: flex-start }
+.dua .kanan { flex: 1; padding-top: 2mm }
+.sejajar { display: flex; gap: 5mm; justify-content: center; margin-bottom: 4mm }
+ol.lk { list-style: none; counter-reset: n; margin: 1mm 0 3mm }
+ol.lk li { display: flex; gap: 2.6mm; align-items: flex-start; margin-bottom: 2.2mm }
+ol.lk li .no { counter-increment: n; flex: none; width: 4.8mm; height: 4.8mm; border-radius: 50%; background: #D7263D; color: #fff; font-weight: 700; font-size: 7.6pt; display: grid; place-items: center; margin-top: .3mm }
+ol.lk li .no::before { content: counter(n) }
+ol.lk li.titik .dot { flex: none; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: #2E8B57; margin: 1.6mm 1.5mm 0 1.5mm }
+.kotak { border-radius: 2.6mm; padding: 3mm 3.6mm; margin: 3mm 0 }
+.kotak > b { display: block; font-size: 7.4pt; letter-spacing: .6px; margin-bottom: 1mm }
+.kotak p { margin: 0 }
+.kotak.tips { background: #EEF5F1 } .kotak.tips > b { color: #0B4A41 } .kotak.tips p { color: #23584F }
+.kotak.penting { background: #FDF1E6 } .kotak.penting > b { color: #A0520B } .kotak.penting p { color: #6B4A2A }
+.kotak.catatan { background: #F3F5F6 } .kotak.catatan > b { color: #4C5A5E }
+.isi-panduan { border: .3mm solid #DDE3E1; border-radius: 2.6mm; padding: 4mm; margin-top: 4mm }
+.isi-panduan > b { font-size: 10.5pt; display: block; margin-bottom: 2mm; color: #0B4A41 }
+.isi-panduan ol { margin: 0 0 2mm 5mm } .isi-panduan li { margin-bottom: 1mm }
+.isi-panduan p { color: #5E6B6F; margin: 0 }
+.kartu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 2mm 0 3mm }
+.kartu-grid > div { background: #F5F8F7; border-radius: 2.6mm; padding: 3mm 3.4mm }
+.kartu-grid > div > b { color: #0B4A41; font-size: 9.8pt; display: block; margin-bottom: 1mm }
+.kartu-grid p { margin: 0; font-size: 9pt }
+.alur { display: flex; align-items: center; gap: 2mm; margin: 1mm 0 3mm }
+.alur span { background: #0B4A41; color: #fff; font-weight: 600; font-size: 8.6pt; padding: 1.6mm 3mm; border-radius: 10mm }
+.alur i { color: #9AA6A9; font-style: normal }
+.tj p { margin-bottom: 3.4mm }
+.tj b { color: #0B4A41 }
+.ar { font-family: 'Scheherazade New', serif; font-size: 12.5pt; line-height: 1 }
+/* sampul */
+.sampul { background: #063A34; color: #fff; padding: 0 }
+.busur { position: absolute; width: 150mm; height: 150mm; border-radius: 50%; border: 12mm solid rgba(200, 162, 74, .14); right: -78mm; bottom: -62mm }
+.sampul-isi { position: absolute; left: 13mm; right: 13mm; top: 52mm }
+.logo { width: 24mm; height: 24mm; background: #fff; border-radius: 5mm; display: grid; place-items: center; margin-bottom: 12mm }
+.logo img { width: 17mm }
+.label { font-size: 7.6pt; font-weight: 700; letter-spacing: 2.2px; color: #E2C26E; margin-bottom: 3mm }
+.sampul h1 { font-family: Lora, serif; font-size: 22pt; line-height: 1.18; margin-bottom: 4mm }
+.sampul p { font-size: 9.6pt; color: rgba(255, 255, 255, .82); line-height: 1.5; max-width: 112mm }
+.merek { margin-top: 16mm } .merek b { display: block; font-size: 13pt; letter-spacing: .5px } .merek span { font-size: 8.6pt; color: rgba(255, 255, 255, .75) }
+.chip { display: inline-block; margin-top: 6mm; background: rgba(255, 255, 255, .12); padding: 1.6mm 4mm; border-radius: 10mm; font-weight: 600; font-size: 8.4pt }
+
+.medali { display: inline-grid; place-items: center; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 .7mm rgba(255,255,255,.28), 0 0 0 .5mm #E8CC80 }
+.daftar-lencana { display: flex; flex-direction: column; gap: 3.2mm; margin: 2mm 0 3mm }
+.daftar-lencana > div { display: flex; gap: 3.5mm; align-items: center }
+.daftar-lencana p { margin: 0; font-size: 9.2pt; line-height: 1.4 }
+.daftar-lencana b { color: #0B4A41; font-size: 10pt } .daftar-lencana .arti { color: #5E6B6F }

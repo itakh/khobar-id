@@ -1,0 +1,28 @@
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const API = 'http://localhost:8800/exec', api = async (aksi, data, token) => (await (await fetch(API, { method: 'POST', body: JSON.stringify({ aksi, data, token }) })).json());
+const ok = (c, m) => console.log((c ? 'OK   ' : 'SALAH') + ' ' + m);
+(async () => {
+  const TA = (await api('login', { wa: '0811111111', password: 'rahasia' })).data.token;
+  await api('adminPengaturanSimpan', { linkInfo: 'https://whatsapp.com/channel/0029Vb7qAks0gcfQH4VEgA30', sosmed: '@khobar.id' }, TA);
+  await api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', kuota: 2 }, TA);
+  const daftar = (n, wa, jk) => api('daftar', { nama: n, jk, wa, password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', kota: 'Bandung' });
+  await daftar('A', '081200000001', 'L'); await daftar('B', '081200000002', 'P');
+  let r = await daftar('C antre', '081200000003', 'L'); ok(r.ok && r.data.pendaftaran.antre, 'mode bawaan: pendaftar ke-3 masuk daftar tunggu');
+  const k = (await api('adminKelas', {}, TA)).data.kelas || (await api('adminKelas', {}, TA)).data; const pis = (Array.isArray(k) ? k : k.kelas).find(x => x.id === 'PIS');
+  pis.aturan.saat_penuh = 'tutup'; const s = await api('adminKelasSimpan', { id: 'PIS', kode: pis.kode, nama: pis.nama, deskripsi: pis.deskripsi, aktif: true, biaya: 0, aturan: pis.aturan }, TA); ok(s.ok, 'simpan kelas mode tutup ' + (s.error || ''));
+  const akunSebelum = (await api('adminAlumni', {}, TA)).data;
+  r = await daftar('D ditolak', '081200000004', 'P'); ok(!r.ok && r.kode === 'TUTUP', 'mode tutup: pendaftar baru ditolak: ' + r.error);
+  r = await api('login', { wa: '081200000004', password: 'abcdef' }); ok(!r.ok, 'akun tidak dibuat untuk pendaftar yang ditolak');
+  const st = (await api('status', {})).data; ok(st.kelas[0].tutup && st.linkInfo, 'status: tutup + linkInfo');
+  await api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', kuota: 5 }, TA);
+  const ant = (await api('adminAntrean', {}, TA)).data; ok(!ant.grup.length || !ant.grup[0].peserta.length, 'kuota ditambah: daftar tunggu lama tetap ditempatkan');
+  r = await daftar('E masuk', '081200000005', 'L'); ok(r.ok && !r.data.pendaftaran.antre, 'masih ada kursi: bisa daftar');
+  await api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', kuota: 4 }, TA);
+  const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const err = [];
+  const pg = await (await br.newContext({ viewport: { width: 360, height: 760 }, deviceScaleFactor: 2 })).newPage(); pg.on('pageerror', e => err.push(e.message));
+  await pg.goto('http://localhost:8800/?info=PIS'); await pg.waitForSelector('.lp-hero'); await pg.waitForTimeout(700); await pg.screenshot({ path: 'ss_t1_landing.png' });
+  ok(!(await pg.$('.lp-hero a[href*="daftar="]')), 'landing: tombol daftar disembunyikan');
+  await pg.goto('http://localhost:8800/?daftar=PIS'); await pg.waitForSelector('#tutup-daftar'); await pg.waitForTimeout(500); await pg.screenshot({ path: 'ss_t2_daftar.png' });
+  ok(await pg.isHidden('#f-daftar button[type=submit]') && await pg.isHidden('[name=nama]'), 'formulir: isian & tombol Daftar disembunyikan'); console.log('lebar', await pg.evaluate(() => document.documentElement.scrollWidth));
+  console.log('galat:', err.length ? err : 'tidak ada'); await br.close();
+})().catch(e => { console.error(e); process.exit(1); });

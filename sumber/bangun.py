@@ -1,0 +1,147 @@
+import sys
+import os
+SUMBER = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(SUMBER)
+L = open(os.path.join(SUMBER, 'khobar-lama.html'), encoding='utf-8').read().split('\n')
+def r(a, b): return '\n'.join(L[a-1:b])
+API = sys.argv[1] if len(sys.argv) > 1 else 'https://script.google.com/macros/s/AKfycbwh_vSq5Nq_M7Vu6DSsccxxdM6ow7V3NXmf_AUpLFc919io_JXWOwyaDGQSW1TF1sYsTA/exec'
+head = '''<!DOCTYPE html>
+<html lang="id">
+<head>
+<script>var KHOBAR_API = "%s";</script>
+<meta name="theme-color" content="#095249"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="ikon-192.png"><link rel="apple-touch-icon" href="ikon-180.png">
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>KHOBAR Kelas Online</title>
+<script>
+/* Penjaga awal: bila aplikasi tidak juga tampil (mis. skrip gagal dimuat), tampilkan penjelasan, bukan "Memuat…" selamanya. */
+(function () {
+  var galat = window.__khGalat = [], mulai = Date.now();
+  window.addEventListener('error', function (e) { galat.push((e.message || 'Galat skrip') + (e.lineno ? ' (baris ' + e.lineno + ')' : '')); });
+  var t = setInterval(function () {
+    var app = document.getElementById('app');
+    if (!app || !app.querySelector('.memuat') || app.children.length !== 1) { if (app && !app.querySelector('.memuat')) clearInterval(t); return; }
+    if (window.__khMinta > 0 || Date.now() - mulai < 20000) return;
+    clearInterval(t);
+    app.innerHTML = '<div style="max-width:420px;margin:15vh auto 0;padding:24px;text-align:center;font-family:system-ui,sans-serif;color:#1E2A44">' +
+      '<b style="font-size:17px">Aplikasi belum bisa dibuka</b><p style="color:#64708A;margin:10px 0 16px;line-height:1.5">Halaman tidak termuat sempurna. Periksa sinyal internet lalu muat ulang.</p>' +
+      (galat.length ? '<p style="font-size:12px;color:#D9435B;word-break:break-word;margin-bottom:12px">' + galat[0].replace(/</g, '&lt;') + '</p>' : '') +
+      '<button onclick="location.reload()" style="padding:12px 18px;border-radius:12px;border:0;background:#095249;color:#fff;font-weight:600">Muat ulang</button></div>';
+  }, 2000);
+})();
+</script>
+<script src="qr.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+''' % API
+tambahan = '''<style>
+/* KHOBAR Kelas Online: huruf Arab Scheherazade New (tema lain tetap sama dengan KHOBAR). */
+:root{--font-arab:'Scheherazade New','Traditional Arabic',serif;--skala-arab:1.45;--lh-arab:1.7}
+.grid2 .input,.grid3 .input{min-width:0;width:100%}
+/* daftar bernomor di ringkasan */
+.ringkasan ol{margin:2px 0 8px 22px}.ringkasan ol li{margin:2px 0}
+/* kartu hitung mundur sebelum kelas dimulai: hijau khas KHOBAR */
+.kartu-mulai{text-align:center;background:radial-gradient(120% 140% at 50% 0%,#0C6B5F 0%,var(--merek-tua) 75%);border:0;color:#fff;box-shadow:0 10px 24px rgba(6,58,52,.22)}
+.kartu-mulai .km-label{font-size:13px;font-weight:600;letter-spacing:.3px;color:#E8CC80}
+.kartu-mulai .nilai-besar{color:#fff;font-size:28px;margin:6px 0}
+.kartu-mulai .km-ket{font-size:13px;line-height:1.5;color:rgba(255,255,255,.82)}
+/* lencana pencapaian: medali berwarna */
+.grid-lencana{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px;margin-top:14px}
+.lencana{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:2px;font-family:inherit;cursor:pointer}
+.lencana small{font-size:11.5px;color:var(--muted);line-height:1.2}
+.lencana .bar{display:block;width:40px;height:3px;border-radius:3px;background:#E4E9E7;overflow:hidden}.lencana .bar i{display:block;height:100%}
+.medali{display:inline-grid;place-items:center;border-radius:50%;flex:none;color:#fff;box-shadow:inset 0 0 0 3px rgba(255,255,255,.28),0 0 0 2px #E8CC80,0 4px 10px rgba(0,0,0,.15)}
+.medali.belum{background:#EEF1F0;color:#A9B3B0;box-shadow:inset 0 0 0 2px #DDE3E1}
+.lencana-mini{display:inline-flex;flex-wrap:wrap;gap:8px;margin:5px 0 5px}
+.lencana-mini button{position:relative;border:0;background:none;padding:0;cursor:pointer;display:inline-flex}
+.lencana-mini .medali{box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 0 0 1.5px #E8CC80}
+.lencana-mini small{position:absolute;right:-5px;bottom:-4px;min-width:14px;height:14px;border-radius:7px;background:#fff;color:#1f2937;font-size:9px;font-weight:700;line-height:14px;text-align:center;box-shadow:0 0 0 1px #DDE3E1;padding:0 2px}
+.lar{font-family:var(--font-arab);font-weight:400;direction:rtl;unicode-bidi:isolate}
+.kartu-absen{margin-bottom:12px}
+.kartu-hadir{margin-bottom:12px}
+.kartu-wa-salah{margin-bottom:12px}
+.nomor-cek{font-size:24px;font-weight:700;letter-spacing:.5px;text-align:center;padding:16px;margin:12px 0;border-radius:14px;background:var(--merek-muda,#E8F2EF);color:var(--merek)}
+#info-kelas .chip{white-space:normal;height:auto;line-height:1.35;padding-top:4px;padding-bottom:4px;max-width:100%}
+.kartu-pesan{margin-top:14px}
+.pesan-kepala{display:flex;align-items:center;gap:6px;color:var(--merek);font-size:15px}
+.pesan-sub{font-size:13px;color:var(--muted);margin:4px 0 8px}
+.pratinjau-wa{background:#F3F6F4;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}
+.pratinjau-wa.pendek{max-height:9.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.pratinjau-wa .pw-ar{font-family:"Scheherazade New",serif;font-size:20px;line-height:1.7;text-align:right}
+.pratinjau-wa .pw-link{color:#1E7BC6}
+.baris-kirim{display:flex;gap:8px;margin-top:8px}
+.baris-kirim .btn-wa{flex:1;min-width:0}
+.baris-kirim .btn-wa span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tanda-kirim{background:#fff;border:1.5px solid var(--garis);color:#B7C0C3;width:44px;padding:0;flex:none;justify-content:center}
+.tombol-salin{background:#fff;border:1.5px solid var(--garis);color:var(--muted);width:44px;padding:0;flex:none;justify-content:center}
+.ket-kirim{margin-top:8px;font-size:12.5px}
+.tanda-kirim.on{background:var(--hijau-muda);border-color:transparent;color:var(--hijau)}
+.chip-ph{display:flex;flex-wrap:wrap;gap:6px}
+.chip-ph .chip{cursor:pointer;border:0;font-family:inherit}
+textarea.ta-pesan{min-height:300px;font-size:14px;line-height:1.5}
+/* stat yang bisa diketuk */
+.stat-ketuk{cursor:pointer;position:relative}.stat-ketuk>.i:last-child{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);width:16px;height:16px}
+.btn-teks-kecil{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--aksen-tua);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+/* pemilih kelas */
+.pilih-kelas{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--garis);border-radius:14px;padding:10px 14px;margin-bottom:12px;cursor:pointer;font-family:inherit}
+.pilih-kelas .pk-isi{flex:1;min-width:0;display:flex;flex-direction:column}
+.pilih-kelas small{font-size:11.5px;color:var(--muted)}
+.pilih-kelas b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.daftar-pilihan{display:flex;flex-direction:column;gap:8px}
+.opsi-pilihan{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--garis);border-radius:14px;padding:12px 14px;cursor:pointer;font-family:inherit}
+.opsi-pilihan span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.opsi-pilihan small{color:var(--muted);font-size:12.5px}
+.opsi-pilihan.on{border-color:var(--merek);background:var(--merek-muda)}.opsi-pilihan.on .i{color:var(--merek)}
+/* mode peserta (admin) */
+.chip-mode{display:inline-flex;align-items:center;gap:6px;background:var(--aksen-muda);color:var(--aksen-tua);border:0;border-radius:999px;padding:6px 10px;font-weight:600;font-size:12px;font-family:inherit;white-space:nowrap;cursor:pointer;margin-left:auto;margin-right:8px}
+.chip-mode .ik{width:14px;height:14px}
+.sidebar .chip-mode{margin:0;width:100%;justify-content:center}
+.topbar .chip-mode{flex:none}.topbar h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* editor soal */
+.daftar-soal{display:flex;flex-direction:column;gap:8px}
+.baris-soal{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:12px;border:1px solid var(--garis);border-radius:14px;background:#fff}
+.baris-soal .no{flex:none;width:28px;height:28px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:700;font-size:13px}
+.baris-soal .isi{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.baris-soal .isi small{color:var(--muted);font-size:12px}
+.baris-soal .teks-soal{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.opsi-baris{display:flex;gap:8px;align-items:center;margin-bottom:8px}.opsi-baris span{flex:none;width:22px;font-weight:700;color:var(--muted);text-align:center}
+.baris-kb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-4px 0 10px}
+.pratinjau-soal{padding:14px;pointer-events:none}
+/* tabel di ringkasan (tashrif, wazan, dll.): bisa digeser ke samping di HP */
+.ringkasan .tabel-bungkus{overflow-x:auto;margin:8px 0 12px;-webkit-overflow-scrolling:touch}
+.ringkasan table{border-collapse:collapse;min-width:100%;font-size:14px;line-height:1.5}
+.ringkasan th,.ringkasan td{border:1px solid var(--garis);padding:6px 10px;text-align:start;vertical-align:middle}
+.ringkasan th{background:var(--bg);font-weight:600;white-space:nowrap}
+.ringkasan td.ar,.ringkasan th.ar{font-family:var(--font-arab);font-size:calc(14px * var(--skala-arab));line-height:1.6;text-align:center;white-space:nowrap;padding:4px 8px}.ringkasan th.ar{font-weight:700;font-size:calc(13px * var(--skala-arab))}
+@media (max-width:420px){.lembar-kaki .btn{min-width:0;flex:1 1 auto;padding-left:12px;padding-right:12px}.lembar-kaki .btn-teks{flex:0 0 auto}}
+</style>'''
+body = '''</head>
+<body>
+<div id="app"><div class="memuat"><div><div class="spin"></div>Memuat…</div></div></div>
+<div id="toast"></div>
+<div id="segar" aria-live="polite"><span class="spin"></span>Memperbarui…</div>
+<div id="lembar-akar"></div>
+<script>'''
+bagian = [
+  r(709, 709),                     # LOGO & MARK
+  r(710, 789),                     # util, store, ikon
+  r(824, 917),                     # toast, lembar, konfirmasi, proses, form
+  r(918, 971),                     # muat, salinan lokal, muatSegar
+  r(1243, 1284),                   # tombol kembali HP
+  r(2595, 2596), r(2598, 2628),    # tipe soal, teks Arab
+  r(2629, 2633),                   # fDurasi
+  r(2639, 2667),                   # keyboard Arab
+  r(2825, 2831),                   # kolom & contoh impor soal
+  r(2866, 2879),                   # htmlJawab
+  r(4994, 5007),                   # fmtRingkasan
+  r(1694, 1694), r(3935, 3935), r(4055, 4055),   # barisDetail, tutupCetak, fN
+  r(4345, 4384),                   # olah gambar tanda tangan + kotak unggah
+  r(4445, 4579),                   # modul sertifikat KHOBAR
+  r(2934, 2949),                   # teks jawaban & kunci
+  r(3568, 3606), r(3681, 3689), r(3740, 3874),   # kuis latihan ala permainan dari KHOBAR
+]
+bagian = [b.replace("'<div class=\"teks\">yang telah menyelesaikan kajian kitab <b>'", "'<div class=\"teks\">' + h(s.frasa || 'yang telah menyelesaikan kajian kitab') + ' <b>'")
+  .replace("}).join('') + '</div></div>';\n  return '<div class=\"sert\">'", "}).join('') + (s.qr ? '<div class=\"qr\">' + s.qr + 'Pindai untuk cek keaslian</div>' : '') + '</div></div>';\n  return '<div class=\"sert\">'")
+  .replace("var hal = list.map(function (s) { return htmlSertifikat(s, L, G); })", "var hal = list.map(function (s) { return s.__html || htmlSertifikat(s, L, G); })") for b in bagian]
+js = '\n'.join(bagian) + '\n' + open(os.path.join(SUMBER, 'app.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'admin.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'sert.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'landing.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'alur.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'peringkat.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'alumni.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'wa.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'nav.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'soal.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'mode.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'lencana.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'hadir.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'pesan.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'kontak.js'), encoding='utf-8').read() + '\nmulai();\n'
+out = head + r(30, 701) + '\n' + tambahan + '\n' + body + '\n' + js + '\n</script>\n</body>\n</html>\n'
+open(os.path.join(REPO, 'index.html'), 'w', encoding='utf-8').write(out)
+print(len(out))
