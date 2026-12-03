@@ -3904,12 +3904,16 @@ function lembarHadir(a, d, segar) {
       }).join('') + '</div>';
   };
   lembar({ judul: 'Presensi grup · ' + a.nama, lebar: true, tanpaFokus: true,
-    isi: '<div id="tautan-hadir">' + htmlTautan() + '</div><div id="isi-hadir" style="margin-top:12px"></div>',
+    isi: '<div id="tautan-hadir">' + htmlTautan() + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-garis btn-kecil" data-ekspor-kontak>' + ik('unduh', 'mini') + 'Ekspor kontak</button><button class="btn btn-garis btn-kecil" data-email-belum>' + ik('surat', 'mini') + 'Email ke yang belum</button></div>' +
+      '<div id="isi-hadir" style="margin-top:12px"></div>',
     kaki: '<button class="btn btn-garis" data-ganti>' + ik('ulang', 'mini') + 'Ganti tautan</button><button class="btn btn-utama" data-batal>Selesai</button>',
     saatTutup: function () { if (ubah && segar) segar(); },
     pasang: function (l) {
       var pasangSalin = function () { l.$$('[data-salin-hadir]').forEach(function (b) { b.onclick = function () { salin(pesanGrup(b.dataset.salinHadir)); }; }); };
       pasangSalin(); gambar(l);
+      l.$('[data-ekspor-kontak]').onclick = function () { lembarEksporKontak(a, d); };
+      l.$('[data-email-belum]').onclick = function () { lembarEmailBelum(a, d); };
       l.$('[data-ganti]').onclick = function () {
         var btn = this;
         konfirmasi({ judul: 'Ganti tautan presensi?', pesan: 'Tautan lama tidak berlaku lagi, jadi tautan baru perlu disematkan ulang di kedua grup. Kehadiran yang sudah tercatat tetap tersimpan.', ya: 'Ganti tautan' }).then(function (y) {
@@ -4144,6 +4148,72 @@ function pasangTandaWa(l, akunId, a, selesai) {
     if (!jadi) return go();
     konfirmasi({ judul: 'Tandai nomor WA tidak aktif?', pesan: 'Gunakan bila nomor ' + h(fWa(a.wa)) + ' tidak terdaftar di WhatsApp. Saat peserta membuka aplikasi, Beranda-nya menampilkan peringatan dan tombol untuk menghubungi admin dari nomornya yang benar. Tanda lepas otomatis bila nomornya diubah lewat Ubah data.', ya: 'Tandai' }).then(function (y) { if (y) go(); });
   };
+}
+
+/* ---------- ekspor kontak (.vcf) & email massal (BCC) dari lembar Presensi grup ---------- */
+function nomorAngkatan(a) { var m = String(a.id || '').match(/(\d+)\s*$/) || String(a.nama || '').match(/(\d+)/); return ('0' + (m ? +m[1] : 1)).slice(-2); }
+function kodeKelasAdmin(a) { return (S.adminRingkas && (S.adminRingkas.kelas.filter(function (k) { return k.id === a.kelasId; })[0] || {}).kode) || a.kelasId || 'KLS'; }
+/** Awalan nama kontak, mis. PIS01I (ikhwan) / PIS01A (akhawat). */
+function awalanKontak(a, jk) { return String(kodeKelasAdmin(a)).toUpperCase().replace(/[^A-Z0-9]/g, '') + nomorAngkatan(a) + (jk === 'P' ? 'A' : 'I'); }
+function unduhTeks(nama, isi, tipe) {
+  var url = URL.createObjectURL(new Blob([isi], { type: tipe }));
+  var el = document.createElement('a'); el.href = url; el.download = nama; document.body.appendChild(el); el.click();
+  setTimeout(function () { URL.revokeObjectURL(url); el.remove(); }, 1500);
+}
+function lembarEksporKontak(a, d) {
+  var pilih = { siapa: 'belum', jk: 'semua' };
+  var daftar = function () {
+    return d.peserta.filter(function (p) { return (pilih.siapa === 'semua' || !p.grupPada) && (pilih.jk === 'semua' || (p.jk === 'P' ? 'P' : 'L') === pilih.jk) && wa62(p.wa).length >= 10; });
+  };
+  var vcard = function (p) { var nm = awalanKontak(a, p.jk) + ' ' + String(p.nama || '').trim(); return 'BEGIN:VCARD\r\nVERSION:3.0\r\nFN:' + nm + '\r\nN:;' + nm + ';;;\r\nTEL;TYPE=CELL:+' + wa62(p.wa) + '\r\nEND:VCARD\r\n'; };
+  var gambar = function (l) {
+    var x = daftar(), tdk = x.filter(function (p) { return p.waTidakAktif; }).length;
+    var contoh = x[0] ? awalanKontak(a, x[0].jk) + ' ' + x[0].nama : awalanKontak(a, 'P') + ' Nama Lengkap';
+    l.$('#ringkas-kontak').innerHTML = '<b>' + x.length + ' kontak</b> akan diunduh. Contoh nama: <b>' + h(contoh) + '</b>' + (tdk ? '<br><span style="color:var(--merah)">' + tdk + ' di antaranya bertanda WA tidak aktif dan tidak ikut diunduh.</span>' : '');
+  };
+  lembar({ judul: 'Ekspor kontak · ' + a.nama, tanpaFokus: true,
+    isi: '<form>' + pilihChip('Peserta', 'siapa', 'belum', [{ v: 'belum', t: 'Belum tercatat di grup' }, { v: 'semua', t: 'Semua peserta' }], { seg: 1 }) +
+      pilihChip('Jenis', 'jk', 'semua', [{ v: 'semua', t: 'Ikhwan & akhawat' }, { v: 'L', t: 'Ikhwan' }, { v: 'P', t: 'Akhawat' }], { seg: 1 }) + '</form>' +
+      '<div class="info" id="ringkas-kontak" style="display:block"></div>' +
+      '<p class="hint" style="margin-top:10px">Nama kontak diawali kode kelas + angkatan + <b>I</b> (ikhwan) atau <b>A</b> (akhawat), jadi mudah dicari saat menambahkan anggota grup. Buka file .vcf di HP, lalu pilih simpan ke Kontak. Agar tidak dianggap massal oleh WhatsApp, tambahkan anggota ke grup bertahap (misalnya 20–30 orang sekali tambah, beri jeda).</p>',
+    kaki: '<button class="btn btn-garis" data-batal>Tutup</button><button class="btn btn-utama" data-unduh>' + ik('unduh', 'mini') + 'Unduh .vcf</button>',
+    pasang: function (l) {
+      pasangPilih(l.el, function () { var f = nilaiForm(l.$('form')); pilih.siapa = f.siapa; pilih.jk = f.jk; gambar(l); });
+      gambar(l);
+      l.$('[data-unduh]').onclick = function () {
+        var x = daftar().filter(function (p) { return !p.waTidakAktif; });
+        if (!x.length) return toast('Tidak ada kontak untuk diunduh.', 'galat');
+        unduhTeks('Kontak ' + awalanKontak(a, pilih.jk === 'P' ? 'P' : 'L').slice(0, -1) + (pilih.jk === 'semua' ? '' : pilih.jk === 'P' ? 'A' : 'I') + (pilih.siapa === 'belum' ? ' belum di grup' : '') + '.vcf', x.map(vcard).join(''), 'text/vcard');
+        toast(x.length + ' kontak diunduh', 'sukses');
+      };
+    } });
+}
+function lembarEmailBelum(a, d) {
+  var subj = a.kelas + ' ' + a.nama + ': bergabung ke grup WhatsApp';
+  var isi = function (jk) {
+    var grup = jk === 'P' ? a.grupAkhawat : a.grupIkhwan;
+    return 'Assalamu\'alaikum warahmatullah.\n\nAnda terdaftar sebagai peserta ' + a.kelas + ' KHOBAR, ' + a.nama + ' (' + (jk === 'P' ? 'akhawat' : 'ikhwan') + '), yang dimulai ' + (a.mulaiLabel || '') + '. ' +
+      'Kami belum mencatat Anda di grup WhatsApp angkatan, padahal info penting sebelum kelas dimulai dibagikan di sana.\n\n' +
+      '1. Bergabung ke grup ' + (jk === 'P' ? 'akhawat' : 'ikhwan') + ' lewat tautan ini:\n' + grup + '\n\n2. Setelah masuk, ketuk tautan presensi yang disematkan admin di grup.\n\n' +
+      'Bila nomor WhatsApp yang Anda daftarkan keliru, balas email ini dengan nomor yang benar.\n\nAplikasi kelas: ' + urlApp() + '\n\nJazakumullahu khairan.\nAdmin KHOBAR';
+  };
+  var blok = function (jk, judul) {
+    var x = d.peserta.filter(function (p) { return !p.grupPada && (p.jk === 'P' ? 'P' : 'L') === jk; }), ada = x.filter(function (p) { return p.email; });
+    if (!x.length) return '';
+    var bcc = ada.map(function (p) { return String(p.email).trim(); }).join(','), mail = 'mailto:?bcc=' + encodeURIComponent(bcc) + '&subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(isi(jk));
+    return '<div class="kartu" style="box-shadow:none;border:1.5px solid var(--garis);padding:14px;margin-bottom:12px"><b>' + judul + '</b><p class="hint" style="margin:4px 0 10px">' + x.length + ' belum tercatat · <b>' + ada.length + '</b> punya email' + (x.length > ada.length ? ' · ' + (x.length - ada.length) + ' tanpa email (hubungi lewat cara lain)' : '') + '</p>' +
+      (ada.length ? (mail.length < 1900 ? '<a class="btn btn-utama btn-kecil" href="' + h(mail) + '" style="margin:0 6px 6px 0">' + ik('surat', 'mini') + 'Buka aplikasi email</a>' : '') +
+        '<button class="btn btn-garis btn-kecil" data-salin-email="' + jk + '" style="margin:0 6px 6px 0">' + ik('salin', 'mini') + 'Salin daftar email (BCC)</button><button class="btn btn-garis btn-kecil" data-salin-isi="' + jk + '" style="margin-bottom:6px">' + ik('salin', 'mini') + 'Salin isi email</button>' : '') + '</div>';
+  };
+  lembar({ judul: 'Email ke yang belum tercatat', lebar: true, tanpaFokus: true,
+    isi: '<p class="hint" style="margin-bottom:12px">Satu email untuk banyak penerima: alamat dimasukkan ke <b>BCC</b>, jadi peserta tidak saling melihat alamat email. Dikirim dari email Ustadz sendiri (Gmail umumnya membatasi ±500 penerima per hari). Ikhwan dan akhawat dikirim terpisah karena tautan grupnya berbeda.</p>' +
+      blok('L', 'Grup ikhwan') + blok('P', 'Grup akhawat') +
+      '<p class="hint"><b>Bila tombol "Buka aplikasi email" tidak muncul</b> (daftar terlalu panjang): buat email baru di Gmail, tempel daftar email ke kolom BCC, salin subjek "' + h(subj) + '", lalu tempel isi email.</p>',
+    kaki: '<button class="btn btn-utama" data-batal>Selesai</button>',
+    pasang: function (l) {
+      l.$$('[data-salin-email]').forEach(function (b) { b.onclick = function () { salin(d.peserta.filter(function (p) { return !p.grupPada && p.email && (p.jk === 'P' ? 'P' : 'L') === b.dataset.salinEmail; }).map(function (p) { return String(p.email).trim(); }).join(', ')); }; });
+      l.$$('[data-salin-isi]').forEach(function (b) { b.onclick = function () { salin(isi(b.dataset.salinIsi)); }; });
+    } });
 }
 
 mulai();

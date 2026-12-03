@@ -113,6 +113,7 @@ Definisi ada di konstanta `LENCANA` di Kode.gs.
 - **Email wajib** saat mendaftar (dicek di klien dan server), sebagai jalur cadangan bila nomor WA tidak bisa dihubungi. Akun lama tanpa email tidak terpengaruh.
 - **Konfirmasi nomor sebelum mendaftar:** lembar "Periksa nomor WhatsApp" menampilkan nomor dalam format rapi (+62 812-3456-7890) dengan tombol Perbaiki / Benar, daftar.
 - **Tandai WA tidak aktif** (admin, di detail peserta Dashboard angkatan dan Peserta & Alumni): kolom `Akun.wa_tidak_aktif`; badge "WA tidak aktif"; Beranda peserta menampilkan peringatan + tombol chat WA admin (`kontakWa` di Pengaturan). Tanda lepas otomatis bila nomornya diganti lewat Ubah data.
+- **1.21.1, lembar Presensi grup:** **Ekspor kontak** (.vcf; semua atau yang belum tercatat; ikhwan/akhawat), nama kontak diawali kode kelas + nomor angkatan + I/A, mis. `PIS01I Ahmad Fauzi` / `PIS01A Siti Aisyah`; akun bertanda WA tidak aktif tidak ikut. **Email ke yang belum** tercatat: satu email per grup (ikhwan/akhawat) dengan semua alamat di BCC, tanpa nama; tombol buka aplikasi email (`mailto:?bcc=`) bila daftar tidak terlalu panjang, plus salin daftar email & isi email.
 - **Kirim email** (bila peserta mengisi email): membuka aplikasi email admin (`mailto:`) dengan pesan meminta nomor WA yang benar.
 
 ## Nomor WA disimpan sebagai teks + ubah data akun (versi 1.20)
