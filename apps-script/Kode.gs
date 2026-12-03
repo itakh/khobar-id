@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.21.0';
+var VERSI = '1.22.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -735,7 +735,7 @@ AKSI.bootstrap = function (d, saya) {
   var ikut = daftar.filter(function (x) { return STATUS_IKUT.indexOf(x.status) >= 0; });
   daftar.forEach(function (x) { if (x.status === 'lulus') kelasLulus[x.kelasId] = x.kelas; });
   var setB = pengaturan_();
-  var out = { linkInfo: setB.linkInfo || '', kontakWa: setB.kontakWa || '', kelasLulus: Object.keys(kelasLulus).map(function (k) { return kelasLulus[k]; }),
+  var out = { linkInfo: setB.linkInfo || '', linkPanduan: setB.linkPanduan || '', kontakWa: setB.kontakWa || '', kelasLulus: Object.keys(kelasLulus).map(function (k) { return kelasLulus[k]; }),
     aplikasi: NAMA_APP, versi: VERSI, saya: akunPublik_(saya), pendaftaran: daftar, sedangIkut: ikut.length > 0,
     kelas: kelasAktif_().map(function (k) { var ak = angkatanTujuan_(k.id, kini); return { id: k.id, kode: k.kode, nama: k.nama, deskripsi: k.deskripsi, biaya: +k.biaya || 0, buka: adaAngkatanBuka_(k.id), angkatan: ak ? { nama: ak.nama, label: labelTgl_(tgl_(ak.tanggal_mulai), true) } : null }; })
   };
@@ -1718,7 +1718,7 @@ function nomorSertifikat_(k, ak, p) {
 }
 function predikat_(n) { n = +n || 0; return n >= 100 ? "Mumtaz Murtafi'" : n >= 90 ? 'Mumtaz' : n >= 80 ? 'Jayyid Jiddan' : n >= 70 ? 'Jayyid' : n >= 60 ? 'Maqbul' : 'Rasib'; }
 var BAWAAN_SERT = { namaLembaga: 'KHOBAR', subjudul: 'Kelas Halaqoh Bahasa Arab', kota: '', tampilNilai: 'predikat', pengajarNama: '', pengajarJabatan: 'Pengajar', pimpinanNama: '', pimpinanJabatan: '',
-  bankNama: '', rekeningNo: '', rekeningNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '', sapaan: 'Ikhwah wa akhawat fillah' };
+  bankNama: '', rekeningNo: '', rekeningNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '', linkPanduan: '', sapaan: 'Ikhwah wa akhawat fillah' };
 var GAMBAR_SERT = ['pengajar', 'pimpinan', 'stempel', 'qris'];
 function pengaturan_() {
   var o = {}; Object.keys(BAWAAN_SERT).forEach(function (k) { o[k] = BAWAAN_SERT[k]; });

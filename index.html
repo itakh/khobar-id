@@ -2737,6 +2737,7 @@ VIEW.sertifikat = function (el) {
       fld('Pesan donasi', 'donasiPesan', p.donasiPesan, { tipe: 'textarea', ph: 'Kosongkan untuk memakai pesan bawaan: kelas tetap gratis, donasi sukarela, boleh dilewati.' }) +
       '<div class="grid2">' + fld('Akun media sosial', 'sosmed', p.sosmed, { ph: '@khobar.id', hint: 'Tampil di flyer dan landing page.' }) + fld('WA admin (untuk pertanyaan)', 'kontakWa', p.kontakWa, { mode: 'tel', ph: '0812…' }) + '</div>' +
       fld('Tautan saluran / grup info KHOBAR', 'linkInfo', p.linkInfo, { ph: 'https://whatsapp.com/channel/…', hint: 'Ditawarkan kepada pendaftar di <b>daftar tunggu</b> agar mereka tahu saat angkatan berikutnya dibuka. Paling cocok: Saluran WhatsApp KHOBAR.' }) +
+      fld('Tautan buku panduan peserta', 'linkPanduan', p.linkPanduan, { ph: 'kosongkan untuk memakai panduan bawaan', hint: 'Tampil di menu Profil peserta dan di Beranda sebelum kelas dimulai. Bila dikosongkan, aplikasi memakai buku panduan bawaan: <b>' + h(urlPanduanBawaan()) + '</b>' }) +
       '<button type="button" class="btn btn-utama" id="b-simpan-bayar">' + ik('centang') + 'Simpan</button></form>' +
       '<div style="margin-top:14px">' + kotakTtd('qris', 'Gambar QRIS (opsional)', 'Tampil di bawah info rekening.', g.qris) + '</div></div>' + bagianTemplateWa(p);
     var f = $('#f-sert', el); pasangPilih(f);
@@ -4215,6 +4216,22 @@ function lembarEmailBelum(a, d) {
       l.$$('[data-salin-isi]').forEach(function (b) { b.onclick = function () { salin(isi(b.dataset.salinIsi)); }; });
     } });
 }
+
+/* ---------- buku panduan peserta ---------- */
+function urlPanduanBawaan() { return new URL('panduan-peserta.pdf', location.href.split('?')[0].split('#')[0]).href; }
+function urlPanduan() { return (S.boot && S.boot.linkPanduan) || urlPanduanBawaan(); }
+function barisPanduan() {
+  return '<a class="baris" href="' + h(urlPanduan()) + '" target="_blank" rel="noopener" style="margin:12px 0;text-decoration:none;color:inherit"><span class="inisial kotak" style="background:var(--merek-muda);color:var(--merek)">' + ik('buku') + '</span>' +
+    '<span class="isi"><b>Buku panduan peserta</b><small>Cara memakai aplikasi, langkah demi langkah · PDF</small></span>' + ik('unduh', 'mini') + '</a>';
+}
+/* Beranda: tautan panduan selama menunggu kelas dimulai */
+kartuWaktu = (function (asli) {
+  return function (d) { var html = asli(d); return d && (d.status === 'menunggu' || d.status === 'antre') ? html + barisPanduan() : html; };
+})(kartuWaktu);
+/* Profil: tautan panduan sebelum tombol Keluar */
+VIEW.saya = (function (asli) {
+  return function (el) { asli(el); var k = $('#b-keluar2', el); if (k && !isAdmin()) k.insertAdjacentHTML('beforebegin', barisPanduan()); };
+})(VIEW.saya);
 
 mulai();
 

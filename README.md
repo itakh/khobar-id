@@ -109,6 +109,11 @@ Semua peserta bisa meraihnya (tidak bersaing); tampil di Beranda (kartu Pencapai
 - **Najih** (نَاجِح): lulus.
 Definisi ada di konstanta `LENCANA` di Kode.gs.
 
+## Buku panduan peserta (versi 1.22)
+- `panduan-peserta.pdf` (versi ringan ±2,5 MB, gambar JPEG) disimpan di repo; tautan bawaan `…/khobar-id/panduan-peserta.pdf`.
+- Pengaturan → **Tautan buku panduan peserta** (`linkPanduan`): bila diisi (mis. tautan Google Drive), dipakai menggantikan tautan bawaan.
+- Peserta melihat baris **Buku panduan peserta** di Profil (selalu) dan di Beranda selama menunggu kelas dimulai / di daftar tunggu.
+
 ## Nomor WA tidak aktif, email wajib, konfirmasi nomor (versi 1.21)
 - **Email wajib** saat mendaftar (dicek di klien dan server), sebagai jalur cadangan bila nomor WA tidak bisa dihubungi. Akun lama tanpa email tidak terpengaruh.
 - **Konfirmasi nomor sebelum mendaftar:** lembar "Periksa nomor WhatsApp" menampilkan nomor dalam format rapi (+62 812-3456-7890) dengan tombol Perbaiki / Benar, daftar.
