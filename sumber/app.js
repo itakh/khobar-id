@@ -341,7 +341,7 @@ VIEW.beranda = function (el) {
     var ikut = ['menunggu', 'aktif', 'toleransi'].indexOf(d.status) >= 0, pr = d.progres;
     el.innerHTML = kepala + pemilihKelas() +
       '<div class="hint" style="margin:-8px 2px 12px">' + h(d.kelas.nama) + (d.angkatan ? ' · ' + h(d.angkatan.nama) : '') + (d.percobaanKe > 1 ? ' · percobaan ke-' + d.percobaanKe : '') + ' ' + chipStatus(d.status) + '</div>' +
-      kartuWaktu(d) + kartuBayar(d) + (d.fase === 'bayar' ? '' : kartuHariIni(d)) +
+      kartuWaktu(d) + kartuPemanasan(d) + kartuBayar(d) + (d.fase === 'bayar' ? '' : kartuHariIni(d)) +
       '<div class="stat-grid">' + stat('buku', 'var(--merek-muda)', 'var(--merek)', pr.materi + '/' + pr.totalMateri, 'bab selesai', 'unit') +
       stat('bintang', 'var(--aksen-muda)', 'var(--aksen-tua)', fNilai(ikut && d.nilaiSementara !== undefined ? d.nilaiSementara : d.nilaiAkhir), ikut ? 'nilai sementara' : 'nilai akhir', 'riwayat') + '</div>' +
       '<div class="kartu" style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>Progres materi</b><span class="hint">' + pr.materi + ' dari ' + pr.totalMateri + ' bab</span></div>' +
@@ -353,6 +353,7 @@ VIEW.beranda = function (el) {
     pasangKartuBayar(el, d, function () { VIEW.beranda(el); });
     pasangDaftarKelas(el);
     pasangLencana(el, d.lencana);
+    if ($('#b-kendala-pm', el)) $('#b-kendala-pm', el).onclick = function () { lembarKendala(d, function () { VIEW.beranda(el); }); };
     $$('[data-ke]', el).forEach(function (b) { b.onclick = function () { buka(b.dataset.ke); }; });
     $$('[data-unit]', el).forEach(function (b) { b.onclick = function () { bukaUnit(b.dataset.unit); }; });
     $$('[data-sert]', el).forEach(function (b) { b.onclick = function () { cetakSertifikatSaya(b.dataset.sert, S.boot.saya.nama); }; });
@@ -375,9 +376,15 @@ VIEW.unit = function (el) {
   if (!S.boot.pendaftaran.length) { el.innerHTML = kartuDaftarKelas(); pasangDaftarKelas(el); return; }
   pilihPendaftaran(el, function (d) {
     var grup = {}, urut = [];
-    d.units.forEach(function (u) { var k = u.tipe === 'ujian' ? 'akhir' : u.pekan; if (!grup[k]) { grup[k] = []; urut.push(k); } grup[k].push(u); });
+    d.units.forEach(function (u) {
+      if (u.pemanasan && d.pemanasan && d.pemanasan.status === 'tutup' && !u.selesai && !u.dikerjakan) return;
+      var k = u.pemanasan ? 'pemanasan' : u.tipe === 'ujian' ? 'akhir' : u.pekan;
+      if (!grup[k]) { grup[k] = []; urut.push(k); }
+      grup[k].push(u);
+    });
     el.innerHTML = pemilihKelas() + kartuWaktu(d) + urut.map(function (k) {
-      return '<div class="judul-bag"><h2>' + (k === 'akhir' ? 'Ujian akhir' : 'Pekan ' + k) + '</h2></div><div class="daftar">' + grup[k].map(barisUnit).join('') + '</div>';
+      var jdl = k === 'pemanasan' ? 'Bab 0 · Pemanasan (tidak dinilai)' : k === 'akhir' ? 'Ujian akhir' : 'Pekan ' + k;
+      return '<div class="judul-bag"><h2>' + jdl + '</h2></div><div class="daftar">' + grup[k].map(barisUnit).join('') + '</div>';
     }).join('') + '<p class="hint" style="margin:16px 2px">Materi terbuka setiap hari aktif pukul ' + h(String(d.aturan.jamRilis).replace(':', '.')) + ' WIB. Boleh mengejar beberapa bab sehari, asalkan berurutan.</p>';
     pasangPemilihKelas(el, function () { VIEW.unit(el); });
     $$('[data-unit]', el).forEach(function (b) { b.onclick = function () { bukaUnit(b.dataset.unit); }; });
@@ -387,12 +394,13 @@ VIEW.unit = function (el) {
 function barisUnit(u) {
   var ikon, warna, kanan = '', ket;
   if (u.selesai && u.tipe === 'materi') { ikon = 'centang'; warna = 'background:var(--hijau-muda);color:var(--hijau)'; kanan = '<span class="chip hijau">Selesai</span>'; }
-  else if (u.dikerjakan) { ikon = 'centang'; warna = 'background:var(--hijau-muda);color:var(--hijau)'; kanan = '<span class="chip ' + (u.nilai >= 60 ? 'hijau' : 'oranye') + '">Nilai ' + fNilai(u.nilai) + '</span>'; }
-  else if (u.terbuka) { ikon = IKON_TIPE[u.tipe]; warna = ''; kanan = u.tipe === 'kuis_latihan' ? '<span class="chip aksen">Latihan</span>' : '<span class="chip merek">Terbuka</span>'; }
+  else if (u.dikerjakan) { ikon = 'centang'; warna = 'background:var(--hijau-muda);color:var(--hijau)'; kanan = u.pemanasan ? '<span class="chip">Selesai</span>' : '<span class="chip ' + (u.nilai >= 60 ? 'hijau' : 'oranye') + '">Nilai ' + fNilai(u.nilai) + '</span>'; }
+  else if (u.terbuka) { ikon = IKON_TIPE[u.tipe]; warna = ''; kanan = u.pemanasan ? '<span class="chip aksen">Pemanasan</span>' : u.tipe === 'kuis_latihan' ? '<span class="chip aksen">Latihan</span>' : '<span class="chip merek">Terbuka</span>'; }
   else { ikon = 'kunci2'; warna = 'background:var(--bg);color:var(--muted)'; kanan = ''; }
-  if (!u.terbuka && !u.selesai && !u.dikerjakan) ket = u.kunciWaktu && u.rilis && (u.fase === 'aktif' || u.fase === 'toleransi' || u.fase === 'menunggu') ? 'Terbuka ' + tglKecil(u.rilis) + ', ' + jamKecil(u.rilis) + (u.pesanProgres ? ' · ' + u.pesanProgres : '') : u.pesan;
-  else if (u.tipe === 'materi') ket = u.selesai ? 'Sudah disimak' : (u.adaAudio ? 'Audio + ringkasan' : 'Ringkasan');
+  if (!u.terbuka && !u.selesai && !u.dikerjakan) ket = u.kunciWaktu && u.rilis && !u.pemanasan && (u.fase === 'aktif' || u.fase === 'toleransi' || u.fase === 'menunggu') ? 'Terbuka ' + tglKecil(u.rilis) + ', ' + jamKecil(u.rilis) + (u.pesanProgres ? ' · ' + u.pesanProgres : '') : u.pesan;
+  else if (u.tipe === 'materi') ket = u.pemanasan ? (u.selesai ? 'Sudah disimak · tidak dinilai' : 'Tidak dinilai · audio + ringkasan') : (u.selesai ? 'Sudah disimak' : (u.adaAudio ? 'Audio + ringkasan' : 'Ringkasan'));
   else if (u.tipe === 'kuis_latihan') ket = 'Opsional · tidak dinilai · boleh diulang';
+  else if (u.pemanasan) ket = u.dikerjakan ? 'Dikerjakan ' + u.dikerjakan + '× · tidak dinilai' : 'Tidak dinilai · untuk mencoba aplikasi';
   else ket = u.dikerjakan ? 'Dikerjakan ' + u.dikerjakan + '×' + (u.sisa !== null ? ' · sisa ' + u.sisa + ' kesempatan' : '') : (u.maks ? u.maks + ' kesempatan, nilai tertinggi dipakai' : 'Latihan');
   return '<button class="baris" data-unit="' + u.id + '"' + (u.terbuka || u.selesai || u.dikerjakan ? '' : ' style="opacity:.75"') + '><span class="inisial kotak" style="' + warna + '">' + ik(ikon) + '</span><span class="isi"><b>' + h(judulUnit(u)) + '</b><span>' + h(ket) + '</span></span><span class="kanan">' + kanan + '</span></button>';
 }
@@ -406,6 +414,7 @@ function bukaUnit(id) {
     if (u.selesai || u.dikerjakan) return lembarHasilUnit(u);
     return toast(u.pesan || 'Belum terbuka.', 'info');
   }
+  catatLog('buka_unit', 'ok', u.nama, u.id);
   if (u.tipe === 'materi') return bukaMateri(u);
   if (u.tipe === 'kuis_latihan') return lembarKuis(u);
   if (u.sisa === 0) return lembarHasilUnit(u);
@@ -413,7 +422,7 @@ function bukaUnit(id) {
 }
 function lembarHasilUnit(u) {
   lembar({ judul: judulUnit(u), tanpaFokus: true, isi: u.tipe === 'materi' ? '<p class="hint">Materi ini sudah Anda simak.</p>' :
-    '<div style="display:flex;gap:14px;align-items:center"><div class="nilai-besar">' + fNilai(u.nilai) + '</div><div class="hint">Nilai tertinggi dari ' + u.dikerjakan + ' kali mengerjakan.' + (u.sisa === 0 ? '<br>Kesempatan sudah habis.' : '') + '</div></div>',
+    '<div style="display:flex;gap:14px;align-items:center"><div class="nilai-besar">' + fNilai(u.nilai) + '</div><div class="hint">' + (u.pemanasan ? 'Pemanasan tidak dinilai. ' : '') + 'Nilai tertinggi dari ' + u.dikerjakan + ' kali mengerjakan.' + (u.sisa === 0 ? '<br>Kesempatan sudah habis.' : '') + '</div></div>',
     kaki: '<button class="btn btn-utama" data-batal>Tutup</button>' });
 }
 
@@ -422,7 +431,8 @@ var AUDIO_URL = {};
 function bukaMateri(u) {
   var pid = S.pid;
   call('materiBuka', { pid: pid, unitId: u.id }).then(function (m) {
-    var bolehSelesai = m.selesai, audio = null, simpanTerakhir = m.posisi || 0, tSimpan = null;
+    if (m.konten) catatLog('buka_ringkasan', 'ok', m.nama, u.id);
+    var bolehSelesai = m.selesai, audio = null, simpanTerakhir = m.posisi || 0, tSimpan = null, sudahLogPutar = false;
     var simpanPosisi = function (paksa) {
       if (!audio || m.selesai) return;
       var pos = Math.floor(audio.currentTime || 0);
@@ -438,7 +448,7 @@ function bukaMateri(u) {
       pasang: function (l) {
         var tombol = l.$('#b-selesai'), isi = l.$('.lembar-isi');
         var aktifkan = function () { if (!bolehSelesai) { bolehSelesai = true; tombol.disabled = false; } };
-        if (m.selesai) tombol.innerHTML = m.berikut ? ik('ujian') + 'Kerjakan tes harian' : ik('centang') + 'Sudah selesai';
+        if (m.selesai) tombol.innerHTML = m.berikut ? ik('ujian') + (m.pemanasan ? 'Kerjakan kuis pemanasan' : 'Kerjakan tes harian') : ik('centang') + 'Sudah selesai';
         if (!m.adaAudio && !m.selesai) {
           var cek = function () { if (isi.scrollTop + isi.clientHeight >= isi.scrollHeight - 30) aktifkan(); };
           isi.addEventListener('scroll', cek); setTimeout(cek, 400);
@@ -449,6 +459,12 @@ function bukaMateri(u) {
             l.$('#pemutar').innerHTML = '<audio controls controlslist="nodownload noplaybackrate" oncontextmenu="return false" preload="auto" style="width:100%" src="' + h(url) + '"></audio>';
             audio = l.$('audio');
             var awal = Math.max(+m.posisi || 0, +store.get('kho_pos_' + pid + '_' + u.id) || 0);
+            audio.addEventListener('play', function () { if (!sudahLogPutar) { sudahLogPutar = true; catatLog('putar_audio', 'ok', m.nama, u.id); } });
+            audio.addEventListener('error', function () {
+              var kd = audio.error ? 'kode ' + audio.error.code : 'gagal putar';
+              catatLog('audio_gagal', 'gagal', 'elemen audio: ' + kd, u.id);
+              toast('Audio gagal diputar (' + kd + '). Coba muat ulang.', 'galat');
+            });
             audio.addEventListener('loadedmetadata', function () { if (awal && awal < audio.duration - 3) audio.currentTime = awal; audio.play().catch(function () {}); });
             audio.addEventListener('timeupdate', function () { if (audio.duration && audio.currentTime / audio.duration >= 0.95) aktifkan(); });
             audio.addEventListener('ended', aktifkan);
@@ -463,7 +479,7 @@ function bukaMateri(u) {
             if (audio) audio.pause();
             l.tutup(true); toast('Alhamdulillah, ' + m.nama + ' selesai', 'sukses');
             var t = d.units.filter(function (x) { return x.id === m.berikut; })[0];
-            if (t && t.terbuka) konfirmasi({ judul: 'Lanjut ke tes harian?', pesan: 'Kerjakan ' + h(t.nama) + ' sekarang selagi materinya masih segar.', ya: 'Kerjakan sekarang' }).then(function (y) { if (y) mulaiTes(t); else render(); });
+            if (t && t.terbuka) konfirmasi({ judul: m.pemanasan ? 'Lanjut ke kuis pemanasan?' : 'Lanjut ke tes harian?', pesan: 'Kerjakan ' + h(t.nama) + ' sekarang selagi materinya masih segar.', ya: 'Kerjakan sekarang' }).then(function (y) { if (y) mulaiTes(t); else render(); });
             else render();
           }, function () {});
         };
@@ -487,16 +503,17 @@ function mulaiTes(u) {
     rwPastikan();
     var lanjut = t.berjalan;
     w.innerHTML = '<div class="layar-tengah"><div class="kartu"><div class="ikon-besar" style="background:var(--merek-muda);color:var(--merek)">' + ik('ujian') + '</div><h2 style="font-size:19px">' + h(t.nama) + '</h2>' +
-      '<p class="hint" style="margin-top:4px">' + t.jumlah + ' soal · ' + (t.durasiMenit ? t.durasiMenit + ' menit · ' : '') + 'kesempatan ke-' + t.ke + (t.maks ? ' dari ' + t.maks : '') + '</p>' +
+      '<p class="hint" style="margin-top:4px">' + t.jumlah + ' soal · ' + (t.durasiMenit ? t.durasiMenit + ' menit · ' : '') + 'kesempatan ke-' + t.ke + (t.maks ? ' dari ' + t.maks : '') + (u.pemanasan ? ' · tidak dinilai' : '') + '</p>' +
       '<ul class="aturan">' + (t.durasiMenit ? '<li>Waktu <b>' + t.durasiMenit + ' menit</b>, mulai dihitung saat menekan Mulai dan <b>tetap berjalan walau aplikasi ditutup</b>.</li><li>Saat waktu habis, jawaban terkirim otomatis.</li>' : '<li>Tidak ada batas waktu, tetapi lama pengerjaan dicatat.</li>') +
       '<li>Jawaban tersimpan di HP selama mengerjakan. Nilai langsung tampil setelah dikirim.</li>' + (t.maks > 1 ? '<li>Nilai tertinggi dari ' + t.maks + ' kesempatan yang dipakai.</li>' : '') +
-      '<li>Peringkat: bila nilai sama, yang lebih sedikit memakai kesempatan dan lebih cepat selesai berada di atas.</li>' +
+      (u.pemanasan ? '<li><b>Pemanasan tidak dinilai</b> dan tidak memengaruhi peringkat maupun kelulusan.</li>' : '<li>Peringkat: bila nilai sama, yang lebih sedikit memakai kesempatan dan lebih cepat selesai berada di atas.</li>') +
       (t.terbaik !== null && t.terbaik !== undefined ? '<li>Nilai tertinggi Anda sejauh ini: <b>' + fNilai(t.terbaik) + '</b>.</li>' : '') + '</ul>' +
       '<button class="btn btn-utama btn-blok" id="uj-mulai">' + (lanjut ? 'Lanjutkan' + (lanjut.sisaDetik !== null ? ' (sisa ' + fJam(lanjut.sisaDetik) + ')' : '') : 'Mulai') + '</button><button class="btn btn-teks btn-blok" id="uj-batal" style="margin-top:6px">Nanti saja</button></div></div>';
     $('#uj-mulai').onclick = function () {
       var b = this;
       proses(b, function () { return call('tesMulai', { pid: pid, unitId: u.id }); }).then(function (m) {
         if (!UJ) return;
+        catatLog('mulai_kuis', 'ok', m.nama, u.id);
         if (m.ke !== UJ.ke) { UJ.ke = m.ke; UJ.jawaban = {}; try { var dr2 = JSON.parse(store.get(kunciDraf()) || 'null'); if (dr2) UJ.jawaban = dr2; } catch (e) {} }
         UJ.soal = m.soal; UJ.info = false;
         UJ.akhir = m.sisaDetik === null ? null : Date.now() + m.sisaDetik * 1000;
@@ -579,14 +596,21 @@ function kirimTes() {
   return call('tesKirim', { pid: UJ.pid, unitId: UJ.unit.id, jawaban: UJ.jawaban }).then(function (r) {
     if (UJ !== ref) return;
     clearInterval(UJ.tmr); store.del(kunciDraf());
+    catatLog('kirim_kuis', 'ok', ref.nama, ref.unit.id);
     perbaruiDari(r.beranda);
-    var w = $('#ujian'), unit = UJ.unit, lulusKini = r.status === 'lulus';
-    w.innerHTML = '<div class="layar-tengah"><div class="kartu"><div class="ikon-besar" style="background:var(--hijau-muda);color:var(--hijau)">' + ik(lulusKini ? 'piala' : 'centang') + '</div><h2 style="font-size:19px">Jawaban terkirim</h2>' +
+    var w = $('#ujian'), unit = UJ.unit, lulusKini = !r.pemanasan && r.status === 'lulus';
+    w.innerHTML = '<div class="layar-tengah"><div class="kartu"><div class="ikon-besar" style="background:var(--hijau-muda);color:var(--hijau)">' + ik(lulusKini ? 'piala' : 'centang') + '</div><h2 style="font-size:19px">' + (r.pemanasan ? 'Pemanasan selesai' : 'Jawaban terkirim') + '</h2>' +
       '<div class="nilai-besar" style="margin:12px 0 4px;font-size:40px">' + fNilai(r.nilai) + '</div><p class="hint">Benar ' + r.benar + ' dari ' + r.jumlah + ' soal · ' + fDurasi2(r.durasi) + (r.ke > 1 ? ' · nilai tertinggi ' + fNilai(r.terbaik) : '') + '</p>' +
-      '<p class="hint" style="margin:6px 0 14px">' + (r.sisa === null ? '' : r.sisa > 0 ? 'Sisa ' + r.sisa + ' kesempatan. Nilai tertinggi yang dipakai.' : 'Kesempatan untuk tes ini sudah habis.') + '</p>' +
+      '<p class="hint" style="margin:6px 0 14px">' + (r.pemanasan ? 'Pemanasan tidak dinilai — hanya untuk mencoba aplikasi sebelum kelas dimulai.' : (r.sisa === null ? '' : r.sisa > 0 ? 'Sisa ' + r.sisa + ' kesempatan. Nilai tertinggi yang dipakai.' : 'Kesempatan untuk tes ini sudah habis.')) + '</p>' +
       (lulusKini ? '<div class="info" style="background:var(--hijau-muda);color:#0F5E3F;text-align:left">' + ik('piala') + '<span><b>Alhamdulillah, Anda lulus</b> dengan nilai akhir ' + fNilai(r.nilaiAkhir) + '.</span></div>' : '') +
-      '<button class="btn btn-utama btn-blok" id="uj-kembali">Kembali</button>' + (r.sisa > 0 && r.nilai < 100 ? '<button class="btn btn-teks btn-blok" id="uj-ulang" style="margin-top:6px">Kerjakan lagi</button>' : '') + '</div></div>';
-    $('#uj-kembali').onclick = function () { tutupTes(); render(); };
+      '<button class="btn btn-utama btn-blok" id="uj-kembali">' + (r.pemanasan ? 'Lanjutkan' : 'Kembali') + '</button>' + (r.sisa > 0 && r.nilai < 100 ? '<button class="btn btn-teks btn-blok" id="uj-ulang" style="margin-top:6px">Kerjakan lagi</button>' : '') + '</div></div>';
+    $('#uj-kembali').onclick = function () {
+      tutupTes();
+      if (r.pemanasan && r.beranda && r.beranda.pemanasan) {
+        render();
+        lembarKendala(r.beranda, function () { render(); });
+      } else render();
+    };
     if ($('#uj-ulang')) $('#uj-ulang').onclick = function () { tutupTes(); var u2 = r.beranda.units.filter(function (x) { return x.id === unit.id; })[0]; if (u2) mulaiTes(u2); };
   }, function (e) { if (UJ === ref) UJ.mengirim = false; if (e.kode === 'HABIS_WAKTU' || e.kode === 'TIDAK_ADA') { store.del('kho_tes_' + ref.pid + '_' + ref.unit.id + '_' + ref.ke); hapusLokal(); } throw e; });
 }
