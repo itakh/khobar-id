@@ -1,6 +1,6 @@
 
 /* ================= admin: peserta & alumni ================= */
-var FP = { f: 'semua', kelas: '', cari: '' };
+var FP = { f: 'semua', kelas: '', jk: '', kota: '', khusus: '', urut: 'bawaan', cari: '', buka: false };
 function badgeAlumni(a) {
   var n = a.kelasLulus.length;
   return (a.waTidakAktif ? '<span class="chip merah">WA tidak aktif</span>' : '') + (a.tahan && a.tahan.some(function (t) { return !t.berakhir; }) ? '<span class="chip merah">' + ik('kunci', 'mini') + ' Ditahan</span>' : '') + (a.kembar ? '<span class="chip oranye">Nama sama ×' + a.kembar + '</span>' : '') + (n ? '<span class="chip aksen">' + ik('piagam', 'mini') + ' Alumni' + (n > 1 ? ' ×' + n : '') + '</span>' : '') + (a.jumlahKelas > 1 ? '<span class="chip merek">Ikut ' + a.jumlahKelas + ' kelas</span>' : '') + (a.sedangIkut ? '<span class="chip">Sedang belajar</span>' : '');
@@ -11,26 +11,72 @@ VIEW.peserta = function (el) {
     var nm = {}, kunciNama = function (a) { return String(a.nama).toLowerCase().replace(/[^a-z]/g, ''); };
     d.akun.forEach(function (a) { var k = kunciNama(a); nm[k] = (nm[k] || 0) + 1; });
     d.akun.forEach(function (a) { var n = nm[kunciNama(a)]; a.kembar = n > 1 ? n : 0; });
+
+    var nL = d.akun.filter(function (a) { return a.jk !== 'P'; }).length, nP = d.akun.length - nL;
+    var nWa = d.akun.filter(function (a) { return a.waTidakAktif; }).length;
+    var nKembar = d.akun.filter(function (a) { return a.kembar; }).length;
+    var nTahan = d.akun.filter(function (a) { return a.tahan && a.tahan.some(function (t) { return !t.berakhir; }); }).length;
+
     var cocok = function (a) {
       if (FP.f === 'alumni' && !a.kelasLulus.length) return false;
       if (FP.f === 'banyak' && a.jumlahKelas < 2) return false;
       if (FP.f === 'ikut' && !a.sedangIkut) return false;
       if (FP.kelas && !a.riwayat.some(function (r) { return r.kelasId === FP.kelas && (FP.f !== 'alumni' || r.status === 'lulus'); })) return false;
+      if (FP.jk === 'L' && a.jk === 'P') return false;
+      if (FP.jk === 'P' && a.jk !== 'P') return false;
+      if (!cocokKota(a.kota, FP.kota)) return false;
+      if (FP.khusus === 'wa' && !a.waTidakAktif) return false;
+      if (FP.khusus === 'kembar' && !a.kembar) return false;
+      if (FP.khusus === 'tahan' && !(a.tahan && a.tahan.some(function (t) { return !t.berakhir; }))) return false;
       return !FP.cari || (a.nama + ' ' + a.wa + ' ' + a.kota).toLowerCase().indexOf(FP.cari.toLowerCase()) >= 0;
     };
-    var list = d.akun.filter(cocok), alumni = d.akun.filter(function (a) { return a.kelasLulus.length; }).length, banyak = d.akun.filter(function (a) { return a.jumlahKelas > 1; }).length;
-    el.innerHTML = '<div class="stat-grid">' + stat('kartu', 'var(--merek-muda)', 'var(--merek)', d.akun.length, 'akun peserta') + stat('piagam', 'var(--aksen-muda)', 'var(--aksen-tua)', alumni, 'alumni (lulus ≥ 1 kelas)') + '</div>' +
+    var list = d.akun.filter(cocok).slice();
+    if (FP.urut === 'nama') list.sort(function (x, y) { return x.nama.toLowerCase() < y.nama.toLowerCase() ? -1 : 1; });
+    else if (FP.urut === 'terbaru') list.sort(function (x, y) { return (y.dibuat || 0) - (x.dibuat || 0); });
+    else if (FP.urut === 'kelas') list.sort(function (x, y) { return y.jumlahKelas - x.jumlahKelas || (x.nama < y.nama ? -1 : 1); });
+
+    var alumni = d.akun.filter(function (a) { return a.kelasLulus.length; }).length;
+    var banyak = d.akun.filter(function (a) { return a.jumlahKelas > 1; }).length;
+    var aktif = [];
+    if (FP.kelas) { var kn = (d.kelas.filter(function (k) { return k.id === FP.kelas; })[0] || {}).nama || FP.kelas; aktif.push({ k: 'kelas', t: 'Kelas: ' + kn }); }
+    if (FP.jk) aktif.push({ k: 'jk', t: FP.jk === 'P' ? 'Akhawat' : 'Ikhwan' });
+    if (FP.kota) aktif.push({ k: 'kota', t: labelKotaTerpilih(d.akun, FP.kota) });
+    if (FP.khusus) aktif.push({ k: 'khusus', t: { wa: 'WA tidak aktif', kembar: 'Nama sama', tahan: 'Sedang ditahan' }[FP.khusus] });
+    if (FP.urut && FP.urut !== 'bawaan') aktif.push({ k: 'urut', t: 'Urut: ' + { nama: 'Nama A–Z', terbaru: 'Terbaru daftar', kelas: 'Terbanyak kelas' }[FP.urut] });
+    var terfilter = FP.f !== 'semua' || aktif.length > 0 || !!FP.cari;
+
+    el.innerHTML = '<div class="stat-grid">' + stat('kartu', 'var(--merek-muda)', 'var(--merek)', d.akun.length, 'akun (' + nL + ' ikhwan · ' + nP + ' akhawat)') + stat('piagam', 'var(--aksen-muda)', 'var(--aksen-tua)', alumni, 'alumni (lulus ≥ 1 kelas)') + '</div>' +
       '<div class="filter" style="margin:14px 0 10px">' + [['semua', 'Semua'], ['alumni', 'Alumni'], ['banyak', 'Ikut > 1 kelas (' + banyak + ')'], ['ikut', 'Sedang belajar']].map(function (x) { return '<button data-ff="' + x[0] + '" class="' + (FP.f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="grid2"><select class="input" id="fp-kelas"><option value="">Semua kelas</option>' + d.kelas.map(function (k) { return '<option value="' + h(k.id) + '"' + (FP.kelas === k.id ? ' selected' : '') + '>' + h(k.nama) + '</option>'; }).join('') + '</select>' +
-      '<input class="input" id="fp-cari" placeholder="Cari nama, WA, kota" value="' + h(FP.cari) + '"></div>' +
-      '<div class="judul-bag"><h2>' + list.length + ' orang</h2><button class="btn btn-garis btn-kecil" id="fp-csv"' + (list.length ? '' : ' disabled') + '>' + ik('unduh', 'mini') + 'Unduh</button></div>' +
+      '<div class="adm-baris-cari"><input class="input" id="fp-cari" placeholder="Cari nama, WA, atau kota" value="' + h(FP.cari) + '">' +
+        '<button class="btn btn-garis btn-kecil adm-btn-filter' + (FP.buka || aktif.length ? ' on' : '') + '" id="fp-buka-filter">' + ik('tabel', 'mini') + 'Filter' + (aktif.length ? '<span class="adm-hitung">' + aktif.length + '</span>' : '') + '</button></div>' +
+      (FP.buka ? '<div class="adm-panel-filter"><div class="grid2">' +
+        '<div class="fld"><label>Gender</label><select class="input" id="fp-jk"><option value="">Semua (' + d.akun.length + ')</option><option value="L"' + (FP.jk === 'L' ? ' selected' : '') + '>Ikhwan (' + nL + ')</option><option value="P"' + (FP.jk === 'P' ? ' selected' : '') + '>Akhawat (' + nP + ')</option></select></div>' +
+        '<div class="fld"><label>Kota</label><select class="input" id="fp-kota">' + opsiKotaHtml(d.akun, FP.kota) + '</select></div>' +
+        '<div class="fld"><label>Kelas</label><select class="input" id="fp-kelas"><option value="">Semua kelas</option>' + d.kelas.map(function (k) { return '<option value="' + h(k.id) + '"' + (FP.kelas === k.id ? ' selected' : '') + '>' + h(k.nama) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="fld"><label>Kondisi khusus</label><select class="input" id="fp-khusus"><option value="">Semua</option><option value="wa"' + (FP.khusus === 'wa' ? ' selected' : '') + '>WA tidak aktif (' + nWa + ')</option><option value="kembar"' + (FP.khusus === 'kembar' ? ' selected' : '') + '>Nama sama / potensi dobel (' + nKembar + ')</option><option value="tahan"' + (FP.khusus === 'tahan' ? ' selected' : '') + '>Sedang ditahan (' + nTahan + ')</option></select></div>' +
+        '<div class="fld" style="grid-column:1/-1"><label>Urutkan</label><select class="input" id="fp-urut"><option value="bawaan"' + (FP.urut === 'bawaan' ? ' selected' : '') + '>Bawaan (alumni dulu)</option><option value="nama"' + (FP.urut === 'nama' ? ' selected' : '') + '>Nama (A–Z)</option><option value="terbaru"' + (FP.urut === 'terbaru' ? ' selected' : '') + '>Terbaru daftar</option><option value="kelas"' + (FP.urut === 'kelas' ? ' selected' : '') + '>Terbanyak ikut kelas</option></select></div>' +
+        '</div><div class="adm-panel-kaki"><span class="hint">Menampilkan ' + list.length + ' dari ' + d.akun.length + ' orang</span>' + (terfilter ? '<button class="btn btn-teks btn-kecil" id="fp-reset">Reset filter</button>' : '') + '</div></div>' : '') +
+      (aktif.length ? '<div class="adm-chip-aktif">' + aktif.map(function (c) { return '<button class="chip" data-hapus-fp="' + c.k + '">' + h(c.t) + ik('x', 'mini') + '</button>'; }).join('') + '<button class="btn-teks-kecil" id="fp-reset-chip" style="color:var(--muted)">Reset</button></div>' : '') +
+      '<div class="judul-bag"><h2>' + (terfilter ? list.length + ' dari ' + d.akun.length + ' orang' : list.length + ' orang') + '</h2><button class="btn btn-garis btn-kecil" id="fp-csv"' + (list.length ? '' : ' disabled') + '>' + ik('unduh', 'mini') + (terfilter ? 'Unduh hasil filter' : 'Unduh CSV') + '</button></div>' +
       (list.length ? '<div class="daftar">' + list.map(function (a) {
-        return '<button class="baris" data-akun="' + a.id + '"><span class="avatar ' + (a.jk === 'P' ? '' : 'm') + '">' + h(inisial(a.nama)) + '</span><span class="isi"><b>' + h(a.nama) + '</b><span>' + h(a.kota || '-') + ' · ' + a.riwayat.length + ' pendaftaran</span>' +
-          '<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">' + badgeAlumni(a) + '</span></span><span class="kanan">' + ik('kanan') + '</span></button>';
+        return '<button class="baris" data-akun="' + a.id + '"><span class="avatar ' + (a.jk === 'P' ? '' : 'm') + '">' + h(inisial(a.nama)) + '</span><span class="isi"><b>' + h(a.nama) + '</b><span>' + (a.jk === 'P' ? 'Akhawat' : 'Ikhwan') + ' · ' + h(a.kota || '-') + ' · ' + a.riwayat.length + ' pendaftaran</span>' +
+          (badgeAlumni(a) ? '<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">' + badgeAlumni(a) + '</span>' : '') + '</span><span class="kanan">' + ik('kanan') + '</span></button>';
       }).join('') + '</div>' : kosongHtml('kartu', 'Tidak ada yang cocok', 'Ubah filter atau kata pencarian.'));
+
     var ulang = function () { VIEW.peserta(el); };
+    var resetSemua = function () { FP = { f: 'semua', kelas: '', jk: '', kota: '', khusus: '', urut: 'bawaan', cari: '', buka: FP.buka }; ulang(); };
     $$('[data-ff]', el).forEach(function (b) { b.onclick = function () { FP.f = b.dataset.ff; ulang(); }; });
-    $('#fp-kelas', el).onchange = function () { FP.kelas = this.value; ulang(); };
+    $('#fp-buka-filter', el).onclick = function () { FP.buka = !FP.buka; ulang(); };
+    if ($('#fp-kelas', el)) $('#fp-kelas', el).onchange = function () { FP.kelas = this.value; ulang(); };
+    if ($('#fp-jk', el)) $('#fp-jk', el).onchange = function () { FP.jk = this.value; ulang(); };
+    if ($('#fp-kota', el)) $('#fp-kota', el).onchange = function () { FP.kota = this.value; ulang(); };
+    if ($('#fp-khusus', el)) $('#fp-khusus', el).onchange = function () { FP.khusus = this.value; ulang(); };
+    if ($('#fp-urut', el)) $('#fp-urut', el).onchange = function () { FP.urut = this.value; ulang(); };
+    if ($('#fp-reset', el)) $('#fp-reset', el).onclick = resetSemua;
+    if ($('#fp-reset-chip', el)) $('#fp-reset-chip', el).onclick = resetSemua;
+    $$('[data-hapus-fp]', el).forEach(function (b) {
+      b.onclick = function () { var k = b.dataset.hapusFp; FP[k] = k === 'urut' ? 'bawaan' : ''; ulang(); };
+    });
     var tmr, ci = $('#fp-cari', el); ci.oninput = function () { clearTimeout(tmr); tmr = setTimeout(function () { FP.cari = ci.value; ulang(); var c = $('#fp-cari', el); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }, 350); };
     $$('[data-akun]', el).forEach(function (b) { b.onclick = function () { lembarAkun(d.akun.filter(function (a) { return a.id === b.dataset.akun; })[0], d, ulang); }; });
     $('#fp-csv', el).onclick = function () {
@@ -38,7 +84,8 @@ VIEW.peserta = function (el) {
       var csv = '﻿' + ['Nama;L/P;WA;Kota;Jumlah kelas;Kelas lulus;Riwayat'].concat(list.map(function (a) {
         return [a.nama, a.jk, fWa(a.wa), a.kota, a.jumlahKelas, a.kelasLulus.join(', '), a.riwayat.map(function (r) { return r.kelas + ' ' + r.angkatan + ': ' + (LABEL_STATUS[r.status] || [r.status])[0] + (r.nomor ? ' (' + r.nomor + ')' : ''); }).join(' | ')].map(sel).join(';');
       })).join('\n');
-      var x = document.createElement('a'); x.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); x.download = 'Peserta & alumni KHOBAR.csv'; document.body.appendChild(x); x.click(); x.remove();
+      var x = document.createElement('a'); x.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); x.download = 'Peserta & alumni KHOBAR' + (terfilter ? ' (terfilter)' : '') + '.csv'; document.body.appendChild(x); x.click(); x.remove();
+      toast('Data diunduh (' + list.length + ' orang)', 'sukses');
     };
   });
 };

@@ -116,40 +116,62 @@ function contohSert(p, G) {
   return { sertifikat: [s], lembaga: { namaLembaga: p.namaLembaga || 'KHOBAR', subjudul: p.subjudul, kota: p.kota, tampilNilai: p.tampilNilai || 'predikat' }, gambar: G };
 }
 VIEW.sertifikat = function (el) {
+  S.tabAtur = S.tabAtur || 'sert';
   muatSegar(el, 'adminPengaturan', {}, function (d) {
-    var p = d.pengaturan, g = d.gambar;
-    el.innerHTML = '<button class="baris" id="b-akun-saya" style="margin-bottom:12px"><span class="inisial kotak">' + ik('kunci2') + '</span><span class="isi"><b>Akun saya</b><span>Profil, ganti password, keluar</span></span><span class="kanan">' + ik('kanan') + '</span></button>' +
-      '<div class="kartu"><form id="f-sert">' +
-      '<div class="sub-judul" style="margin-top:0">Lembaga</div><div class="grid2">' + fld('Nama lembaga', 'namaLembaga', p.namaLembaga) + fld('Subjudul', 'subjudul', p.subjudul) + '</div>' +
-      fld('Kota', 'kota', p.kota, { ph: 'contoh: Bandung', hint: 'Tampil sebelum tanggal: "Bandung, 8 Januari 2027".' }) +
-      pilihChip('Nilai di sertifikat', 'tampilNilai', p.tampilNilai || 'predikat', [{ v: 'predikat', t: 'Predikat saja' }, { v: 'lengkap', t: 'Predikat + nilai akhir' }, { v: 'tidak', t: 'Tanpa nilai' }]) +
-      '<div class="sub-judul">Pengajar</div><div class="grid2">' + fld('Nama', 'pengajarNama', p.pengajarNama, { ph: 'contoh: Iqbal Tawakal, B.A.' }) + fld('Jabatan', 'pengajarJabatan', p.pengajarJabatan, { ph: 'Pengajar' }) + '</div>' +
-      '<div class="sub-judul">Pimpinan (opsional)</div><div class="grid2">' + fld('Nama', 'pimpinanNama', p.pimpinanNama, { hint: 'Kosongkan bila hanya pengajar yang tanda tangan.' }) + fld('Jabatan', 'pimpinanJabatan', p.pimpinanJabatan, { ph: 'Mudir' }) + '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn btn-utama" id="b-simpan-sert">' + ik('centang') + 'Simpan</button><button type="button" class="btn btn-garis" id="b-contoh">' + ik('mata') + 'Lihat contoh</button></div></form></div>' +
-      '<div class="judul-bag"><h2>Tanda tangan & stempel</h2></div><div class="kartu"><p class="hint" style="margin:0 0 12px">Tanda tangani kertas putih polos dengan pulpen, lalu foto atau pindai. Latar putih dihapus otomatis dan tepinya dipotong.</p>' +
-      kotakTtd('pengajar', 'Tanda tangan pengajar', 'Kolom "' + h(p.pengajarJabatan || 'Pengajar') + '" di sertifikat dan transkrip.', g.pengajar) +
-      kotakTtd('pimpinan', 'Tanda tangan pimpinan', 'Hanya tampil bila nama pimpinan diisi.', g.pimpinan) +
-      kotakTtd('stempel', 'Stempel', 'Ditempel menimpa tanda tangan pimpinan (atau pengajar bila tanpa pimpinan).', g.stempel) + '</div>' +
-      '<div class="judul-bag"><h2>Pembayaran, donasi & kontak</h2></div><div class="kartu"><form id="f-bayar"><p class="hint" style="margin:0 0 12px">Rekening ini tampil untuk peserta kelas berbayar (bersama formulir bukti transfer) dan di halaman donasi kelas gratis.</p>' +
-      '<div class="grid3">' + fld('Bank', 'bankNama', p.bankNama, { ph: 'mis. BSI' }) + fld('No. rekening', 'rekeningNo', p.rekeningNo, { mode: 'numeric' }) + fld('Atas nama', 'rekeningNama', p.rekeningNama) + '</div>' +
-      pilihChip('Halaman donasi (kelas gratis)', 'donasiAktif', p.donasiAktif || 'Y', [{ v: 'Y', t: 'Tampilkan' }, { v: 'N', t: 'Sembunyikan' }], { seg: 1, hint: 'Muncul setelah peserta mengisi penilaian, sebelum mengunduh sertifikat. Selalu bisa dilewati.' }) +
-      fld('Pesan donasi', 'donasiPesan', p.donasiPesan, { tipe: 'textarea', ph: 'Kosongkan untuk memakai pesan bawaan: kelas tetap gratis, donasi sukarela, boleh dilewati.' }) +
-      '<div class="grid2">' + fld('Akun media sosial', 'sosmed', p.sosmed, { ph: '@khobar.id', hint: 'Tampil di flyer dan landing page.' }) + fld('WA admin (untuk pertanyaan)', 'kontakWa', p.kontakWa, { mode: 'tel', ph: '0812…' }) + '</div>' +
-      fld('Tautan saluran / grup info KHOBAR', 'linkInfo', p.linkInfo, { ph: 'https://whatsapp.com/channel/…', hint: 'Ditawarkan kepada pendaftar di <b>daftar tunggu</b> agar mereka tahu saat angkatan berikutnya dibuka. Paling cocok: Saluran WhatsApp KHOBAR.' }) +
-      fld('Tautan buku panduan peserta', 'linkPanduan', p.linkPanduan, { ph: 'kosongkan untuk memakai panduan bawaan', hint: 'Tampil di menu Profil peserta dan di Beranda sebelum kelas dimulai. Bila dikosongkan, aplikasi memakai buku panduan bawaan: <b>' + h(urlPanduanBawaan()) + '</b>' }) +
-      '<button type="button" class="btn btn-utama" id="b-simpan-bayar">' + ik('centang') + 'Simpan</button></form>' +
-      '<div style="margin-top:14px">' + kotakTtd('qris', 'Gambar QRIS (opsional)', 'Tampil di bawah info rekening.', g.qris) + '</div></div>' + bagianTemplateWa(p);
-    var f = $('#f-sert', el); pasangPilih(f);
-    $('#b-akun-saya', el).onclick = function () { buka('saya'); };
-    $('#b-simpan-sert', el).onclick = function () { proses(this, function () { return call('adminPengaturanSimpan', nilaiForm(f)); }).then(function () { toast('Pengaturan sertifikat tersimpan', 'sukses'); hapusLokal(); }, function () {}); };
-    var fb = $('#f-bayar', el); pasangPilih(fb);
-    $$('#f-tpl textarea', el).forEach(function (t) { t.style.minHeight = '110px'; });
-    $('#b-simpan-tpl', el).onclick = function () { var x = nilaiForm($('#f-tpl', el)); proses(this, function () { return call('adminPengaturanSimpan', x); }).then(function () { toast('Template tersimpan', 'sukses'); hapusLokal(); }, function () {}); };
-    $('#b-simpan-bayar', el).onclick = function () { proses(this, function () { return call('adminPengaturanSimpan', nilaiForm(fb)); }).then(function () { toast('Tersimpan', 'sukses'); hapusLokal(); }, function () {}); };
-    $('#b-contoh', el).onclick = function () {
-      var x = nilaiForm(f);
-      bukaSertifikat(contohSert(x, { guru: { pengajar: g.pengajar }, pimpinan: x.pimpinanNama ? { nama: x.pimpinanNama, jabatan: x.pimpinanJabatan || 'Pimpinan', img: g.pimpinan } : null, stempel: g.stempel }), 'Contoh sertifikat');
-    };
+    var p = d.pengaturan, g = d.gambar, tab = S.tabAtur;
+    var tabs = [['sert', 'Sertifikat'], ['bayar', 'Pembayaran & Kontak'], ['wa', 'Template WA'], ['akun', 'Akun saya']];
+    var isi = '';
+    if (tab === 'sert') {
+      isi = '<div class="kartu"><form id="f-sert">' +
+        '<div class="sub-judul" style="margin-top:0">Lembaga</div><div class="grid2">' + fld('Nama lembaga', 'namaLembaga', p.namaLembaga) + fld('Subjudul', 'subjudul', p.subjudul) + '</div>' +
+        fld('Kota', 'kota', p.kota, { ph: 'contoh: Bandung', hint: 'Tampil sebelum tanggal: "Bandung, 8 Januari 2027".' }) +
+        pilihChip('Nilai di sertifikat', 'tampilNilai', p.tampilNilai || 'predikat', [{ v: 'predikat', t: 'Predikat saja' }, { v: 'lengkap', t: 'Predikat + nilai akhir' }, { v: 'tidak', t: 'Tanpa nilai' }]) +
+        '<div class="sub-judul">Pengajar</div><div class="grid2">' + fld('Nama', 'pengajarNama', p.pengajarNama, { ph: 'contoh: Iqbal Tawakal, B.A.' }) + fld('Jabatan', 'pengajarJabatan', p.pengajarJabatan, { ph: 'Pengajar' }) + '</div>' +
+        '<div class="sub-judul">Pimpinan (opsional)</div><div class="grid2">' + fld('Nama', 'pimpinanNama', p.pimpinanNama, { hint: 'Kosongkan bila hanya pengajar yang tanda tangan.' }) + fld('Jabatan', 'pimpinanJabatan', p.pimpinanJabatan, { ph: 'Mudir' }) + '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn btn-utama" id="b-simpan-sert">' + ik('centang') + 'Simpan</button><button type="button" class="btn btn-garis" id="b-contoh">' + ik('mata') + 'Lihat contoh</button></div></form></div>' +
+        '<div class="judul-bag"><h2>Tanda tangan & stempel</h2></div><div class="kartu"><p class="hint" style="margin:0 0 12px">Tanda tangani kertas putih polos dengan pulpen, lalu foto atau pindai. Latar putih dihapus otomatis dan tepinya dipotong.</p>' +
+        kotakTtd('pengajar', 'Tanda tangan pengajar', 'Kolom "' + h(p.pengajarJabatan || 'Pengajar') + '" di sertifikat dan transkrip.', g.pengajar) +
+        kotakTtd('pimpinan', 'Tanda tangan pimpinan', 'Hanya tampil bila nama pimpinan diisi.', g.pimpinan) +
+        kotakTtd('stempel', 'Stempel', 'Ditempel menimpa tanda tangan pimpinan (atau pengajar bila tanpa pimpinan).', g.stempel) + '</div>';
+    } else if (tab === 'bayar') {
+      isi = '<div class="kartu"><form id="f-bayar"><p class="hint" style="margin:0 0 12px">Rekening ini tampil untuk peserta kelas berbayar (bersama formulir bukti transfer) dan di halaman donasi kelas gratis.</p>' +
+        '<div class="grid3">' + fld('Bank', 'bankNama', p.bankNama, { ph: 'mis. BSI' }) + fld('No. rekening', 'rekeningNo', p.rekeningNo, { mode: 'numeric' }) + fld('Atas nama', 'rekeningNama', p.rekeningNama) + '</div>' +
+        pilihChip('Halaman donasi (kelas gratis)', 'donasiAktif', p.donasiAktif || 'Y', [{ v: 'Y', t: 'Tampilkan' }, { v: 'N', t: 'Sembunyikan' }], { seg: 1, hint: 'Muncul setelah peserta mengisi penilaian, sebelum mengunduh sertifikat. Selalu bisa dilewati.' }) +
+        fld('Pesan donasi', 'donasiPesan', p.donasiPesan, { tipe: 'textarea', ph: 'Kosongkan untuk memakai pesan bawaan: kelas tetap gratis, donasi sukarela, boleh dilewati.' }) +
+        '<div class="grid2">' + fld('Akun media sosial', 'sosmed', p.sosmed, { ph: '@khobar.id', hint: 'Tampil di flyer dan landing page.' }) + fld('WA admin (untuk pertanyaan)', 'kontakWa', p.kontakWa, { mode: 'tel', ph: '0812…' }) + '</div>' +
+        fld('Tautan saluran / grup info KHOBAR', 'linkInfo', p.linkInfo, { ph: 'https://whatsapp.com/channel/…', hint: 'Ditawarkan kepada pendaftar di <b>daftar tunggu</b> agar mereka tahu saat angkatan berikutnya dibuka. Paling cocok: Saluran WhatsApp KHOBAR.' }) +
+        fld('Tautan buku panduan peserta', 'linkPanduan', p.linkPanduan, { ph: 'kosongkan untuk memakai panduan bawaan', hint: 'Tampil di menu Profil peserta dan di Beranda sebelum kelas dimulai. Bila dikosongkan, aplikasi memakai buku panduan bawaan: <b>' + h(urlPanduanBawaan()) + '</b>' }) +
+        '<button type="button" class="btn btn-utama" id="b-simpan-bayar">' + ik('centang') + 'Simpan</button></form>' +
+        '<div style="margin-top:14px">' + kotakTtd('qris', 'Gambar QRIS (opsional)', 'Tampil di bawah info rekening.', g.qris) + '</div></div>';
+    } else if (tab === 'wa') {
+      isi = bagianTemplateWa(p);
+    } else {
+      isi = '<div id="tab-akun"></div>';
+    }
+
+    el.innerHTML = '<div class="adm-tab" role="tablist">' + tabs.map(function (t) {
+      return '<button type="button" role="tab" data-tab-atur="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + h(t[1]) + '</button>';
+    }).join('') + '</div>' + isi;
+
+    $$('[data-tab-atur]', el).forEach(function (b) {
+      b.onclick = function () { S.tabAtur = b.dataset.tabAtur; VIEW.sertifikat(el); };
+    });
+
+    if (tab === 'akun') { VIEW.saya($('#tab-akun', el)); return; }
+    if (tab === 'sert') {
+      var f = $('#f-sert', el); pasangPilih(f);
+      $('#b-simpan-sert', el).onclick = function () { proses(this, function () { return call('adminPengaturanSimpan', nilaiForm(f)); }).then(function () { toast('Pengaturan sertifikat tersimpan', 'sukses'); hapusLokal(); }, function () {}); };
+      $('#b-contoh', el).onclick = function () {
+        var x = nilaiForm(f);
+        bukaSertifikat(contohSert(x, { guru: { pengajar: g.pengajar }, pimpinan: x.pimpinanNama ? { nama: x.pimpinanNama, jabatan: x.pimpinanJabatan || 'Pimpinan', img: g.pimpinan } : null, stempel: g.stempel }), 'Contoh sertifikat');
+      };
+    } else if (tab === 'bayar') {
+      var fb = $('#f-bayar', el); pasangPilih(fb);
+      $('#b-simpan-bayar', el).onclick = function () { proses(this, function () { return call('adminPengaturanSimpan', nilaiForm(fb)); }).then(function () { toast('Tersimpan', 'sukses'); hapusLokal(); }, function () {}); };
+    } else if (tab === 'wa') {
+      $$('#f-tpl textarea', el).forEach(function (t) { t.style.minHeight = '110px'; });
+      $('#b-simpan-tpl', el).onclick = function () { var x = nilaiForm($('#f-tpl', el)); proses(this, function () { return call('adminPengaturanSimpan', x); }).then(function () { toast('Template tersimpan', 'sukses'); hapusLokal(); }, function () {}); };
+    }
     $$('.kotak-ttd', el).forEach(function (k) {
       var jenis = k.dataset.jenis, inp = k.querySelector('input[type=file]'), hapus = k.querySelector('[data-hapus]');
       var simpan = function (data, pesan) { return call('adminGambarSimpan', { jenis: jenis, data: data }).then(function () { toast(pesan, 'sukses'); hapusLokal(); VIEW.sertifikat(el); }); };

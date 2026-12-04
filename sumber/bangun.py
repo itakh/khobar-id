@@ -112,6 +112,32 @@ textarea.ta-pesan{min-height:300px;font-size:14px;line-height:1.5}
 .ringkasan th{background:var(--bg);font-weight:600;white-space:nowrap}
 .ringkasan td.ar,.ringkasan th.ar{font-family:var(--font-arab);font-size:calc(14px * var(--skala-arab));line-height:1.6;text-align:center;white-space:nowrap;padding:4px 8px}.ringkasan th.ar{font-weight:700;font-size:calc(13px * var(--skala-arab))}
 @media (max-width:420px){.lembar-kaki .btn{min-width:0;flex:1 1 auto;padding-left:12px;padding-right:12px}.lembar-kaki .btn-teks{flex:0 0 auto}}
+/* tampilan admin rapi: ringkasan, bilah kuota, panel filter, tab pengaturan */
+.adm-ringkas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.adm-r-item{background:#fff;border:1px solid var(--garis);border-radius:12px;padding:10px 12px;text-align:left;font-family:inherit;display:flex;flex-direction:column;gap:2px}
+.adm-r-item b{font-size:18px;line-height:1.2;color:var(--ink)}.adm-r-item small{font-size:11.5px;color:var(--muted);line-height:1.3}
+.adm-r-item.ketuk{cursor:pointer}.adm-r-item.ketuk:hover{border-color:var(--merek)}
+.adm-r-item.awas b{color:var(--oranye)}
+@media (max-width:540px){.adm-ringkas{grid-template-columns:repeat(2,1fr)}}
+.adm-aksi{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 12px}
+.adm-baris-cari{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}
+.adm-baris-cari .input{flex:1;min-width:0;margin:0}
+.adm-btn-filter{flex:none;white-space:nowrap;gap:6px}.adm-btn-filter.on{border-color:var(--merek);background:var(--merek-muda);color:var(--merek)}
+.adm-hitung{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--merek);color:#fff;font-size:11px;font-weight:700}
+.adm-panel-filter{background:#fff;border:1px solid var(--garis);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.adm-panel-filter .fld{margin-bottom:10px}.adm-panel-filter .fld:last-child{margin-bottom:0}
+.adm-panel-kaki{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--garis)}
+.adm-chip-aktif{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.adm-chip-aktif .chip{display:inline-flex;align-items:center;gap:4px;border:0;cursor:pointer;font-family:inherit;background:var(--merek-muda);color:var(--merek)}
+.adm-chip-aktif .chip .i{width:12px;height:12px}
+.adm-bar-kuota{height:4px;border-radius:4px;background:#E8ECEA;overflow:hidden;margin-top:8px}
+.adm-bar-kuota i{display:block;height:100%;background:var(--merek);border-radius:4px}.adm-bar-kuota.penuh i{background:var(--oranye)}
+.adm-meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.adm-meta .titik{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:middle;background:var(--muted)}
+.adm-meta .titik.hijau{background:var(--hijau)}.adm-meta .titik.oranye{background:var(--oranye)}
+.adm-tab{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:14px;border-bottom:1px solid var(--garis);-webkit-overflow-scrolling:touch}
+.adm-tab button{flex:none;border:1px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;padding:7px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.adm-tab button.on{background:var(--merek-muda);color:var(--merek);border-color:rgba(9,82,73,.15)}
 </style>'''
 body = '''</head>
 <body>
