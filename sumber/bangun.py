@@ -138,6 +138,12 @@ textarea.ta-pesan{min-height:300px;font-size:14px;line-height:1.5}
 .adm-tab{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:14px;border-bottom:1px solid var(--garis);-webkit-overflow-scrolling:touch}
 .adm-tab button{flex:none;border:1px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;padding:7px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
 .adm-tab button.on{background:var(--merek-muda);color:var(--merek);border-color:rgba(9,82,73,.15)}
+/* pratinjau nama di sertifikat */
+.pratinjau-nama-sert{text-align:center;background:#F7FAF9;border:1px solid var(--garis);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.pratinjau-nama-sert small{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.pratinjau-nama-sert b{display:block;font-size:18px;color:var(--merek-tua);line-height:1.3}
+.pratinjau-nama-sert .pn-arab{font-size:26px;line-height:1.6;color:var(--ink);margin-top:2px}
+.pratinjau-nama-sert .pn-kosong{font-family:inherit;font-size:12.5px;color:var(--muted);font-style:italic}
 </style>'''
 body = '''</head>
 <body>
@@ -167,7 +173,7 @@ bagian = [
 bagian = [b.replace("'<div class=\"teks\">yang telah menyelesaikan kajian kitab <b>'", "'<div class=\"teks\">' + h(s.frasa || 'yang telah menyelesaikan kajian kitab') + ' <b>'")
   .replace("}).join('') + '</div></div>';\n  return '<div class=\"sert\">'", "}).join('') + (s.qr ? '<div class=\"qr\">' + s.qr + 'Pindai untuk cek keaslian</div>' : '') + '</div></div>';\n  return '<div class=\"sert\">'")
   .replace("var hal = list.map(function (s) { return htmlSertifikat(s, L, G); })", "var hal = list.map(function (s) { return s.__html || htmlSertifikat(s, L, G); })") for b in bagian]
-js = '\n'.join(bagian) + '\n' + open(os.path.join(SUMBER, 'app.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'admin.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'sert.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'landing.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'alur.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'peringkat.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'alumni.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'wa.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'nav.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'soal.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'mode.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'lencana.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'hadir.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'pesan.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'kontak.js'), encoding='utf-8').read() + '\nmulai();\n'
+js = '\n'.join(bagian) + '\n' + open(os.path.join(SUMBER, 'app.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'admin.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'sert.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'landing.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'alur.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'peringkat.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'alumni.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'wa.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'nav.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'soal.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'mode.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'lencana.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'hadir.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'pesan.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'kontak.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'nama-arab.js'), encoding='utf-8').read() + '\nmulai();\n'
 out = head + r(30, 701) + '\n' + tambahan + '\n' + body + '\n' + js + '\n</script>\n</body>\n</html>\n'
 open(os.path.join(REPO, 'index.html'), 'w', encoding='utf-8').write(out)
 print(len(out))

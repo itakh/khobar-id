@@ -623,10 +623,21 @@ VIEW.saya = function (el) {
   };
   $('#b-profil', el).onclick = function () {
     lembar({ judul: 'Ubah profil', isi: '<form>' + fld('Nama lengkap', 'nama', a.nama, { wajib: 1 }) + fld('Nama untuk sertifikat', 'namaSertifikat', a.namaSertifikat, { wajib: 1, hint: 'Periksa ejaannya. Nama ini yang dicetak di sertifikat.' }) +
-      fld('Nama dalam huruf Arab (opsional)', 'namaArab', a.namaArab, { dir: 'rtl', kelas: 'ar', ph: 'contoh: أحمد فوزي', hint: 'Tampil di sertifikat, di bawah nama.' }) +
+      '<div class="field"><label>Nama dalam huruf Arab (opsional)</label><input class="input ar" name="namaArab" dir="rtl" data-kbt="prof-ar" value="' + h(a.namaArab || '') + '" placeholder="contoh: أحمد فوزي"><span class="hint">Tampil di sertifikat, di bawah nama. Kosongkan bila tidak ingin ditampilkan.</span></div>' +
+      '<div class="baris-kb">' + tombolKb('prof-ar') + '<button type="button" class="btn btn-garis btn-kecil" id="b-prof-usul">' + ik('ulang', 'mini') + 'Usulkan otomatis</button><button type="button" class="btn btn-garis btn-kecil" id="b-prof-hapus" style="color:var(--merah)">' + ik('x', 'mini') + 'Hapus</button></div>' + panelKb('prof-ar', false) +
       fld('Kota', 'kota', a.kota) + fld('Email', 'email', a.email, { tipe: 'email' }) + '</form>',
       kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-simpan>Simpan</button>',
-      pasang: function (l) { l.$('[data-simpan]').onclick = function () { proses(this, function () { return call('profilSimpan', nilaiForm(l.$('form'))); }).then(function (x) { S.boot.saya = x; l.tutup(true); toast('Profil tersimpan', 'sukses'); render(); }, function () {}); }; } });
+      pasang: function (l) {
+        pasangKb(l.el);
+        l.$('#b-prof-usul').onclick = function () {
+          var s = l.$('[name=namaSertifikat]').value || l.$('[name=nama]').value;
+          var u = usulkanNamaArab(s);
+          l.$('[name=namaArab]').value = u;
+          toast(u ? 'Usulan nama Arab diisi' : 'Isi nama dulu', u ? 'sukses' : 'galat');
+        };
+        l.$('#b-prof-hapus').onclick = function () { l.$('[name=namaArab]').value = ''; };
+        l.$('[data-simpan]').onclick = function () { proses(this, function () { return call('profilSimpan', nilaiForm(l.$('form'))); }).then(function (x) { S.boot.saya = x; l.tutup(true); toast('Profil tersimpan', 'sukses'); render(); }, function () {}); };
+      } });
   };
 };
 
