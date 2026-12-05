@@ -113,7 +113,8 @@ Definisi ada di konstanta `LENCANA` di Kode.gs.
 - Tombol yang sedang diproses menampilkan putaran + tulisan **"Memproses…"** (setelah 10 detik: "Masih memproses…") dan tetap terkunci sampai selesai, jadi tidak bisa terkirim dua kali.
 - Bila tindakan peserta (lewat tombol, atau kirim otomatis saat waktu tes habis) belum selesai setelah ±6 detik, muncul kartu di atas layar: "Server sedang ramai — mohon tunggu, jangan ketuk ulang atau menutup halaman ini". Setelah ±25 detik: "Masih diproses…". Hilang sendiri setelah selesai.
 - Layar "Memuat…" yang lebih dari ±6 detik diberi keterangan agar peserta tidak memuat ulang halaman.
-- Kode: `sumber/lambat.js`. Uji: `uji/e2e30.js`, `uji/e2e31.js` (server tiruan bisa diperlambat lewat `/jeda?ms=`).
+- **Materi langsung terbuka (1.23.2)**: lembar materi terbuka seketika. Bila materi itu pernah dibuka di HP yang sama, isinya tampil dari salinan di HP lalu diperbarui diam-diam dari server; bila belum, tampil tanda "Membuka materi…". Beranda, riwayat, dan peringkat sejak dulu sudah memakai salinan di HP.
+- Kode: `sumber/lambat.js`, `bukaMateri` di `sumber/app.js`. Uji: `uji/e2e30.js`, `uji/e2e31.js`, `uji/e2e32.js` (server tiruan bisa diperlambat lewat `/jeda?ms=`).
 
 ## Buku panduan peserta (versi 1.22)
 - `panduan-peserta.pdf` (versi ringan ±2,5 MB, gambar JPEG) disimpan di repo; tautan bawaan `…/khobar-id/panduan-peserta.pdf`.
