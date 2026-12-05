@@ -114,7 +114,8 @@ Definisi ada di konstanta `LENCANA` di Kode.gs.
 - Bila tindakan peserta (lewat tombol, atau kirim otomatis saat waktu tes habis) belum selesai setelah ±6 detik, muncul kartu di atas layar: "Server sedang ramai — mohon tunggu, jangan ketuk ulang atau menutup halaman ini". Setelah ±25 detik: "Masih diproses…". Hilang sendiri setelah selesai.
 - Layar "Memuat…" yang lebih dari ±6 detik diberi keterangan agar peserta tidak memuat ulang halaman.
 - **Materi langsung terbuka (1.23.2)**: lembar materi terbuka seketika. Bila materi itu pernah dibuka di HP yang sama, isinya tampil dari salinan di HP lalu diperbarui diam-diam dari server; bila belum, tampil tanda "Membuka materi…". Beranda, riwayat, dan peringkat sejak dulu sudah memakai salinan di HP.
-- Kode: `sumber/lambat.js`, `bukaMateri` di `sumber/app.js`. Uji: `uji/e2e30.js`, `uji/e2e31.js`, `uji/e2e32.js` (server tiruan bisa diperlambat lewat `/jeda?ms=`).
+- **Pemanas server (1.24.0, Kode.gs)**: fungsi `panaskanServer` dijalankan pemicu waktu tiap 5 menit. Ia menjaga salinan tabel tetap (Kelas, Unit, Soal, Angkatan, Pengaturan) selalu ada di cache (umur cache 10 menit), sehingga permintaan peserta jarang membaca Sheet dari awal. Tidak menulis ke Sheet; pukul 00.00–03.59 WIB dilewati. Pemicu dipasang sekali secara manual: editor Apps Script → ikon jam **Pemicu** → **Tambahkan Pemicu** → fungsi `panaskanServer`, deployment *Head*, sumber *Berbasis waktu*, jenis *Pewaktu menit*, *Setiap 5 menit* → Simpan. Tidak perlu izin tambahan.
+- Kode: `sumber/lambat.js`, `bukaMateri` di `sumber/app.js`, `panaskanServer` di Kode.gs. Uji Node: `uji/uji14.js`. Uji: `uji/e2e30.js`, `uji/e2e31.js`, `uji/e2e32.js` (server tiruan bisa diperlambat lewat `/jeda?ms=`).
 
 ## Buku panduan peserta (versi 1.22)
 - `panduan-peserta.pdf` (versi ringan ±2,5 MB, gambar JPEG) disimpan di repo; tautan bawaan `…/khobar-id/panduan-peserta.pdf`.

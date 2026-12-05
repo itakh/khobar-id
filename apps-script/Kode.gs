@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.23.0';
+var VERSI = '1.24.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -302,6 +302,17 @@ function cacheAmbil_(k) {
     var m = c.getAll(ks), t = ''; for (i = 0; i < n; i++) { if (m[ks[i]] === undefined) return null; t += m[ks[i]]; }
     return JSON.parse(t);
   } catch (e) { return null; }
+}
+/** Pemanas server: dijalankan pemicu waktu tiap 5 menit (dipasang sekali oleh Ustadz di menu Pemicu Apps Script).
+ * Menjaga salinan tabel tetap (Kelas, Unit, Soal, Angkatan, Pengaturan) selalu terisi di cache, sehingga permintaan peserta
+ * jarang perlu membaca Sheet dari awal, dan server tidak lama "tertidur". Tidak menulis apa pun ke Sheet.
+ * Pukul 00.00–03.59 WIB dilewati agar hemat kuota harian pemicu. */
+function panaskanServer() {
+  var jam = new Date(Date.now() + 7 * 3600e3).getUTCHours();   // jam WIB
+  if (jam < 4) return 'lewat';
+  MEMO = {};
+  TABEL_TETAP.forEach(function (n) { try { baca_(n); } catch (e) {} });
+  return 'ok';
 }
 /** Pemicu sederhana: perubahan langsung di Sheet (Unit, Soal, Angkatan, Kelas) segera berlaku. */
 function onEdit(e) {
