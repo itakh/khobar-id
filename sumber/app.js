@@ -464,9 +464,24 @@ function bukaMateri(u) {
     bm.onclick = function () {
       proses(bm, function () { return AUDIO_URL[u.id] ? AUDIO_URL[u.id] : call('audioAmbil', { pid: pid, unitId: u.id }).then(function (a) { return (AUDIO_URL[u.id] = a.url || URL.createObjectURL(b64Blob(a.b64, a.mime))); }); }).then(function (url) {
         if (tertutup) return;
-        L.$('#pemutar').innerHTML = '<audio controls controlslist="nodownload noplaybackrate" oncontextmenu="return false" preload="auto" style="width:100%" src="' + h(url) + '"></audio>';
+        var laju = +store.get('kho_laju') || 1; if ([1, 1.5, 2].indexOf(laju) < 0) laju = 1;
+        L.$('#pemutar').innerHTML = '<audio controls controlslist="nodownload noplaybackrate" oncontextmenu="return false" preload="auto" style="width:100%" src="' + h(url) + '"></audio>' +
+          '<div class="laju-audio"><span>Kecepatan</span><div class="chip-pilih">' + [1, 1.5, 2].map(function (x) { return '<button type="button" data-laju="' + x + '"' + (x === laju ? ' class="on"' : '') + '>' + String(x).replace('.', ',') + '×</button>'; }).join('') + '</div></div>' +
+          (m.selesai ? '' : '<p class="hint" style="margin:8px 0 0">Audio bisa diulang, tetapi belum bisa dilompati ke bagian yang belum didengar.</p>');
         audio = L.$('audio');
         var awal = Math.max(+m.posisi || 0, +store.get('kho_pos_' + pid + '_' + u.id) || 0);
+        /* Batas dengar: peserta boleh mundur, tetapi tidak boleh melompat melewati bagian terjauh yang sudah didengar (kecuali materi sudah selesai). */
+        var kJauh = 'kho_jauh_' + pid + '_' + u.id, terjauh = Math.max(awal, +store.get(kJauh) || 0), pasangLaju = function () { audio.playbackRate = laju; try { audio.defaultPlaybackRate = laju; } catch (e) {} };
+        L.$$('[data-laju]').forEach(function (b) {
+          b.onclick = function () { laju = +b.dataset.laju; try { store.set('kho_laju', String(laju)); } catch (e) {} pasangLaju(); L.$$('[data-laju]').forEach(function (x) { x.classList.toggle('on', x === b); }); };
+        });
+        audio.addEventListener('loadedmetadata', pasangLaju);
+        audio.addEventListener('ratechange', function () { if (audio.playbackRate !== laju) pasangLaju(); });
+        audio.addEventListener('timeupdate', function () { if (!audio.seeking && audio.currentTime > terjauh && audio.currentTime <= terjauh + 3) { terjauh = audio.currentTime; if (Math.floor(terjauh) % 5 === 0) try { store.set(kJauh, String(Math.floor(terjauh))); } catch (e) {} } });
+        audio.addEventListener('seeking', function () {
+          if (m.selesai || !audio.duration) return;
+          if (audio.currentTime > terjauh + 1.5) { audio.currentTime = terjauh; toast('Audio belum bisa dilompati. Dengarkan dulu sampai bagian itu.', ''); }
+        });
         audio.addEventListener('play', function () { if (!sudahLogPutar) { sudahLogPutar = true; catatLog('putar_audio', 'ok', m.nama, u.id); } });
         audio.addEventListener('error', function () {
           var kd = audio.error ? 'kode ' + audio.error.code : 'gagal putar';
@@ -502,7 +517,7 @@ function bukaMateri(u) {
         if (!m) return;
         if (m.selesai) { l.tutup(true); var t = S.beranda.units.filter(function (x) { return x.id === m.berikut; })[0]; if (t) bukaUnit(t.id); return; }
         proses(tombol, function () { return call('materiSelesai', { pid: pid, unitId: u.id, posisi: audio ? Math.floor(audio.currentTime) : 0 }); }).then(function (d) {
-          perbaruiDari(d); store.del('kho_pos_' + pid + '_' + u.id);
+          perbaruiDari(d); store.del('kho_pos_' + pid + '_' + u.id); store.del('kho_jauh_' + pid + '_' + u.id);
           try { var c = ambilLokal(kunci); if (c) { c.selesai = true; taruhLokal(kunci, c); } } catch (e) {}
           if (audio) audio.pause();
           l.tutup(true); toast('Alhamdulillah, ' + m.nama + ' selesai', 'sukses');

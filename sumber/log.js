@@ -1,6 +1,6 @@
 
 /* ================= catatan otomatis (log berkelompok, hemat beban server) ================= */
-var VERSI_TAMPILAN = '1.24.0';
+var VERSI_TAMPILAN = '1.25.0';
 var KUNCI_LOG = 'kho_log_q';
 var LOG_MAKS = 50;
 

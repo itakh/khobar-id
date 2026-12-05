@@ -15,7 +15,7 @@ function buat(opsi = {}) {
     this.getLastColumn = () => Math.max(0, ...this.rows.map(r => r.length));
     this.getDataRange = () => this.getRange(1, 1, Math.max(1, this.rows.length), Math.max(1, this.getLastColumn()));
     this.appendRow = r => { this.rows.push(r.map((v, j) => ubahOto(v, j + 1))); };
-    this.deleteRow = r => { this.rows.splice(r - 1, 1); }; this.setFrozenRows = () => {}; this.hideSheet = () => { this.hidden = true; };
+    this.deleteRow = r => { this.rows.splice(r - 1, 1); }; this.deleteRows = (r, n) => { this.rows.splice(r - 1, n); }; this.setFrozenRows = () => {}; this.hideSheet = () => { this.hidden = true; };
     this.getRange = (r, c, nr, nc) => {
       if (typeof r === 'string') return { setNumberFormat() { return this; } };
       nr = nr || 1; nc = nc || 1; const sh = this;

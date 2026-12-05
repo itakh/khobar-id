@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.24.0';
+var VERSI = '1.25.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -303,6 +303,58 @@ function cacheAmbil_(k) {
     return JSON.parse(t);
   } catch (e) { return null; }
 }
+/* ================= rampingkan data ================= */
+/* Membuang baris yang tidak dipakai lagi supaya tab yang sering dibaca tetap ringan.
+   Data peserta asli (Akun, Pendaftaran, Progres, Percobaan peserta sungguhan) tidak disentuh. */
+var UMUR_LOG_AKTIF = 14 * 864e5;
+function rencanaRamping_() {
+  var kini = Date.now();
+  var sesi = baca_('Sesi', true).filter(function (x) { var d = +x.dibuat_pada || 0; return d <= 1 || kini - d > UMUR_SESI; });
+  var log = baca_('Log', true).filter(function (x) { var w = +x.waktu || 0; return w && kini - w > UMUR_LOG_AKTIF; });
+  var ujiP = baca_('Pendaftaran', true).filter(function (x) { return !!x.uji; }), idUji = {};
+  ujiP.forEach(function (x) { idUji[x.id] = 1; });
+  var milikUji = function (x) { return !!idUji[x.pendaftaran_id]; };
+  return { sesi: sesi, log: log, uji: { Pendaftaran: ujiP, Progres: baca_('Progres', true).filter(milikUji), Percobaan: baca_('Percobaan', true).filter(milikUji), KuisSkor: baca_('KuisSkor', true).filter(milikUji) } };
+}
+/** Salin baris (apa adanya) ke tab arsip tersembunyi "Arsip <nama>", lalu hapus dari tab asal. */
+function pindahArsip_(nama, baris, tanpaArsip) {
+  if (!baris.length) return 0;
+  var s = lembar_(nama), v = s.getDataRange().getValues(), nomor = baris.map(function (b) { return b._r; }).sort(function (a, b) { return a - b; });
+  if (!tanpaArsip) {
+    var ss = ss_(), na = 'Arsip ' + nama, a = ss.getSheetByName(na);
+    if (!a) { a = ss.insertSheet(na); a.getRange(1, 1, 1, v[0].length).setValues([v[0]]).setFontWeight('bold'); a.setFrozenRows(1); a.hideSheet(); }
+    var mat = nomor.map(function (r) { return v[r - 1]; });
+    a.getRange(a.getLastRow() + 1, 1, mat.length, v[0].length).setValues(mat);
+  }
+  /* hapus per rentang berurutan, dari bawah ke atas */
+  var rentang = [], i = 0;
+  while (i < nomor.length) { var j = i; while (j + 1 < nomor.length && nomor[j + 1] === nomor[j] + 1) j++; rentang.push([nomor[i], j - i + 1]); i = j + 1; }
+  rentang.reverse().forEach(function (r) { s.deleteRows(r[0], r[1]); });
+  delete MEMO[nama];
+  return nomor.length;
+}
+function rampingkan_(denganUji) {
+  return kunciTulis_(function () {
+    var r = rencanaRamping_(), hasil = { sesi: pindahArsip_('Sesi', r.sesi, true), log: pindahArsip_('Log', r.log), uji: 0 };
+    if (denganUji) ['Progres', 'Percobaan', 'KuisSkor', 'Pendaftaran'].forEach(function (n) { hasil.uji += pindahArsip_(n, r.uji[n]); });
+    return hasil;
+  });
+}
+function rampingkanDataMenu() {
+  var ui = SpreadsheetApp.getUi(), r = rencanaRamping_(), u = r.uji, nUji = u.Pendaftaran.length + u.Progres.length + u.Percobaan.length + u.KuisSkor.length;
+  var pesan = 'Yang akan dirapikan:\n\n' +
+    '1. Sesi login yang sudah keluar atau kedaluwarsa (lebih dari 60 hari): ' + r.sesi.length + ' baris. Dihapus, tidak ada yang perlu disimpan.\n' +
+    '2. Catatan Log lebih dari 14 hari: ' + r.log.length + ' baris. Dipindah ke tab tersembunyi "Arsip Log".\n\n' +
+    'Data peserta (akun, pendaftaran, progres, nilai) tidak disentuh.\n\nLanjutkan?';
+  if (ui.alert('Rampingkan data', pesan, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  var denganUji = false;
+  if (nUji) denganUji = ui.alert('Data uji admin',
+    'Ada data uji dari mode peserta admin (Pratinjau / Ikut angkatan): ' + u.Pendaftaran.length + ' pendaftaran, ' + u.Progres.length + ' progres, ' + u.Percobaan.length + ' percobaan tes, ' + u.KuisSkor.length + ' skor kuis.\n\n' +
+    'Pindahkan juga ke tab arsip? Bila ya, mode peserta admin akan mulai dari awal lagi.', ui.ButtonSet.YES_NO) === ui.Button.YES;
+  var h = rampingkan_(denganUji);
+  ui.alert('Selesai', 'Sesi dihapus: ' + h.sesi + ' baris.\nLog dipindah ke arsip: ' + h.log + ' baris.' + (denganUji ? '\nData uji dipindah ke arsip: ' + h.uji + ' baris.' : ''), ui.ButtonSet.OK);
+}
+
 /** Pemanas server: dijalankan pemicu waktu tiap 5 menit (dipasang sekali oleh Ustadz di menu Pemicu Apps Script).
  * Menjaga salinan tabel tetap (Kelas, Unit, Soal, Angkatan, Pengaturan) selalu terisi di cache, sehingga permintaan peserta
  * jarang perlu membaca Sheet dari awal, dan server tidak lama "tertidur". Tidak menulis apa pun ke Sheet.
@@ -1017,6 +1069,7 @@ function onOpen() {
     .addItem('Atur ulang password peserta…', 'resetPasswordMenu')
     .addItem('Periksa & perbaiki format nomor WA', 'perbaikiNoWaMenu')
     .addItem('Pulihkan nomor WA dari salinan versi lama…', 'pulihkanNoWaMenu')
+    .addItem('Rampingkan data…', 'rampingkanDataMenu')
     .addToUi();
 }
 function bersihkanCacheMenu() { bersihkanCache(); SpreadsheetApp.getActive().toast('Perubahan di Sheet sudah berlaku di aplikasi.', 'KHOBAR'); }

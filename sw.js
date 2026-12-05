@@ -1,6 +1,6 @@
 // Hanya menghapus cache lama milik aplikasi ini sendiri (awalan khobar-online-): situs itakh.github.io dipakai bersama aplikasi lain, dan audio materi disimpan di cache terpisah.
 // Penyimpan sementara agar KHOBAR Kelas Online tetap terbuka saat sinyal lemah. Selalu mencoba versi terbaru dulu (network-first).
-var CACHE = 'khobar-online-1.24.0';
+var CACHE = 'khobar-online-1.25.0';
 var INTI = ['./', './index.html', './manifest.webmanifest', './ikon-192.png', './ikon-512.png', './favicon-48.png', './qr.js'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(INTI); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {

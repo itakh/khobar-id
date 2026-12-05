@@ -156,6 +156,8 @@ textarea.ta-pesan{min-height:300px;font-size:14px;line-height:1.5}
 .pm-f-head b small{font-weight:500;color:var(--muted)}
 /* saat server lambat */
 .teks-proses{font-weight:600}
+.laju-audio{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.laju-audio .chip-pilih button{min-height:32px;padding:2px 12px}
 #lambat{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:90;display:none;align-items:center;gap:12px;width:calc(100% - 24px);max-width:420px;background:#fff;color:var(--ink);border:1px solid var(--garis);box-shadow:0 8px 24px rgba(20,28,46,.16);border-radius:14px;padding:11px 14px;pointer-events:none;animation:pudar .2s}
 #lambat.on{display:flex}
 #lambat .spin{width:18px;height:18px;flex:none;margin:0;border-color:rgba(9,82,73,.15);border-top-color:var(--merek)}
