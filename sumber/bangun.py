@@ -154,12 +154,22 @@ textarea.ta-pesan{min-height:300px;font-size:14px;line-height:1.5}
 .pm-funnel{display:flex;flex-direction:column;gap:10px}
 .pm-f-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px}
 .pm-f-head b small{font-weight:500;color:var(--muted)}
+/* saat server lambat */
+.teks-proses{font-weight:600}
+#lambat{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:90;display:none;align-items:center;gap:12px;width:calc(100% - 24px);max-width:420px;background:#fff;color:var(--ink);border:1px solid var(--garis);box-shadow:0 8px 24px rgba(20,28,46,.16);border-radius:14px;padding:11px 14px;pointer-events:none;animation:pudar .2s}
+#lambat.on{display:flex}
+#lambat .spin{width:18px;height:18px;flex:none;margin:0;border-color:rgba(9,82,73,.15);border-top-color:var(--merek)}
+#lambat b{display:block;font-size:13.5px}
+#lambat small{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-top:1px}
+body.lambat-on #segar{display:none}
+.memuat-ket{max-width:280px;margin:12px auto 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
 </style>'''
 body = '''</head>
 <body>
 <div id="app"><div class="memuat"><div><div class="spin"></div>Memuat…</div></div></div>
 <div id="toast"></div>
 <div id="segar" aria-live="polite"><span class="spin"></span>Memperbarui…</div>
+<div id="lambat" role="status" aria-live="polite"><span class="spin"></span><div><b></b><small></small></div></div>
 <div id="lembar-akar"></div>
 <script>'''
 bagian = [
@@ -183,7 +193,7 @@ bagian = [
 bagian = [b.replace("'<div class=\"teks\">yang telah menyelesaikan kajian kitab <b>'", "'<div class=\"teks\">' + h(s.frasa || 'yang telah menyelesaikan kajian kitab') + ' <b>'")
   .replace("}).join('') + '</div></div>';\n  return '<div class=\"sert\">'", "}).join('') + (s.qr ? '<div class=\"qr\">' + s.qr + 'Pindai untuk cek keaslian</div>' : '') + '</div></div>';\n  return '<div class=\"sert\">'")
   .replace("var hal = list.map(function (s) { return htmlSertifikat(s, L, G); })", "var hal = list.map(function (s) { return s.__html || htmlSertifikat(s, L, G); })") for b in bagian]
-js = '\n'.join(bagian) + '\n' + open(os.path.join(SUMBER, 'app.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'admin.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'sert.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'landing.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'alur.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'peringkat.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'alumni.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'wa.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'nav.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'soal.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'mode.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'lencana.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'hadir.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'pesan.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'kontak.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'nama-arab.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'log.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'pemanasan.js'), encoding='utf-8').read() + '\nmulai();\n'
+js = '\n'.join(bagian) + '\n' + open(os.path.join(SUMBER, 'app.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'admin.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'sert.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'landing.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'alur.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'peringkat.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'alumni.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'wa.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'nav.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'soal.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'mode.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'lencana.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'hadir.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'pesan.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'kontak.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'nama-arab.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'log.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'pemanasan.js'), encoding='utf-8').read() + open(os.path.join(SUMBER, 'lambat.js'), encoding='utf-8').read() + '\nmulai();\n'
 out = head + r(30, 701) + '\n' + tambahan + '\n' + body + '\n' + js + '\n</script>\n</body>\n</html>\n'
 open(os.path.join(REPO, 'index.html'), 'w', encoding='utf-8').write(out)
 print(len(out))

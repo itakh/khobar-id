@@ -109,6 +109,12 @@ Semua peserta bisa meraihnya (tidak bersaing); tampil di Beranda (kartu Pencapai
 - **Najih** (نَاجِح): lulus.
 Definisi ada di konstanta `LENCANA` di Kode.gs.
 
+## Saat server lambat (versi 1.23.1, tampilan saja)
+- Tombol yang sedang diproses menampilkan putaran + tulisan **"Memproses…"** (setelah 10 detik: "Masih memproses…") dan tetap terkunci sampai selesai, jadi tidak bisa terkirim dua kali.
+- Bila tindakan peserta (lewat tombol, atau kirim otomatis saat waktu tes habis) belum selesai setelah ±6 detik, muncul kartu di atas layar: "Server sedang ramai — mohon tunggu, jangan ketuk ulang atau menutup halaman ini". Setelah ±25 detik: "Masih diproses…". Hilang sendiri setelah selesai.
+- Layar "Memuat…" yang lebih dari ±6 detik diberi keterangan agar peserta tidak memuat ulang halaman.
+- Kode: `sumber/lambat.js`. Uji: `uji/e2e30.js`, `uji/e2e31.js` (server tiruan bisa diperlambat lewat `/jeda?ms=`).
+
 ## Buku panduan peserta (versi 1.22)
 - `panduan-peserta.pdf` (versi ringan ±2,5 MB, gambar JPEG) disimpan di repo; tautan bawaan `…/khobar-id/panduan-peserta.pdf`.
 - Pengaturan → **Tautan buku panduan peserta** (`linkPanduan`): bila diisi (mis. tautan Google Drive), dipakai menggantikan tautan bawaan.

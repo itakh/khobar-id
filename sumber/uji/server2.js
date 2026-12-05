@@ -6,13 +6,15 @@ function wav(sec) { const sr = 8000, n = sr * sec, b = Buffer.alloc(44 + n); b.w
 g.ctx.DriveApp.getFileById = id => ({ getBlob: () => ({ getBytes: () => wav(2), getContentType: () => 'audio/wav' }) });
 g.ctx.siapkanSheet();
 g.api('setup', { nama: 'Iqbal', wa: '0811111111', password: 'rahasia', ulang: 'rahasia' });
+let JEDA = 100;
 const root = require('path').join(__dirname, '..', '..');
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
-  if (u.pathname === '/exec' && req.method === 'POST') { let b = ''; req.on('data', c => b += c); req.on('end', () => { g.ctx.MEMO = {}; try { const m = JSON.parse(b); if (m.aksi === 'daftar' && m.data && m.data.email === undefined && !m.data.__ui) { m.data.email = 'uji@contoh.id'; b = JSON.stringify(m); } } catch (e) {} const r = g.ctx.doPost({ postData: { contents: b } }).t; res.writeHead(200, { 'Content-Type': 'application/json' }); setTimeout(() => res.end(r), 100); }); return; }
+  if (u.pathname === '/exec' && req.method === 'POST') { let b = ''; req.on('data', c => b += c); req.on('end', () => { g.ctx.MEMO = {}; try { const m = JSON.parse(b); if (m.aksi === 'daftar' && m.data && m.data.email === undefined && !m.data.__ui) { m.data.email = 'uji@contoh.id'; b = JSON.stringify(m); } } catch (e) {} const r = g.ctx.doPost({ postData: { contents: b } }).t; res.writeHead(200, { 'Content-Type': 'application/json' }); setTimeout(() => res.end(r), JEDA); }); return; }
   if (u.pathname === '/isi') { const pid = u.searchParams.get('pid'), n = +u.searchParams.get('n'); g.ctx.MEMO = {};
     g.ctx.unitKelas_(u.searchParams.get('k') || 'PIS').forEach(x => { if (x.tipe === 'materi') g.sheets.Progres.rows.push([pid, x.id, new Date(), 0]); else if (x.tipe !== 'kuis_latihan') g.sheets.Percobaan.rows.push(['C' + x.id + pid, pid, x.id, 1, n - (x.bab % 3) * 2, '{}', new Date()]); });
     res.end('ok'); return; }
+  if (u.pathname === '/jeda') { JEDA = +u.searchParams.get('ms') || 100; res.end('ok'); return; }
   if (u.pathname === '/jam') { g.setJam(W(u.searchParams.get('t'), u.searchParams.get('j') || '08:00')); g.ctx.bersihkanCache(); res.end('ok'); return; }
   let f = path.join(root, u.pathname === '/' ? 'index.html' : u.pathname);
   if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
