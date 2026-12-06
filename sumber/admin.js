@@ -184,11 +184,13 @@ VIEW.angkatan = function (el) {
         '<div class="adm-r-item"><b>' + (sudahMulai ? nLulus : '—') + '</b><small>' + (sudahMulai ? 'peserta lulus' : 'belum dimulai') + '</small></div>' +
         '<button class="adm-r-item ketuk' + (nPerhatian ? ' awas' : '') + '" id="r-perhatian"><b>' + nPerhatian + '</b><small>perlu perhatian</small></button>' +
       '</div>' +
-      kartuPemanasanAdmin(a, d) +
-      '<div class="adm-aksi">' +
-        (adaGrup ? '<button class="btn btn-utama btn-kecil" id="b-hadir">' + ik('centang', 'mini') + 'Presensi grup ' + nGrup + '/' + d.peserta.length + '</button>' : '') +
-        '<button class="btn btn-garis btn-kecil" id="b-peringkat">' + ik('piala', 'mini') + 'Peringkat</button>' +
-        '<button class="btn btn-garis btn-kecil" id="b-lainnya">' + ik('lain', 'mini') + 'Lainnya' + (nSaran ? ' (' + nSaran + ')' : '') + '</button>' +
+      (a.fase === 'menunggu' || a.fase === 'draf' ? kartuPemanasanAdmin(a, d) : '') +
+      '<div class="adm-pil-aksi">' +
+        (adaGrup ? '<button id="b-hadir">' + ik('centang', 'mini') + 'Presensi grup <span class="angka">' + nGrup + '/' + d.peserta.length + '</span></button>' : '') +
+        '<button id="b-pengingat">' + ik('pesan', 'mini') + 'Pengingat WA' + (nSaran ? ' <span class="angka">' + nSaran + '</span>' : '') + '</button>' +
+        '<button id="b-peringkat">' + ik('piala', 'mini') + 'Peringkat</button>' +
+        (a.fase === 'menunggu' || a.fase === 'draf' ? '' : '<button id="b-lap-pm">' + ik('grafik', 'mini') + 'Pemanasan</button>') +
+        '<button id="b-lainnya">' + ik('lain', 'mini') + 'Lainnya</button>' +
       '</div>' +
       (filterTampil.length > 1 ? '<div class="filter" style="margin-bottom:10px">' + filterTampil.map(function (f) { return '<button data-fp="' + f.v + '" class="' + (S.filterPeserta === f.v ? 'on' : '') + '">' + h(f.t) + ' (' + hitung(f.v) + ')</button>'; }).join('') + '</div>' : '') +
       '<div class="adm-baris-cari"><input class="input" id="cari-peserta" placeholder="Cari nama, WA, atau kota" value="' + h(cari) + '">' +
@@ -203,7 +205,7 @@ VIEW.angkatan = function (el) {
         '</div><div class="adm-panel-kaki"><span class="hint">Menampilkan ' + list.length + ' dari ' + d.peserta.length + ' peserta</span>' + (terfilter ? '<button class="btn btn-teks btn-kecil" id="fa-reset">Reset filter</button>' : '') + '</div></div>' : '') +
       (aktif.length ? '<div class="adm-chip-aktif">' + aktif.map(function (c) { return '<button class="chip" data-hapus-fa="' + c.k + '">' + h(c.t) + ik('x', 'mini') + '</button>'; }).join('') + '<button class="btn-teks-kecil" id="fa-reset-chip" style="color:var(--muted)">Reset</button></div>' : '') +
       '<div class="judul-bag" style="margin-top:6px"><h2>' + (terfilter ? list.length + ' dari ' + d.peserta.length + ' peserta' : d.peserta.length + ' peserta') + '</h2>' + (list.length ? '<button class="btn btn-teks btn-kecil" id="b-csv">' + ik('unduh', 'mini') + (terfilter ? 'Unduh hasil filter' : 'Unduh CSV') + '</button>' : '') + '</div>' +
-      (list.length ? '<div class="gulir-x"><table class="tabel-mini"><thead><tr><th>Nama</th><th>Bab</th><th>Tes</th><th>Nilai</th><th>Status</th></tr></thead><tbody>' + list.map(function (p) {
+      (list.length ? daftarRingkasPeserta(list) + '<div class="gulir-x adm-tabel-p"><table class="tabel-mini"><thead><tr><th>Nama</th><th>Bab</th><th>Tes</th><th>Nilai</th><th>Status</th></tr></thead><tbody>' + list.map(function (p) {
         return '<tr data-p="' + p.pid + '" style="cursor:pointer"><td style="min-width:120px;max-width:150px;white-space:normal"><b>' + h(p.nama) + '</b><br><span class="hint">' + (p.jk === 'P' ? 'Akhawat' : 'Ikhwan') + (p.kota ? ' · ' + h(p.kota) : '') + (p.waTidakAktif ? ' · <span style="color:var(--merah)">WA nonaktif</span>' : '') + '</span></td>' +
           '<td>' + p.babSelesai + '/' + p.totalBab + (p.tertinggal ? '<br><span style="color:var(--' + (p.tertinggal > 3 ? 'merah' : 'oranye') + ');font-size:12px">tertinggal ' + p.tertinggal + '</span>' : '') + '</td>' +
           '<td>' + p.tesSelesai + '/' + p.totalTes + '</td><td>' + fNilai(p.nilaiAkhir) + '</td><td>' + (p.bayar && p.bayar !== 'terverifikasi' ? chipBayar(p.bayar) : chipStatus(p.status)) + '</td></tr>';
@@ -241,13 +243,14 @@ VIEW.angkatan = function (el) {
     if ($('#b-csv', el)) $('#b-csv', el).onclick = function () { unduhRekap(a, list, terfilter); };
     a.kelasKode = (S.adminRingkas && (S.adminRingkas.kelas.filter(function (k) { return k.id === a.kelasId; })[0] || {}).kode) || a.kelasId;
     if ($('#b-hadir', el)) $('#b-hadir', el).onclick = function () { lembarHadir(a, d, function () { delete S.cache; hapusLokal(); ulang(); }); };
+    if ($('#b-pengingat', el)) $('#b-pengingat', el).onclick = function () { lembarPengingat(a, d, ulang); };
     $('#b-peringkat', el).onclick = function () { lembarPeringkatAdmin(a, d, function () { hapusLokal(); ulang(); }); };
     $('#b-lainnya', el).onclick = function () {
-      var opsi = [{ id: 'pengingat', t: 'Pengingat WA (' + nSaran + ')', sub: 'Daftar peserta yang perlu diingatkan sesuai progres' }];
+      var opsi = S.adminRingkas ? [{ id: 'ubah', t: 'Ubah angkatan', sub: 'Nama, tanggal mulai, kuota, tautan grup' }] : [];
       if (adaLulus) opsi.push({ id: 'sert', t: 'Sertifikat angkatan', sub: 'Cetak sertifikat peserta yang lulus' });
       if (d.peserta.length) opsi.push({ id: 'csv', t: terfilter ? 'Unduh rekap sesuai filter (' + list.length + ')' : 'Unduh rekap semua peserta (' + d.peserta.length + ')', sub: 'Format CSV untuk Excel / Google Sheet' });
       pilihanBawah('Tindakan angkatan', opsi, '', function (id) {
-        if (id === 'pengingat') lembarPengingat(a, d, ulang);
+        if (id === 'ubah') formAngkatan(S.adminRingkas.angkatan.filter(function (x) { return x.id === a.id; })[0] || a, S.adminRingkas, ulang);
         else if (id === 'sert') lembarPilihCetak(function () { return call('adminSertifikatAngkatan', { id: a.id }); }, 'Sertifikat ' + a.kelas + ' ' + a.nama);
         else if (id === 'csv') unduhRekap(a, list, terfilter);
       });

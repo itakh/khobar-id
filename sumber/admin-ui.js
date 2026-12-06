@@ -181,3 +181,31 @@ function berandaAdmin(el) {
     '@media(min-width:900px){.adm-angka-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.adm-angka{border-bottom:0!important;border-right:1px solid #EEF1F5}.adm-angka:last-child{border-right:0}}';
   document.head.appendChild(st);
 })();
+
+/* ================= tahap 2b: Dashboard angkatan rapi + daftar peserta ringkas di HP ================= */
+function daftarRingkasPeserta(list) {
+  return '<div class="kartu adm-grup adm-daftar-p">' + list.map(function (p) {
+    var t = p.tertinggal || 0;
+    var k = p.status === 'lulus' ? ['ok', 'Lulus'] : p.bayar === 'menunggu' ? ['wr', 'Menunggu verifikasi'] : t > 3 ? ['bh', 'Tertinggal ' + t] : t > 0 ? ['wr', 'Tertinggal ' + t] :
+      p.babTerbuka ? ['ok', 'Sesuai jadwal'] : ['mut', (LABEL_STATUS[p.status] || [p.status])[0]];
+    var pct = p.totalBab ? Math.round(p.babSelesai * 100 / p.totalBab) : 0;
+    return '<button class="adm-baris" data-p="' + p.pid + '"><span class="avatar ' + (p.jk === 'P' ? '' : 'm') + '">' + h(inisial(p.nama)) + '</span>' +
+      '<span class="adm-baris-isi"><b style="font-weight:600">' + h(p.nama) + '</b><small>' + (p.jk === 'P' ? 'Akhawat' : 'Ikhwan') + (p.kota ? ' · ' + h(p.kota) : '') +
+      (p.waTidakAktif ? ' · <span style="color:var(--merah)">WA nonaktif</span>' : '') + '</small></span>' +
+      '<span class="adm-prog"><b>Bab ' + p.babSelesai + '/' + p.totalBab + '</b><span class="adm-bar"><i class="' + k[0] + '" style="width:' + pct + '%"></i></span><span class="adm-ket ' + k[0] + '"><i></i>' + h(k[1]) + '</span></span></button>';
+  }).join('') + '</div>';
+}
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.adm-pil-aksi{display:flex;gap:8px;overflow-x:auto;margin:12px 0;padding-bottom:2px;-webkit-overflow-scrolling:touch}' +
+    '.adm-pil-aksi button{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--garis);background:#fff;font:inherit;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer}' +
+    '.adm-pil-aksi .angka{font-size:11.5px;font-weight:600;background:var(--merek-muda);color:var(--merek);border-radius:999px;padding:0 7px;line-height:18px}' +
+    '@media(min-width:700px){.adm-pil-aksi{flex-wrap:wrap;overflow:visible}}' +
+    '.adm-daftar-p{display:none}.adm-daftar-p .adm-baris{min-height:64px}' +
+    '.adm-prog{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;width:96px}.adm-prog b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}' +
+    '.adm-bar{width:64px;height:4px;border-radius:4px;background:#EDF0F4;overflow:hidden}.adm-bar i{display:block;height:100%;background:var(--merek)}.adm-bar i.wr{background:var(--oranye)}.adm-bar i.bh{background:var(--merah)}' +
+    '.adm-ket{font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:5px;white-space:nowrap}.adm-ket i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.85}' +
+    '.adm-ket.ok{color:#2F7A55}.adm-ket.wr{color:#B85C00}.adm-ket.bh{color:#C2364E}.adm-ket.mut{color:var(--muted)}' +
+    '@media(max-width:700px){.adm-tabel-p{display:none}.adm-daftar-p{display:block}}';
+  document.head.appendChild(st);
+})();
