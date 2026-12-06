@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.25.0';
+var VERSI = '1.26.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -2461,4 +2461,25 @@ adminAksi_('adminPemanasan', function (d) {
     jadwal: Object.assign({ status: kini >= pm.bukaMs && kini <= pm.tutupMs ? 'buka' : kini < pm.bukaMs ? 'belum' : 'tutup' }, pm),
     total: total, tahapan: tahapan, belumLogin: belumLogin, galat: galat, kendala: kendalaList, logRows: logRows
   };
+});
+
+/* ================= hapus / arsipkan angkatan (1.26.0) =================
+   Angkatan tanpa pendaftaran sama sekali boleh dihapus. Yang sudah ada pesertanya hanya bisa diarsipkan
+   (status 'arsip': tidak membuka pendaftaran, disembunyikan di daftar admin), datanya tetap utuh. */
+adminAksi_('adminAngkatanHapus', function (d) {
+  return kunciTulis_(function () {
+    var ak = baca_('Angkatan', true).filter(function (x) { return x.id === d.id; })[0];
+    if (!ak) throw Galat('Angkatan tidak ditemukan.');
+    if (baca_('Pendaftaran', true).some(function (p) { return p.angkatan_id === ak.id; })) throw Galat('Angkatan ini sudah punya pendaftar, jadi tidak bisa dihapus. Arsipkan saja.');
+    hapusBaris_('Angkatan', [ak]); bersihkanCache();
+    return { ok: true };
+  });
+});
+adminAksi_('adminAngkatanArsip', function (d) {
+  return kunciTulis_(function () {
+    var ak = baca_('Angkatan', true).filter(function (x) { return x.id === d.id; })[0];
+    if (!ak) throw Galat('Angkatan tidak ditemukan.');
+    ubah_('Angkatan', ak, { status: d.arsip ? 'arsip' : 'tutup' }); bersihkanCache();
+    return { ok: true };
+  });
 });

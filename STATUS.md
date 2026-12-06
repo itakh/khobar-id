@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.25.0**, tampilan `khobar-online-1.32.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.26.0**, tampilan `khobar-online-1.33.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -18,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 6 Des 2026, Claude (claude.ai) — (1) Hapus/arsip angkatan: aksi `adminAngkatanHapus` (hanya bila belum ada pendaftaran sama sekali) dan `adminAngkatanArsip` (status `arsip`; keluar arsip → `tutup`), tombol ⋯ di kartu angkatan, angkatan arsip dilipat di bagian "Arsip" dan tidak tampil di Beranda. (2) Tombol Filter jadi ikon saja. (3) Tanggal Beranda pakai "Ahad" (bukan Intl "Minggu"); nama bulan hijriah dibakukan (Shafar, Rabi’ul Awwal, Jumadal Ula, Jumadal Akhirah, Syawwal, …) di nav.js. (4) Kelas: tombol promosi jadi 3 ubin (Landing page, Tautan & QR, Flyer); "Lihat sebagai peserta" pindah ke Lainnya dan langsung pratinjau (pilihan Ikut angkatan tidak ditawarkan lagi; kode lama `lembarModePeserta` tidak dipakai). **Kode.gs 1.26.0**, tampilan `khobar-online-1.33.0`; **Kode.gs perlu dipasang ulang? YA**.
 
 - 6 Des 2026, Claude (claude.ai) — detail akun (Peserta & Alumni): tindakan jadi daftar `tindakanAkunAdm` (Ubah data, Kirim email, Tandai WA, Atur ulang password, Tahan; Hapus akun terpisah merah), atribut lama tetap. Kunci ketukan ganda untuk admin: tombol yang diketuk dikunci/redup sampai lembar atau halaman muncul (maks 8 dtk), ketukan kedua diabaikan (admin-ui.js). Tampilan `khobar-online-1.32.0`; **Kode.gs perlu dipasang ulang? tidak**.
 

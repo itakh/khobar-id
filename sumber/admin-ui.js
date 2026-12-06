@@ -40,6 +40,7 @@ VIEW.lainnya = function (el) {
     '<button class="kartu adm-profil" data-ln="akun"><div class="avatar ' + (saya.jk === 'P' ? '' : 'm') + '" style="width:46px;height:46px">' + h(inisial(saya.nama)) + '</div>' +
       '<span class="adm-baris-isi"><b style="font-size:16px">' + h(saya.nama) + '</b><small>Admin · ' + h(fWa(saya.wa || '')) + '</small></span><span class="hint">Akun saya</span>' + ik('kanan', 'mini') + '</button>' +
     '<p class="adm-label">Umpan balik</p><div class="kartu adm-grup">' + baris('testimoni', 'bintang', 'Testimoni &amp; donasi', 'Penilaian, testimoni, saran, donasi') + '</div>' +
+    '<p class="adm-label">Pratinjau</p><div class="kartu adm-grup">' + baris('peserta', 'mata', 'Lihat sebagai peserta', 'Semua materi &amp; tes terbuka; nilainya tidak dihitung') + '</div>' +
     '<p class="adm-label">Pengaturan</p><div class="kartu adm-grup">' +
       baris('sert', 'piagam', 'Sertifikat', 'Lembaga, tanda tangan, stempel') +
       baris('bayar', 'kartu', 'Pembayaran &amp; kontak', 'Rekening, QRIS, donasi, media sosial, saluran, panduan') +
@@ -52,6 +53,7 @@ VIEW.lainnya = function (el) {
       var id = b.dataset.ln;
       if (id === 'keluar') return tanyaKeluar();
       if (id === 'testimoni') return buka('testimoni');
+      if (id === 'peserta') return mulaiPratinjau(b);
       S.tabAtur = id; buka('sertifikat');
     };
   });
@@ -90,26 +92,47 @@ function kartuAngkatanAdm(a, d) {
   var penuh = penuhKuota(a.info), pct = persenKuota(a.info);
   var teksDaftar = a.fase === 'selesai' ? 'Angkatan ditutup' : (a.status === 'buka' ? (a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' : 'Pendaftar baru → antre') : a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf');
   var warnaTitik = a.fase !== 'selesai' && a.status === 'buka' ? 'hijau' : (penuh ? 'oranye' : '');
-  return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + chipFase(a.fase) + '</div>' +
+  return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + (a.status === 'arsip' ? '<span class="chip">Diarsipkan</span>' : chipFase(a.fase)) + '</div>' +
     '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>' +
     '<div class="adm-meta"><span><b style="color:var(--ink)">' + teksKuota(a.info) + '</b>' + (penuh ? ' · <span style="color:var(--oranye);font-weight:600">' + h(labelPenuh(a.info)) + '</span>' : '') + '</span>' +
     '<span><i class="titik ' + warnaTitik + '"></i>' + h(teksDaftar) + '</span>' +
     (a.jumlah && (a.grupIkhwan || a.grupAkhawat) && a.fase !== 'selesai' ? '<span>' + a.diGrup + '/' + a.jumlah + ' hadir di grup</span>' : '') + '</div>' +
     (pct !== null ? '<div class="adm-bar-kuota' + (penuh ? ' penuh' : '') + '"><i style="width:' + pct + '%"></i></div>' : '') +
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn btn-utama btn-kecil" data-dash="' + a.id + '">' + ik('grafik', 'mini') + 'Buka angkatan</button><button class="btn btn-garis btn-kecil" data-ubah-ak="' + a.id + '">' + ik('pensil', 'mini') + 'Ubah</button>' +
+    '<button class="btn btn-garis btn-kecil btn-ikon-k" data-lain-ak="' + a.id + '" aria-label="Tindakan lain">' + ik('lain', 'mini') + '</button>' +
     (penuh && d.antre ? '<button class="btn-teks-kecil" style="margin-left:auto" data-lihat-antre>' + d.antre + ' di daftar tunggu ›</button>' : '') + '</div></div>';
 }
 function pasangKartuAngkatan(el, d, ulang) {
   $$('[data-dash]', el).forEach(function (b) { b.onclick = function () { S.akId = b.dataset.dash; buka('angkatan'); }; });
   $$('[data-ubah-ak]', el).forEach(function (b) { b.onclick = function () { formAngkatan(d.angkatan.filter(function (a) { return a.id === b.dataset.ubahAk; })[0], d, ulang); }; });
   $$('[data-lihat-antre]', el).forEach(function (b) { b.onclick = function () { lembarAntrean(ulang); }; });
+  $$('[data-lain-ak]', el).forEach(function (b) {
+    b.onclick = function () {
+      var a = d.angkatan.filter(function (x) { return x.id === b.dataset.lainAk; })[0], n = +(a.jumlah || a.terisi || 0);
+      var segar = function (pesan) { try { hapusLokal(); } catch (e) {} toast(pesan, 'sukses'); ulang(); };
+      var opsi = a.status === 'arsip' ? [{ id: 'buka', t: 'Keluarkan dari arsip', sub: 'Tampil lagi di daftar angkatan (pendaftaran tetap ditutup)' }] :
+        n ? [{ id: 'arsip', t: 'Arsipkan angkatan', sub: 'Sudah ada ' + n + ' pendaftar, jadi tidak bisa dihapus. Data tetap tersimpan.' }] :
+          [{ id: 'hapus', t: 'Hapus angkatan', sub: 'Belum ada pendaftar' }];
+      pilihanBawah(a.kelas + ' · ' + a.nama, opsi, '', function (id) {
+        if (id === 'hapus') return konfirmasi({ judul: 'Hapus ' + h(a.nama) + '?', pesan: 'Angkatan ini belum punya pendaftar dan akan dihapus permanen.', ya: 'Hapus', bahaya: true }).then(function (y) {
+          if (y) call('adminAngkatanHapus', { id: a.id }).then(function () { segar('Angkatan dihapus'); }, function (e) { toast(e.message, 'galat'); });
+        });
+        if (id === 'arsip') return konfirmasi({ judul: 'Arsipkan ' + h(a.nama) + '?', pesan: 'Angkatan disembunyikan dari daftar dan tidak menerima pendaftaran. Peserta, nilai, dan sertifikatnya tetap tersimpan.', ya: 'Arsipkan' }).then(function (y) {
+          if (y) call('adminAngkatanArsip', { id: a.id, arsip: true }).then(function () { segar('Angkatan diarsipkan'); }, function (e) { toast(e.message, 'galat'); });
+        });
+        call('adminAngkatanArsip', { id: a.id, arsip: false }).then(function () { segar('Dikeluarkan dari arsip'); }, function (e) { toast(e.message, 'galat'); });
+      });
+    };
+  });
 }
 VIEW.daftarAk = function (el) {
   muatSegar(el, 'adminRingkas', {}, function (d) {
     S.adminRingkas = d;
     var ulang = function () { VIEW.daftarAk(el); };
-    el.innerHTML = '<div class="judul-bag" style="margin-top:0"><h2>' + d.angkatan.length + ' angkatan</h2><button class="btn btn-utama btn-kecil" id="b-ak-baru">' + ik('tambah', 'mini') + 'Angkatan baru</button></div>' +
-      (d.angkatan.length ? '<div class="daftar">' + d.angkatan.map(function (a) { return kartuAngkatanAdm(a, d); }).join('') + '</div>' : kosongHtml('lapis', 'Belum ada angkatan', 'Buat angkatan pertama untuk membuka pendaftaran.')) +
+    var aktifAk = d.angkatan.filter(function (a) { return a.status !== 'arsip'; }), arsipAk = d.angkatan.filter(function (a) { return a.status === 'arsip'; });
+    el.innerHTML = '<div class="judul-bag" style="margin-top:0"><h2>' + aktifAk.length + ' angkatan</h2><button class="btn btn-utama btn-kecil" id="b-ak-baru">' + ik('tambah', 'mini') + 'Angkatan baru</button></div>' +
+      (aktifAk.length ? '<div class="daftar">' + aktifAk.map(function (a) { return kartuAngkatanAdm(a, d); }).join('') + '</div>' : kosongHtml('lapis', 'Belum ada angkatan', 'Buat angkatan pertama untuk membuka pendaftaran.')) +
+      (arsipAk.length ? '<details class="adm-arsip"><summary class="adm-label">Arsip (' + arsipAk.length + ')</summary><div class="daftar">' + arsipAk.map(function (a) { return kartuAngkatanAdm(a, d); }).join('') + '</div></details>' : '') +
       '<div class="kartu adm-grup" style="margin-top:14px"><button class="adm-baris" id="b-antre"><span class="adm-kotak">' + ik('daftar') + '</span><span class="adm-baris-isi"><b>Daftar tunggu</b><small>Pendaftar yang menunggu angkatan berikutnya</small></span><b style="font-weight:600">' + d.antre + '</b>' + ik('kanan', 'mini') + '</button></div>';
     $('#b-ak-baru', el).onclick = function () { formAngkatan(null, d, ulang); };
     $('#b-antre', el).onclick = function () { lembarAntrean(ulang); };
@@ -117,7 +140,7 @@ VIEW.daftarAk = function (el) {
   });
 };
 function akBeranda(d) {
-  var jalan = d.angkatan.filter(function (a) { return a.fase !== 'selesai' && a.fase !== 'draf'; });
+  var jalan = d.angkatan.filter(function (a) { return a.fase !== 'selesai' && a.fase !== 'draf' && a.status !== 'arsip'; });
   var pilih = jalan.filter(function (a) { return a.id === S.akBeranda; })[0];
   if (!pilih) pilih = jalan.filter(function (a) { return a.fase === 'aktif' || a.fase === 'toleransi'; })[0] || jalan[0] || d.angkatan[0] || null;
   return { a: pilih, semua: jalan };
@@ -127,7 +150,7 @@ function berandaAdmin(el) {
     S.adminRingkas = d;
     var ulang = function () { VIEW.beranda(el); }, pk = akBeranda(d), a = pk.a;
     var hariIni = new Date(kini() + 7 * 3600e3), iso = hariIni.toISOString().slice(0, 10);
-    var tgl = hariIni.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), hj = tglHijri(iso);
+    var tgl = HARI[hariIni.getUTCDay()] + ', ' + hariIni.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), hj = tglHijri(iso);
     var angka = function (label, nilai, sub, id, awas) {
       return '<' + (id ? 'button id="' + id + '"' : 'div') + ' class="adm-angka">' + '<small>' + label + '</small><b' + (awas ? ' style="color:#B85C00"' : '') + '>' + nilai + '</b><span>' + sub + '</span></' + (id ? 'button' : 'div') + '>';
     };
@@ -386,5 +409,29 @@ function tindakanAkunAdm(a) {
   ob.observe(document.getElementById('toast'), { childList: true, characterData: true, subtree: true });
   var st = document.createElement('style');
   st.textContent = '.adm-tunggu{opacity:.6;cursor:progress}';
+  document.head.appendChild(st);
+})();
+
+IK.saring = IK.saring || '<path d="M4 6.5h16M7 12h10M10 17.5h4"/>';
+/* Lihat sebagai peserta (dari Lainnya): satu mode saja, pratinjau: semua terbuka, tidak dihitung. */
+function mulaiPratinjau(btn) {
+  var kelas = (S.adminKelas || S.boot.kelas || []).filter(function (k) { return k.aktif !== false; });
+  var jalan = function (k) {
+    proses(btn, function () { return call('adminModePeserta', { kelasId: k.id, jenis: 'pratinjau', angkatanId: '' }); }).then(function (x) {
+      gantiMode({ pid: x.pid, jenis: 'pratinjau', kelas: k.nama, angkatan: '' });
+      toast('Mode peserta aktif. Ketuk label di atas untuk kembali ke admin.', 'sukses');
+    }, function (e) { toast(e.message, 'galat'); });
+  };
+  if (!kelas.length) return toast('Belum ada kelas.', 'galat');
+  if (kelas.length === 1) return jalan(kelas[0]);
+  pilihanBawah('Lihat kelas sebagai peserta', kelas.map(function (k) { return { id: k.id, t: k.nama }; }), '', function (id) { jalan(kelas.filter(function (k) { return k.id === id; })[0]); });
+}
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.adm-promo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}' +
+    '.adm-promo button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;padding:10px 6px;border:1px solid var(--garis);border-radius:12px;background:#fff;font:inherit;font-size:12.5px;font-weight:500;color:var(--ink);cursor:pointer;text-align:center}' +
+    '.adm-promo button .i{color:var(--merek)}.adm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}' +
+    '.adm-btn-filter{width:44px;padding:0!important;justify-content:center;position:relative}.adm-btn-filter .adm-hitung{position:absolute;top:-6px;right:-6px}' +
+    '.btn-ikon-k{width:36px;padding:0!important;justify-content:center}.adm-arsip{margin-top:16px}.adm-arsip summary{cursor:pointer;margin:0 4px 10px}';
   document.head.appendChild(st);
 })();

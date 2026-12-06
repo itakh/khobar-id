@@ -49,7 +49,7 @@ VIEW.peserta = function (el) {
       '<div class="adm-angka"><small>Alumni</small><b>' + alumni + '</b><span>lulus minimal 1 kelas</span></div></div>' +
       '<div class="filter" style="margin:14px 0 10px">' + [['semua', 'Semua'], ['alumni', 'Alumni'], ['banyak', 'Ikut > 1 kelas (' + banyak + ')'], ['ikut', 'Sedang belajar']].map(function (x) { return '<button data-ff="' + x[0] + '" class="' + (FP.f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="adm-baris-cari"><input class="input" id="fp-cari" placeholder="Cari nama, WA, atau kota" value="' + h(FP.cari) + '">' +
-        '<button class="btn btn-garis btn-kecil adm-btn-filter' + (FP.buka || aktif.length ? ' on' : '') + '" id="fp-buka-filter">' + ik('tabel', 'mini') + 'Filter' + (aktif.length ? '<span class="adm-hitung">' + aktif.length + '</span>' : '') + '</button></div>' +
+        '<button class="btn btn-garis btn-kecil adm-btn-filter' + (FP.buka || aktif.length ? ' on' : '') + '" id="fp-buka-filter">' + ik('saring') + '<span class="adm-sr">Filter</span>' + (aktif.length ? '<span class="adm-hitung">' + aktif.length + '</span>' : '') + '</button></div>' +
       (FP.buka ? '<div class="adm-panel-filter"><div class="grid2">' +
         '<div class="fld"><label>Gender</label><select class="input" id="fp-jk"><option value="">Semua (' + d.akun.length + ')</option><option value="L"' + (FP.jk === 'L' ? ' selected' : '') + '>Ikhwan (' + nL + ')</option><option value="P"' + (FP.jk === 'P' ? ' selected' : '') + '>Akhawat (' + nP + ')</option></select></div>' +
         '<div class="fld"><label>Kota</label><select class="input" id="fp-kota">' + opsiKotaHtml(d.akun, FP.kota) + '</select></div>' +

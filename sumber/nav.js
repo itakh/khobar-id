@@ -60,7 +60,7 @@ keluarLokal = function () { try { if (window.caches) caches.delete(CACHE_AUDIO);
 /* ================= tanggal hijriah ================= */
 /* Sebagian HP Android tidak punya nama bulan hijriah berbahasa Indonesia, sehingga tampil "30 Juli 1448 SM".
    Angkanya diambil dari kalender Ummul Qura, nama bulan dan "H" ditulis sendiri. */
-var BULAN_HIJRI = ['Muharram', 'Safar', 'Rabiul Awal', 'Rabiul Akhir', 'Jumadil Awal', 'Jumadil Akhir', 'Rajab', "Sya'ban", 'Ramadhan', 'Syawal', "Dzulqa'dah", 'Dzulhijjah'];
+var BULAN_HIJRI = ['Muharram', 'Shafar', 'Rabi’ul Awwal', 'Rabi’ul Akhir', 'Jumadal Ula', 'Jumadal Akhirah', 'Rajab', 'Sya’ban', 'Ramadhan', 'Syawwal', 'Dzulqa’dah', 'Dzulhijjah'];
 function tglHijri(s) {
   if (!s) return '';
   var d = new Date(String(s).slice(0, 10) + 'T00:00:00Z');
