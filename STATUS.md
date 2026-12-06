@@ -4,11 +4,12 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.25.0**, tampilan `khobar-online-1.25.2` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.25.0**, tampilan `khobar-online-1.26.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
 ## Belum dikerjakan / gagasan
+- **Desain baru tampilan admin** (disetujui Ustadz 6 Des): tahap 1 selesai (1.26.0); tahap 2–5 belum. Rencana + mockup: `docs/desain-admin/README.md`. Kerjakan berurutan, rilis per tahap.
 - Arsip data angkatan yang sudah ditutup (perlu sebelum Angkatan 2 berjalan bersamaan; batas aman Apps Script ±200 peserta aktif bersamaan).
 - Keluhan aplikasi lambat (5 Des): langkah 1–5 sudah (tombol "Memproses…" + pesan tunggu, v1.23.1; materi langsung terbuka dari salinan di HP, v1.23.2; pemanas server `panaskanServer`, Kode.gs 1.24.0, pemicu sudah dipasang Ustadz; menu Rampingkan data, Kode.gs 1.25.0). Kelima langkah selesai. Pindah ke database sungguhan (mis. Neon + server baru) dipertimbangkan untuk Angkatan 2, bukan sekarang.
 - Penghitung japri di aplikasi (peringatan bila terlalu banyak chat baru per jam): sudah ditawarkan, belum diminta.
@@ -17,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 6 Des 2026, Claude (claude.ai) — audit tampilan admin + usulan desain baru (mockup di `docs/desain-admin/`, disetujui Ustadz). Tahap 1: menu admin Beranda · Kelas · Peserta · Lainnya; layar Lainnya (Akun, Testimoni, Sertifikat, Pembayaran & kontak, Template WA, Google Sheet, Keluar); Pengaturan & Testimoni dibuka dari Lainnya dengan tombol kembali. File baru `sumber/admin-ui.js` (dirangkai terakhir). Tampilan `khobar-online-1.26.0`; **Kode.gs perlu dipasang ulang? tidak**. Tahap 2–5 belum (lihat README desain).
 
 - 6 Des 2026, Claude (claude.ai) — nama di sertifikat & transkrip dirapikan otomatis sebelum PDF dibuat: fungsi `rapikanNama` (sert.js). Kata KAPITAL SEMUA / kecil semua → Kapital Di Awal Kata; kata campuran (S.Pd) dibiarkan; setelah titik/tanda hubung ikut kapital, setelah apostrof tidak. Dipakai di `bukaSertifikat` (semua cetak, termasuk massal admin) dan lembar "Periksa nama di sertifikat" (isian awal tampil rapi, yang disimpan juga rapi). Revisi 1.25.2 atas permintaan Ustadz: bin/binti/boru/van selalu huruf kecil (kecuali di awal nama), sesuai EYD. Tampilan `khobar-online-1.25.2` (Kode.gs tetap 1.25.0); **Kode.gs perlu dipasang ulang? tidak**.
 

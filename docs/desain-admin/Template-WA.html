@@ -1,0 +1,92 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Template-WA</title><style>body{margin:0;background:#E9EDF3}
+*{box-sizing:border-box}
+.hp{width:390px;background:#F5F7FB;position:relative;overflow:hidden;font-family:Poppins,system-ui,sans-serif;color:#1E2A44;font-size:14px;line-height:1.5}
+.appbar{display:flex;align-items:center;gap:12px;height:60px;padding:0 16px}
+.appbar-judul{flex:1;min-width:0;display:flex;flex-direction:column}
+.appbar-judul b{font-size:17px;font-weight:600;line-height:1.25}
+.appbar-judul small{font-size:12px;color:#64708A;line-height:1.3}
+.logo{width:30px;height:30px;display:block;flex:none}
+.merek{flex:1;display:flex;flex-direction:column;line-height:1.15}
+.merek b{font-size:15px;font-weight:700;color:#095249;letter-spacing:.02em}
+.merek small{font-size:11px;color:#64708A}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none;background:#E6F1EF;color:#095249;border:0;font-family:inherit}
+.avatar-p{background:#FBF5E6;color:#7A5F1C}
+.isi{padding:4px 16px 100px;display:flex;flex-direction:column;gap:16px}
+.kartu{background:#fff;border:1px solid #E6EAF0;border-radius:16px}
+.pad{padding:16px}
+.label{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#64708A;margin:0}
+.bag-judul{display:flex;align-items:baseline;justify-content:space-between;padding:4px 4px 0}
+.bag-judul h2{font-size:15px;font-weight:600;margin:0}
+.bag-judul span{font-size:12.5px;color:#64708A}
+.judul-hal{font-size:22px;font-weight:600;line-height:1.25;margin:0}
+.sub{font-size:12.5px;color:#64708A;line-height:1.45}
+.baris{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:60px;text-decoration:none;color:#1E2A44}
+.baris + .baris{border-top:1px solid #EEF1F5}
+.baris-isi{flex:1;min-width:0;display:flex;flex-direction:column}
+.baris-isi b{font-size:14px;font-weight:500;line-height:1.35}
+.baris-isi small{font-size:12px;color:#64708A;line-height:1.4}
+.baris-kanan{display:flex;align-items:center;gap:6px;color:#8A94A8;font-size:13px;flex:none}
+.kotak{width:36px;height:36px;border-radius:10px;background:#F1F4F8;display:flex;align-items:center;justify-content:center;flex:none;color:#1E2A44}
+.kotak-hijau{background:#E6F1EF;color:#095249}
+.kotak-oranye{background:#FFF1E3;color:#B85C00}
+.kotak-merah{background:#FDEBEF;color:#C2364E}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;font-weight:600;font-size:14px;font-family:inherit;border:0;white-space:nowrap;text-decoration:none;cursor:pointer}
+.btn-utama{background:#095249;color:#fff}
+.btn-garis{background:#fff;border:1px solid #DCE2EA;color:#1E2A44}
+.btn-ikon{width:44px;padding:0;flex:none}
+.btn-kecil{height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn-teks{background:none;color:#095249;padding:0;height:auto;font-size:13px}
+.ikon-btn{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#1E2A44;flex:none;padding:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip-hijau{background:#E6F1EF;color:#095249}
+.chip-abu{background:#F1F4F8;color:#4A5570}
+.chip-oranye{background:#FFF1E3;color:#B85C00}
+.chip-emas{background:#FBF5E6;color:#7A5F1C}
+.titik{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.bar{height:6px;border-radius:6px;background:#EDF0F4;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:#095249}
+.nav{position:absolute;left:0;right:0;bottom:0;height:72px;background:#fff;border-top:1px solid #E6EAF0;display:flex;padding:6px 4px 10px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#64708A;font-weight:500;text-decoration:none}
+.nav-pil{width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.nav-on{color:#095249;font-weight:600}
+.nav-on .nav-pil{background:#E6F1EF}
+.tabs{display:flex;gap:22px;padding:0 16px;border-bottom:1px solid #E3E8F0;overflow:hidden;white-space:nowrap}
+.tab{padding:10px 0 11px;font-size:13.5px;font-weight:500;color:#64708A;text-decoration:none;display:flex;align-items:center;gap:6px;flex:none}
+.tab-on{color:#095249;font-weight:600;box-shadow:inset 0 -2px 0 #095249}
+.angka{font-size:11.5px;font-weight:600;color:#64708A;background:#F1F4F8;border-radius:999px;padding:0 7px;line-height:18px}
+.tab-on .angka{background:#E6F1EF;color:#095249}
+.cari{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;background:#fff;border:1px solid #DCE2EA;border-radius:12px;color:#8A94A8;flex:1;min-width:0}
+.cari input{border:0;outline:0;font:inherit;font-size:14px;color:#1E2A44;background:none;flex:1;min-width:0;padding:0}
+.saring{display:flex;gap:8px;overflow:hidden;white-space:nowrap}
+.pil{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid #DCE2EA;background:#fff;font-size:12.5px;font-weight:500;color:#1E2A44;flex:none;font-family:inherit}
+.pil-on{background:#E6F1EF;border-color:#B9D6D0;color:#095249;font-weight:600}
+.pil small{color:#8A94A8;font-size:12px;font-weight:500}
+.pil-on small{color:#3E7A70}
+.stat{padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:1px}
+.stat b{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat small{font-size:12px;color:#64708A}
+.stat span{font-size:12.5px;font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ka{border-right:1px solid #EEF1F5}
+.kb{border-bottom:1px solid #EEF1F5}
+.pratinjau{background:#F5F7FB;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.55;color:#1E2A44}
+.tautan{color:#1E6FB8}
+.prog{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;width:84px}
+.prog b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.prog .bar{width:64px;height:4px}
+.ket{font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.ok{color:#2F7A55}
+.wr{color:#B85C00}
+.bh{color:#C2364E}
+.mut{color:#64708A}
+.status-mini{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:8px;border:1px solid #E3E8F0;font-size:12px;font-weight:500;color:#1E2A44;background:#fff}
+.dl{display:flex;justify-content:space-between;gap:16px;padding:11px 16px;font-size:13.5px}
+.dl + .dl{border-top:1px solid #EEF1F5}
+.dl span{color:#64708A}
+.dl b{font-weight:500;text-align:right}
+.seksi{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.seksi-isi{flex:1;min-width:0}
+.seksi-isi b{display:block;font-size:14.5px;font-weight:600}
+.seksi-isi small{font-size:12px;color:#64708A}
+.nomor{width:28px;height:28px;border-radius:8px;background:#F1F4F8;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;color:#4A5570;flex:none}
+</style></head><body><div class="hp" style="height:1260px" data-judul="Template pesan WA"><header class="appbar"><button class="ikon-btn" aria-label="Kembali" style="margin-left:-8px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><div class="appbar-judul"><b>Template pesan WA</b><small>Lainnya · Pengaturan</small></div></header><main class="isi" style="gap:12px;padding-bottom:40px"><div class="pratinjau" style="font-size:12.5px;color:#4A5570;display:flex;gap:10px"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#64708A"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Dipakai tombol <b>Kirim WA</b> di Pengingat WA dan Detail peserta. Ketuk satu template untuk mengubahnya.</span></div><p class="label" style="padding:4px 4px 0">Sebelum kelas</p><section class="kartu"><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Masuk daftar tunggu</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Jazakumullahu khairan sudah mendaftar {kelas}. Kuota angkatan…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Kelas segera dimulai</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Kelas dimulai {mulai} pukul 08.00 WIB. Bab 1 akan terbuka…</small></span><span class="baris-kanan"><span class="chip chip-emas">Diubah</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Belum tercatat di grup WA</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Kami belum mencatat Anda di grup WhatsApp angkatan…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a></section><p class="label" style="padding:4px 4px 0">Selama kelas</p><section class="kartu"><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Materi hari ini</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Materi {kelas} hari ini sudah terbuka. Cukup ±10 menit…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Tes harian belum dikerjakan</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Alhamdulillah materinya sudah disimak. Tinggal satu…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Tertinggal beberapa bab</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Semoga Anda sehat selalu. Di {kelas}, Anda {progres}…</small></span><span class="baris-kanan"><span class="chip chip-emas">Diubah</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Tes pekanan (Sabtu)</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hari ini waktunya muraja'ah: {tes} sudah dibuka…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Ujian akhir dibuka</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">MasyaAllah, Anda sudah sampai di ujung perjalanan…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Masa toleransi</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Masa belajar {kelas} sudah berakhir, dan sekarang…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a></section><p class="label" style="padding:4px 4px 0">Akhir kelas</p><section class="kartu"><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Nilai belum cukup</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Semua tes sudah Anda kerjakan. Nilai akhir saat ini {nilai}…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Selamat lulus &amp; sertifikat</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Barakallahu fiik! Anda lulus {kelas} dengan nilai…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Ajak daftar angkatan berikutnya</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Terima kasih sudah mengikuti {kelas}. Anda bisa…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a></section><p class="label" style="padding:4px 4px 0">Lainnya</p><section class="kartu"><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Pembayaran belum diterima</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Terima kasih sudah mendaftar {kelas}. Pembayaran Anda…</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris" style="min-height:62px"><span class="baris-isi"><b>Pesan umum</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Assalamu'alaikum {nama},</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a></section></main></div></body></html>

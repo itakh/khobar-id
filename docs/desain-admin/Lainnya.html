@@ -1,0 +1,92 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Lainnya</title><style>body{margin:0;background:#E9EDF3}
+*{box-sizing:border-box}
+.hp{width:390px;background:#F5F7FB;position:relative;overflow:hidden;font-family:Poppins,system-ui,sans-serif;color:#1E2A44;font-size:14px;line-height:1.5}
+.appbar{display:flex;align-items:center;gap:12px;height:60px;padding:0 16px}
+.appbar-judul{flex:1;min-width:0;display:flex;flex-direction:column}
+.appbar-judul b{font-size:17px;font-weight:600;line-height:1.25}
+.appbar-judul small{font-size:12px;color:#64708A;line-height:1.3}
+.logo{width:30px;height:30px;display:block;flex:none}
+.merek{flex:1;display:flex;flex-direction:column;line-height:1.15}
+.merek b{font-size:15px;font-weight:700;color:#095249;letter-spacing:.02em}
+.merek small{font-size:11px;color:#64708A}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none;background:#E6F1EF;color:#095249;border:0;font-family:inherit}
+.avatar-p{background:#FBF5E6;color:#7A5F1C}
+.isi{padding:4px 16px 100px;display:flex;flex-direction:column;gap:16px}
+.kartu{background:#fff;border:1px solid #E6EAF0;border-radius:16px}
+.pad{padding:16px}
+.label{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#64708A;margin:0}
+.bag-judul{display:flex;align-items:baseline;justify-content:space-between;padding:4px 4px 0}
+.bag-judul h2{font-size:15px;font-weight:600;margin:0}
+.bag-judul span{font-size:12.5px;color:#64708A}
+.judul-hal{font-size:22px;font-weight:600;line-height:1.25;margin:0}
+.sub{font-size:12.5px;color:#64708A;line-height:1.45}
+.baris{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:60px;text-decoration:none;color:#1E2A44}
+.baris + .baris{border-top:1px solid #EEF1F5}
+.baris-isi{flex:1;min-width:0;display:flex;flex-direction:column}
+.baris-isi b{font-size:14px;font-weight:500;line-height:1.35}
+.baris-isi small{font-size:12px;color:#64708A;line-height:1.4}
+.baris-kanan{display:flex;align-items:center;gap:6px;color:#8A94A8;font-size:13px;flex:none}
+.kotak{width:36px;height:36px;border-radius:10px;background:#F1F4F8;display:flex;align-items:center;justify-content:center;flex:none;color:#1E2A44}
+.kotak-hijau{background:#E6F1EF;color:#095249}
+.kotak-oranye{background:#FFF1E3;color:#B85C00}
+.kotak-merah{background:#FDEBEF;color:#C2364E}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;font-weight:600;font-size:14px;font-family:inherit;border:0;white-space:nowrap;text-decoration:none;cursor:pointer}
+.btn-utama{background:#095249;color:#fff}
+.btn-garis{background:#fff;border:1px solid #DCE2EA;color:#1E2A44}
+.btn-ikon{width:44px;padding:0;flex:none}
+.btn-kecil{height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn-teks{background:none;color:#095249;padding:0;height:auto;font-size:13px}
+.ikon-btn{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#1E2A44;flex:none;padding:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip-hijau{background:#E6F1EF;color:#095249}
+.chip-abu{background:#F1F4F8;color:#4A5570}
+.chip-oranye{background:#FFF1E3;color:#B85C00}
+.chip-emas{background:#FBF5E6;color:#7A5F1C}
+.titik{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.bar{height:6px;border-radius:6px;background:#EDF0F4;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:#095249}
+.nav{position:absolute;left:0;right:0;bottom:0;height:72px;background:#fff;border-top:1px solid #E6EAF0;display:flex;padding:6px 4px 10px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#64708A;font-weight:500;text-decoration:none}
+.nav-pil{width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.nav-on{color:#095249;font-weight:600}
+.nav-on .nav-pil{background:#E6F1EF}
+.tabs{display:flex;gap:22px;padding:0 16px;border-bottom:1px solid #E3E8F0;overflow:hidden;white-space:nowrap}
+.tab{padding:10px 0 11px;font-size:13.5px;font-weight:500;color:#64708A;text-decoration:none;display:flex;align-items:center;gap:6px;flex:none}
+.tab-on{color:#095249;font-weight:600;box-shadow:inset 0 -2px 0 #095249}
+.angka{font-size:11.5px;font-weight:600;color:#64708A;background:#F1F4F8;border-radius:999px;padding:0 7px;line-height:18px}
+.tab-on .angka{background:#E6F1EF;color:#095249}
+.cari{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;background:#fff;border:1px solid #DCE2EA;border-radius:12px;color:#8A94A8;flex:1;min-width:0}
+.cari input{border:0;outline:0;font:inherit;font-size:14px;color:#1E2A44;background:none;flex:1;min-width:0;padding:0}
+.saring{display:flex;gap:8px;overflow:hidden;white-space:nowrap}
+.pil{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid #DCE2EA;background:#fff;font-size:12.5px;font-weight:500;color:#1E2A44;flex:none;font-family:inherit}
+.pil-on{background:#E6F1EF;border-color:#B9D6D0;color:#095249;font-weight:600}
+.pil small{color:#8A94A8;font-size:12px;font-weight:500}
+.pil-on small{color:#3E7A70}
+.stat{padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:1px}
+.stat b{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat small{font-size:12px;color:#64708A}
+.stat span{font-size:12.5px;font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ka{border-right:1px solid #EEF1F5}
+.kb{border-bottom:1px solid #EEF1F5}
+.pratinjau{background:#F5F7FB;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.55;color:#1E2A44}
+.tautan{color:#1E6FB8}
+.prog{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;width:84px}
+.prog b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.prog .bar{width:64px;height:4px}
+.ket{font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.ok{color:#2F7A55}
+.wr{color:#B85C00}
+.bh{color:#C2364E}
+.mut{color:#64708A}
+.status-mini{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:8px;border:1px solid #E3E8F0;font-size:12px;font-weight:500;color:#1E2A44;background:#fff}
+.dl{display:flex;justify-content:space-between;gap:16px;padding:11px 16px;font-size:13.5px}
+.dl + .dl{border-top:1px solid #EEF1F5}
+.dl span{color:#64708A}
+.dl b{font-weight:500;text-align:right}
+.seksi{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.seksi-isi{flex:1;min-width:0}
+.seksi-isi b{display:block;font-size:14.5px;font-weight:600}
+.seksi-isi small{font-size:12px;color:#64708A}
+.nomor{width:28px;height:28px;border-radius:8px;background:#F1F4F8;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;color:#4A5570;flex:none}
+</style></head><body><div class="hp" style="height:940px" data-judul="Lainnya"><header class="appbar"><div class="appbar-judul"><b style="font-size:20px">Lainnya</b></div></header><main class="isi" style="gap:12px"><a href="#" class="kartu" style="display:flex;align-items:center;gap:14px;padding:16px;text-decoration:none;color:#1E2A44"><span class="avatar" style="width:48px;height:48px;font-size:17px">I</span><span class="baris-isi"><b style="font-size:16px;font-weight:600">Iqbal</b><small>Admin · 0811 1111 11</small></span><span class="baris-kanan">Akun saya<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><p class="label" style="padding:4px 4px 0">Umpan balik</p><section class="kartu"><a href="#" class="baris"><span class="kotak"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/></svg></span><span class="baris-isi"><b>Testimoni &amp; donasi</b><small>Penilaian, testimoni, saran, donasi</small></span><span class="baris-kanan"><span class="chip chip-abu">0</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a></section><p class="label" style="padding:4px 4px 0">Pengaturan</p><section class="kartu"><a href="#" class="baris"><span class="kotak"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="12" rx="2"/><path d="M7.5 7.5h9M7.5 10.5h5"/><circle cx="15.5" cy="15.5" r="3"/><path d="m13.8 18-1 3.5 2.7-1.4 2.7 1.4-1-3.5"/></svg></span><span class="baris-isi"><b>Sertifikat</b><small>Lembaga, tanda tangan, stempel</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris"><span class="kotak"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h4M7 14h7M15.5 10h1.5"/></svg></span><span class="baris-isi"><b>Pembayaran &amp; donasi</b><small>Rekening, QRIS, halaman donasi</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris"><span class="kotak"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span class="baris-isi"><b>Kontak &amp; tautan</b><small>Media sosial, saluran WA, panduan</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris"><span class="kotak"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 3.5V17H4A1.5 1.5 0 0 1 2.5 15.5V7A1.5 1.5 0 0 1 4 5.5Z"/></svg></span><span class="baris-isi"><b>Template pesan WA</b><small>14 template pengingat</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a></section><p class="label" style="padding:4px 4px 0">Data</p><section class="kartu"><a href="#" class="baris"><span class="kotak"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg></span><span class="baris-isi"><b>Google Sheet data</b><small>Cadangan; semua pengaturan sudah bisa dari aplikasi</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg></span></a></section><section class="kartu"><a href="#" class="baris"><span class="kotak kotak-merah"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg></span><span class="baris-isi"><b style="color:#C2364E">Keluar</b></span></a></section><p class="sub" style="text-align:center;margin:0">KHOBAR Kelas Online · versi 1.25.2</p></main><nav class="nav" aria-label="Menu utama"><a href="#" class="nav-item"><span class="nav-pil"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8.5a1.5 1.5 0 0 1-1.5 1.5h-3.5v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19.5Z"/></svg></span>Beranda</a><a href="#" class="nav-item"><span class="nav-pil"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><rect x="5.5" y="11" width="3.2" height="6.5" rx="1"/><rect x="10.4" y="6" width="3.2" height="11.5" rx="1"/><rect x="15.3" y="13" width="3.2" height="4.5" rx="1"/></svg></span>Angkatan</a><a href="#" class="nav-item"><span class="nav-pil"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z"/><path d="M12 6.5v13"/></svg></span>Kelas</a><a href="#" class="nav-item"><span class="nav-pil"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.6-3 3-5 6-5s5.4 2 6 5"/><path d="M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14.6c1.8.7 3 2.4 3.5 4.9"/></svg></span>Peserta</a><a href="#" class="nav-item nav-on"><span class="nav-pil"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></span>Lainnya</a></nav></div></body></html>

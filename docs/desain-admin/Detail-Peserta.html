@@ -1,0 +1,92 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Detail-Peserta</title><style>body{margin:0;background:#E9EDF3}
+*{box-sizing:border-box}
+.hp{width:390px;background:#F5F7FB;position:relative;overflow:hidden;font-family:Poppins,system-ui,sans-serif;color:#1E2A44;font-size:14px;line-height:1.5}
+.appbar{display:flex;align-items:center;gap:12px;height:60px;padding:0 16px}
+.appbar-judul{flex:1;min-width:0;display:flex;flex-direction:column}
+.appbar-judul b{font-size:17px;font-weight:600;line-height:1.25}
+.appbar-judul small{font-size:12px;color:#64708A;line-height:1.3}
+.logo{width:30px;height:30px;display:block;flex:none}
+.merek{flex:1;display:flex;flex-direction:column;line-height:1.15}
+.merek b{font-size:15px;font-weight:700;color:#095249;letter-spacing:.02em}
+.merek small{font-size:11px;color:#64708A}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none;background:#E6F1EF;color:#095249;border:0;font-family:inherit}
+.avatar-p{background:#FBF5E6;color:#7A5F1C}
+.isi{padding:4px 16px 100px;display:flex;flex-direction:column;gap:16px}
+.kartu{background:#fff;border:1px solid #E6EAF0;border-radius:16px}
+.pad{padding:16px}
+.label{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#64708A;margin:0}
+.bag-judul{display:flex;align-items:baseline;justify-content:space-between;padding:4px 4px 0}
+.bag-judul h2{font-size:15px;font-weight:600;margin:0}
+.bag-judul span{font-size:12.5px;color:#64708A}
+.judul-hal{font-size:22px;font-weight:600;line-height:1.25;margin:0}
+.sub{font-size:12.5px;color:#64708A;line-height:1.45}
+.baris{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:60px;text-decoration:none;color:#1E2A44}
+.baris + .baris{border-top:1px solid #EEF1F5}
+.baris-isi{flex:1;min-width:0;display:flex;flex-direction:column}
+.baris-isi b{font-size:14px;font-weight:500;line-height:1.35}
+.baris-isi small{font-size:12px;color:#64708A;line-height:1.4}
+.baris-kanan{display:flex;align-items:center;gap:6px;color:#8A94A8;font-size:13px;flex:none}
+.kotak{width:36px;height:36px;border-radius:10px;background:#F1F4F8;display:flex;align-items:center;justify-content:center;flex:none;color:#1E2A44}
+.kotak-hijau{background:#E6F1EF;color:#095249}
+.kotak-oranye{background:#FFF1E3;color:#B85C00}
+.kotak-merah{background:#FDEBEF;color:#C2364E}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;font-weight:600;font-size:14px;font-family:inherit;border:0;white-space:nowrap;text-decoration:none;cursor:pointer}
+.btn-utama{background:#095249;color:#fff}
+.btn-garis{background:#fff;border:1px solid #DCE2EA;color:#1E2A44}
+.btn-ikon{width:44px;padding:0;flex:none}
+.btn-kecil{height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn-teks{background:none;color:#095249;padding:0;height:auto;font-size:13px}
+.ikon-btn{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#1E2A44;flex:none;padding:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip-hijau{background:#E6F1EF;color:#095249}
+.chip-abu{background:#F1F4F8;color:#4A5570}
+.chip-oranye{background:#FFF1E3;color:#B85C00}
+.chip-emas{background:#FBF5E6;color:#7A5F1C}
+.titik{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.bar{height:6px;border-radius:6px;background:#EDF0F4;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:#095249}
+.nav{position:absolute;left:0;right:0;bottom:0;height:72px;background:#fff;border-top:1px solid #E6EAF0;display:flex;padding:6px 4px 10px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#64708A;font-weight:500;text-decoration:none}
+.nav-pil{width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.nav-on{color:#095249;font-weight:600}
+.nav-on .nav-pil{background:#E6F1EF}
+.tabs{display:flex;gap:22px;padding:0 16px;border-bottom:1px solid #E3E8F0;overflow:hidden;white-space:nowrap}
+.tab{padding:10px 0 11px;font-size:13.5px;font-weight:500;color:#64708A;text-decoration:none;display:flex;align-items:center;gap:6px;flex:none}
+.tab-on{color:#095249;font-weight:600;box-shadow:inset 0 -2px 0 #095249}
+.angka{font-size:11.5px;font-weight:600;color:#64708A;background:#F1F4F8;border-radius:999px;padding:0 7px;line-height:18px}
+.tab-on .angka{background:#E6F1EF;color:#095249}
+.cari{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;background:#fff;border:1px solid #DCE2EA;border-radius:12px;color:#8A94A8;flex:1;min-width:0}
+.cari input{border:0;outline:0;font:inherit;font-size:14px;color:#1E2A44;background:none;flex:1;min-width:0;padding:0}
+.saring{display:flex;gap:8px;overflow:hidden;white-space:nowrap}
+.pil{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid #DCE2EA;background:#fff;font-size:12.5px;font-weight:500;color:#1E2A44;flex:none;font-family:inherit}
+.pil-on{background:#E6F1EF;border-color:#B9D6D0;color:#095249;font-weight:600}
+.pil small{color:#8A94A8;font-size:12px;font-weight:500}
+.pil-on small{color:#3E7A70}
+.stat{padding:14px 14px 14px 16px;display:flex;flex-direction:column;gap:1px}
+.stat b{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat small{font-size:12px;color:#64708A}
+.stat span{font-size:12.5px;font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ka{border-right:1px solid #EEF1F5}
+.kb{border-bottom:1px solid #EEF1F5}
+.pratinjau{background:#F5F7FB;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.55;color:#1E2A44}
+.tautan{color:#1E6FB8}
+.prog{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;width:84px}
+.prog b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.prog .bar{width:64px;height:4px}
+.ket{font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.ok{color:#2F7A55}
+.wr{color:#B85C00}
+.bh{color:#C2364E}
+.mut{color:#64708A}
+.status-mini{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:8px;border:1px solid #E3E8F0;font-size:12px;font-weight:500;color:#1E2A44;background:#fff}
+.dl{display:flex;justify-content:space-between;gap:16px;padding:11px 16px;font-size:13.5px}
+.dl + .dl{border-top:1px solid #EEF1F5}
+.dl span{color:#64708A}
+.dl b{font-weight:500;text-align:right}
+.seksi{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.seksi-isi{flex:1;min-width:0}
+.seksi-isi b{display:block;font-size:14.5px;font-weight:600}
+.seksi-isi small{font-size:12px;color:#64708A}
+.nomor{width:28px;height:28px;border-radius:8px;background:#F1F4F8;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;color:#4A5570;flex:none}
+</style></head><body><div class="hp" style="height:1480px" data-judul="Detail peserta"><header class="appbar"><button class="ikon-btn" aria-label="Kembali" style="margin-left:-8px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><div class="appbar-judul"><b>Detail peserta</b></div></header><main class="isi" style="padding-bottom:40px"><section style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:4px 0 2px"><span class="avatar" style="width:60px;height:60px;font-size:22px">AF</span><b style="font-size:18px;font-weight:600;margin-top:4px">Ahmad Fauzi</b><span class="sub">Ikhwan · Cimahi · Angkatan 1</span><div style="display:flex;gap:6px;margin-top:2px"><span class="chip chip-hijau">Sedang berjalan</span><span class="chip chip-abu">Percobaan ke-1</span></div></section><div style="display:flex;gap:8px"><button class="btn btn-utama" style="flex:1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 3.5V17H4A1.5 1.5 0 0 1 2.5 15.5V7A1.5 1.5 0 0 1 4 5.5Z"/></svg>Kirim WA</button><button class="btn btn-garis" style="flex:1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7 7.5 6 7.5-6"/></svg>Kirim email</button></div><section class="kartu grid2" aria-label="Progres"><div class="stat ka kb"><small>Bab disimak</small><b>3<span style="font-size:14px;color:#64708A;font-weight:500">/20</span></b><span class="wr" style="font-size:12px">Tertinggal 1 bab</span></div><div class="stat kb"><small>Tes wajib</small><b>3<span style="font-size:14px;color:#64708A;font-weight:500">/25</span></b><span class="mut" style="font-size:12px;font-weight:400">harian 3 · pekanan 0</span></div><div class="stat ka"><small>Nilai akhir sementara</small><b>2,3</b><span class="mut" style="font-size:12px;font-weight:400">batas lulus 60</span></div><div class="stat"><small>Grup WhatsApp</small><b style="color:#2F7A55">Hadir</b><span class="mut" style="font-size:12px;font-weight:400">sejak 3 Des</span></div></section><div class="bag-judul"><h2>Nilai tes</h2><span>nilai tertinggi dipakai</span></div><section class="kartu"><div class="baris" style="min-height:56px"><span class="baris-isi"><b>Tes harian Bab 1</b><small>Kesempatan 1 dari 2 · 7 Des</small></span><b style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;margin-right:4px">63</b><button class="btn btn-garis btn-kecil" style="padding:0 10px"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Reset</button></div><div class="baris" style="min-height:56px"><span class="baris-isi"><b>Tes harian Bab 2</b><small>Kesempatan 1 dari 2 · 8 Des</small></span><b style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;margin-right:4px">70</b><button class="btn btn-garis btn-kecil" style="padding:0 10px"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Reset</button></div><div class="baris" style="min-height:56px"><span class="baris-isi"><b>Tes harian Bab 3</b><small>Kesempatan 1 dari 2 · 9 Des</small></span><b style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;margin-right:4px">77</b><button class="btn btn-garis btn-kecil" style="padding:0 10px"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Reset</button></div></section><div class="bag-judul"><h2>Data peserta</h2><button class="btn btn-teks"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/></svg>Ubah</button></div><section class="kartu"><div class="dl"><span>Nama di sertifikat</span><b>Ahmad Fauzi</b></div><div class="dl"><span>WhatsApp</span><b>0812 1000 0003</b></div><div class="dl"><span>Email</span><b>ahmadfauzi@contoh.id</b></div><div class="dl"><span>Kota</span><b>Cimahi</b></div><div class="dl"><span>Pengalaman sharaf</span><b>Pernah sedikit</b></div><div class="dl"><span>Batas waktu</span><b>toleransi s.d. 6 Feb 2027</b></div></section><div class="bag-judul"><h2>Kelola</h2></div><section class="kartu"><a href="#" class="baris"><span class="kotak"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span><span class="baris-isi"><b>Pindahkan ke angkatan lain</b><small>Riwayat tetap tersimpan</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris"><span class="kotak"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="baris-isi"><b>Perpanjang batas waktu</b><small>Khusus peserta ini</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris"><span class="kotak"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span><span class="baris-isi"><b>Atur ulang password</b><small>Buat password sementara</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a><a href="#" class="baris"><span class="kotak"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></span><span class="baris-isi"><b>Tandai WA tidak aktif</b><small>Peserta melihat peringatan di Beranda</small></span><span class="baris-kanan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a></section><section class="kartu"><a href="#" class="baris"><span class="kotak kotak-merah"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span><span class="baris-isi"><b style="color:#C2364E">Batalkan pendaftaran</b><small>Peserta keluar dari angkatan ini</small></span></a></section></main></div></body></html>
