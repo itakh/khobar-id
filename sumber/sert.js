@@ -150,7 +150,7 @@ VIEW.sertifikat = function (el) {
     } else if (tab === 'bayar') {
       isi = '<div class="kartu"><form id="f-bayar"><p class="hint" style="margin:0 0 12px">Rekening ini tampil untuk peserta kelas berbayar (bersama formulir bukti transfer) dan di halaman donasi kelas gratis.</p>' +
         '<div class="grid3">' + fld('Bank', 'bankNama', p.bankNama, { ph: 'mis. BSI' }) + fld('No. rekening', 'rekeningNo', p.rekeningNo, { mode: 'numeric' }) + fld('Atas nama', 'rekeningNama', p.rekeningNama) + '</div>' +
-        '<div class="grid2">' + fld('No. DANA (untuk donasi)', 'danaNo', p.danaNo, { mode: 'tel', ph: '0812…', hint: 'Tampil di halaman donasi sebagai metode kedua, di bawah rekening bank.' }) + fld('Atas nama DANA', 'danaNama', p.danaNama) + '</div>' +
+        '<div class="grid2">' + fld('No. DANA (untuk donasi)', 'danaNo', p.danaNo, { mode: 'tel', ph: '0812…', hint: 'Metode kedua di bawah rekening bank, untuk kelas berbayar dan halaman donasi.' }) + fld('Atas nama DANA', 'danaNama', p.danaNama) + '</div>' +
         pilihChip('Halaman donasi (kelas gratis)', 'donasiAktif', p.donasiAktif || 'Y', [{ v: 'Y', t: 'Tampilkan' }, { v: 'N', t: 'Sembunyikan' }], { seg: 1, hint: 'Muncul setelah peserta mengisi penilaian, sebelum mengunduh sertifikat. Selalu bisa dilewati.' }) +
         fld('Pesan donasi', 'donasiPesan', p.donasiPesan, { tipe: 'textarea', ph: 'Kosongkan untuk memakai pesan bawaan: kelas tetap gratis, donasi sukarela, boleh dilewati.' }) +
         '<div class="grid2">' + fld('Akun media sosial', 'sosmed', p.sosmed, { ph: '@khobar.id', hint: 'Tampil di flyer dan landing page.' }) + fld('WA admin (untuk pertanyaan)', 'kontakWa', p.kontakWa, { mode: 'tel', ph: '0812…' }) + '</div>' +

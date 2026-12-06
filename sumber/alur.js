@@ -24,7 +24,7 @@ function htmlRekening(r) {
     '<div class="detail-row"><span>Atas nama</span><b>' + h(r.nama || '-') + '</b></div>' : '') +
     (r.qris ? '<div style="text-align:center;margin-top:10px"><img src="' + r.qris + '" alt="QRIS" style="max-width:240px;width:100%;border-radius:12px;border:1px solid var(--garis)"><div class="hint">Atau pindai QRIS</div></div>' : '');
 }
-/** Halaman donasi: dua metode, transfer BSI dan DANA. */
+/** Halaman donasi & pembayaran kelas berbayar: dua metode, transfer BSI dan DANA. */
 function htmlDonasiMetode(r) {
   r = r || {};
   var bsi = r.no || r.qris, dana = r.danaNo;
@@ -42,7 +42,7 @@ function kartuBayar(d) {
   return '<div class="kartu" id="kartu-bayar"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15.5px">' + judul + '</b><div class="hint">Biaya kelas ' + rupiah(b.biaya) + '</div></div>' + chipBayar(b.status) + '</div>' +
     (b.status === 'ditolak' && b.catatan ? '<div class="peringatan" style="margin-top:10px">' + ik('awas') + '<span>' + h(b.catatan) + '</span></div>' : '') +
     (b.status === 'menunggu' ? '<p class="hint" style="margin-top:8px">Materi terbuka otomatis setelah admin memverifikasi pembayaran Anda. Bila salah kirim, Anda bisa mengirim ulang di bawah.</p>' : '<p class="hint" style="margin-top:8px">Transfer sesuai biaya, lalu kirim foto/tangkapan layar bukti transfer. Materi terbuka setelah diverifikasi admin.</p>') +
-    '<div style="margin-top:10px">' + htmlRekening(b.rekening) + '</div>' +
+    '<div style="margin-top:10px">' + htmlDonasiMetode(b.rekening) + '</div>' +
     '<div class="field" style="margin-top:12px"><label>Bukti transfer</label><input type="file" accept="image/*" id="in-bukti" class="input"></div>' +
     fld('Catatan (opsional)', 'catatanBayar', '', { ph: 'mis. transfer dari rekening a.n. …' }) +
     '<button class="btn btn-utama btn-blok" id="b-kirim-bukti">' + ik('unggah') + (b.status === 'belum' ? 'Kirim bukti transfer' : 'Kirim ulang bukti') + '</button></div>';
