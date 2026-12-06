@@ -30,7 +30,7 @@ Beranda · Angkatan · Kelas · Peserta · Lainnya (laptop: menu samping sama, d
 - [x] **Tahap 3 · Detail peserta** (1.29.0; isi ditata ulang, tetap lembar bawah, belum halaman penuh) (mockup `Detail-Peserta.html`): `lembarPeserta` jadi halaman penuh: kepala, Kirim WA (utama) + Kirim email,
   4 angka, Nilai tes + Reset per tes, Data peserta (+ Ubah), daftar "Kelola" (Pindahkan, Perpanjang, Atur ulang password, Tandai WA tidak aktif),
   Batalkan terpisah (merah). Bukti bayar & cetak sertifikat tetap bersyarat.
-- [ ] **Tahap 4 · Kelas & Materi** (mockup `Kelas.html`): pemilih kelas (+ Kelas baru), bilah "Konten siap x dari n", tab Unit & soal · Aturan · Promosi
+- [x] **Tahap 4 · Kelas & Materi** (1.30.0; unit per pekan + bilah siap; tab Aturan/Promosi belum) (mockup `Kelas.html`): pemilih kelas (+ Kelas baru), bilah "Konten siap x dari n", tab Unit & soal · Aturan · Promosi
   (Landing page, Tautan & QR, Flyer), tombol "Lihat sebagai peserta" di kepala. Unit dikelompokkan per pekan (bisa dilipat), satu baris per bab
   dengan status Materi / Tes.
 - [ ] **Tahap 5 · Pengaturan & Peserta** (mockup `Template-WA.html`): Template WA jadi daftar berkelompok (Sebelum/Selama/Akhir kelas/Lainnya),

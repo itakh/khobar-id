@@ -252,3 +252,54 @@ function isiDetailPeserta(p, d, tesList) {
     '.adm-dl span{color:var(--muted)}.adm-dl b{font-weight:500;text-align:right;overflow-wrap:anywhere}';
   document.head.appendChild(st);
 })();
+
+/* ================= tahap 4: Kelas & Materi ringkas (unit per pekan, bisa dilipat; satu baris per bab) ================= */
+function barSiapKelas(n, kurang) {
+  if (!n) return '';
+  var siap = n - kurang, pct = Math.round(siap * 100 / n);
+  return '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px"><b>Konten siap</b><span class="hint">' + siap + ' dari ' + n + ' unit</span></div>' +
+    '<div class="adm-bar" style="width:100%;height:6px"><i class="' + (kurang ? 'wr' : '') + '" style="width:' + pct + '%"></i></div>' +
+    (kurang ? '<p class="hint" style="margin-top:6px">' + kurang + ' unit belum lengkap; peserta melihat pesan "belum disiapkan" di unit itu.</p>' : '') + '</div>';
+}
+function unitSiap(u) { return u.tipe === 'materi' ? !!(u.konten || u.audio) : !!u.soal; }
+S.unitTutup = S.unitTutup || {};
+function grupUnitAdm(g, units, urut, grup) {
+  var pertamaKurang = (urut || []).filter(function (x) { return grup[x].some(function (u) { return !unitSiap(u); }); })[0];
+  var jdl = g === 'pemanasan' ? 'Bab 0 · Pemanasan' : g === 'akhir' ? 'Ujian akhir' : 'Pekan ' + g;
+  var siap = units.filter(unitSiap).length, semua = siap === units.length;
+  var tutup = S.unitTutup[g] === undefined ? (semua || g !== pertamaKurang) : S.unitTutup[g];
+  var st = function (u, label) { return '<button class="adm-st" data-u="' + u.id + '"><i class="' + (unitSiap(u) ? 'ok' : 'wr') + '"></i>' + label + '</button>'; };
+  var nama = function (u) { return h(u.judul && u.judul !== u.nama ? u.nama + ' · ' + u.judul : u.nama); };
+  var hari = function (u) { return u.pemanasan ? 'Pemanasan' : 'Hari ke-' + u.hariKe; };
+  var dipakai = {}, baris = [];
+  units.forEach(function (u) {
+    if (dipakai[u.id]) return;
+    if (u.tipe === 'materi') {
+      var tes = units.filter(function (x) { return x.tipe === 'tes_harian' && x.bab === u.bab && !dipakai[x.id] && !!x.pemanasan === !!u.pemanasan; })[0];
+      if (tes) dipakai[tes.id] = 1;
+      var ket = [u.audio ? 'audio' : '', u.konten ? 'ringkasan' : ''].filter(Boolean).join(' + ') || 'belum ada isi';
+      baris.push('<div class="adm-baris adm-unit"><span class="adm-no">' + (u.bab === '' || u.bab === undefined ? ik('buku', 'mini') : h(u.bab)) + '</span><span class="adm-baris-isi"><b>' + nama(u) + '</b><small>' + hari(u) + ' · ' + ket + (tes && tes.soal ? ' · ' + tes.soal + ' soal' : '') + '</small></span>' +
+        '<span class="adm-st-grup">' + st(u, 'Materi') + (tes ? st(tes, 'Tes') : '') + '</span></div>');
+    } else {
+      baris.push('<div class="adm-baris adm-unit"><span class="adm-no">' + ik(IKON_TIPE[u.tipe] || 'buku', 'mini') + '</span><span class="adm-baris-isi"><b>' + nama(u) + '</b><small>' + hari(u) + ' · ' + (u.soal ? u.soal + ' soal' : 'belum ada soal') + (u.wajib ? '' : ' · tidak dinilai') + '</small></span>' +
+        '<span class="adm-st-grup">' + st(u, 'Soal') + '</span></div>');
+    }
+    dipakai[u.id] = 1;
+  });
+  return '<div class="kartu adm-grup adm-pekan' + (tutup ? ' tutup' : '') + '" style="margin-top:12px"><button class="adm-baris adm-pekan-kepala" data-grup="' + h(g) + '"><span class="adm-baris-isi"><b style="font-weight:600;font-size:14.5px">' + jdl + '</b><small>' + units.length + ' unit</small></span>' +
+    '<span class="chip' + (semua ? ' merek' : '') + '">' + siap + '/' + units.length + ' siap</span>' + ik('kanan', 'mini') + '</button><div class="adm-pekan-isi">' + baris.join('') + '</div></div>';
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-grup]'); if (!b) return;
+  var sec = b.closest('.adm-pekan'); sec.classList.toggle('tutup'); S.unitTutup[b.dataset.grup] = sec.classList.contains('tutup');
+});
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.adm-pekan-isi{border-top:1px solid #EEF1F5}.adm-pekan.tutup .adm-pekan-isi{display:none}' +
+    '.adm-pekan-kepala>.i:last-child{transform:rotate(90deg);transition:transform .15s}.adm-pekan.tutup .adm-pekan-kepala>.i:last-child{transform:none}' +
+    '.adm-unit{cursor:default;min-height:58px}.adm-unit:hover{background:none}' +
+    '.adm-no{width:28px;height:28px;border-radius:8px;background:#F1F4F8;display:grid;place-items:center;font-size:12.5px;font-weight:600;color:#4A5570;flex:none}' +
+    '.adm-st-grup{display:flex;gap:6px;flex:none}.adm-st{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--garis);background:#fff;font:inherit;font-size:12px;font-weight:500;color:var(--ink);cursor:pointer}' +
+    '.adm-st i{width:7px;height:7px;border-radius:50%;background:var(--hijau)}.adm-st i.wr{background:var(--oranye)}';
+  document.head.appendChild(st);
+})();
