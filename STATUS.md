@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.25.0**, tampilan `khobar-online-1.31.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.25.0**, tampilan `khobar-online-1.31.1` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -18,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 6 Des 2026, Claude (claude.ai) — Peserta & Alumni dirapikan lagi atas keluhan Ustadz ("kayak belum berubah"): dua angka dalam satu kartu (`adm-angka-2`, ganti `stat-grid` di alumni.js), chip status pindah ke kanan baris (baris 84 → 62 px). Tampilan `khobar-online-1.31.1`; **Kode.gs perlu dipasang ulang? tidak**.
 
 - 6 Des 2026, Claude (claude.ai) — desain admin tahap 5: Template WA jadi daftar berkelompok (Sebelum/Selama/Akhir kelas/Lainnya) yang dibuka satu per satu (`<details>`), cuplikan baris pertama + chip "Diubah", daftar kata otomatis dilipat, tombol Simpan menempel di bawah; form `#f-tpl` & nama field tetap (pembungkus `bagianTemplateWa`). Peserta & Alumni: daftar jadi satu kartu bergaris (kelas `adm-daftar-akun`, satu edit di alumni.js). Tampilan `khobar-online-1.31.0`; **Kode.gs perlu dipasang ulang? tidak**. Semua tahap desain admin selesai.
 

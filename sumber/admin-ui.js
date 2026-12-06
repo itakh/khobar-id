@@ -340,3 +340,13 @@ bagianTemplateWa = (function (asli) {
     '.adm-daftar-akun>.baris .isi>span{font-size:12px}.adm-daftar-akun>.baris .chip{height:20px;font-size:11px;padding:0 8px}';
   document.head.appendChild(st);
 })();
+/* Peserta & Alumni: angka dalam satu kartu, chip status di kanan baris (bukan baris sendiri). */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.adm-angka-2{grid-template-columns:repeat(2,minmax(0,1fr))!important}.adm-angka-2 .adm-angka{border-bottom:0!important}.adm-angka-2 .adm-angka:last-child{border-right:0}' +
+    '.adm-daftar-akun>.baris .isi{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}' +
+    '.adm-daftar-akun>.baris .isi>b{grid-column:1;min-width:0;overflow-wrap:anywhere}.adm-daftar-akun>.baris .isi>span:first-of-type{grid-column:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.adm-daftar-akun>.baris .isi>span:nth-of-type(2) .chip{height:20px;font-size:10.5px;padding:0 7px}' +
+    '.adm-daftar-akun>.baris .isi>span:nth-of-type(2){grid-column:2;grid-row:1/3;margin-top:0!important;justify-content:flex-end}';
+  document.head.appendChild(st);
+})();

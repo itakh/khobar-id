@@ -45,7 +45,8 @@ VIEW.peserta = function (el) {
     if (FP.urut && FP.urut !== 'bawaan') aktif.push({ k: 'urut', t: 'Urut: ' + { nama: 'Nama A–Z', terbaru: 'Terbaru daftar', kelas: 'Terbanyak kelas' }[FP.urut] });
     var terfilter = FP.f !== 'semua' || aktif.length > 0 || !!FP.cari;
 
-    el.innerHTML = '<div class="stat-grid">' + stat('kartu', 'var(--merek-muda)', 'var(--merek)', d.akun.length, 'akun (' + nL + ' ikhwan · ' + nP + ' akhawat)') + stat('piagam', 'var(--aksen-muda)', 'var(--aksen-tua)', alumni, 'alumni (lulus ≥ 1 kelas)') + '</div>' +
+    el.innerHTML = '<div class="kartu adm-angka-grid adm-angka-2" style="margin:0 0 14px"><div class="adm-angka"><small>Akun peserta</small><b>' + d.akun.length + '</b><span>' + nL + ' ikhwan · ' + nP + ' akhawat</span></div>' +
+      '<div class="adm-angka"><small>Alumni</small><b>' + alumni + '</b><span>lulus minimal 1 kelas</span></div></div>' +
       '<div class="filter" style="margin:14px 0 10px">' + [['semua', 'Semua'], ['alumni', 'Alumni'], ['banyak', 'Ikut > 1 kelas (' + banyak + ')'], ['ikut', 'Sedang belajar']].map(function (x) { return '<button data-ff="' + x[0] + '" class="' + (FP.f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="adm-baris-cari"><input class="input" id="fp-cari" placeholder="Cari nama, WA, atau kota" value="' + h(FP.cari) + '">' +
         '<button class="btn btn-garis btn-kecil adm-btn-filter' + (FP.buka || aktif.length ? ' on' : '') + '" id="fp-buka-filter">' + ik('tabel', 'mini') + 'Filter' + (aktif.length ? '<span class="adm-hitung">' + aktif.length + '</span>' : '') + '</button></div>' +
