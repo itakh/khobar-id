@@ -4,12 +4,12 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.25.0**, tampilan `khobar-online-1.28.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.25.0**, tampilan `khobar-online-1.29.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
 ## Belum dikerjakan / gagasan
-- **Desain baru tampilan admin** (disetujui Ustadz 6 Des): tahap 1–2 selesai (1.26.0–1.28.0); tahap 3–5 belum. Rencana + mockup: `docs/desain-admin/README.md`. Kerjakan berurutan, rilis per tahap.
+- **Desain baru tampilan admin** (disetujui Ustadz 6 Des): tahap 1–3 selesai (1.26.0–1.29.0); tahap 4–5 belum. Rencana + mockup: `docs/desain-admin/README.md`. Kerjakan berurutan, rilis per tahap.
 - Arsip data angkatan yang sudah ditutup (perlu sebelum Angkatan 2 berjalan bersamaan; batas aman Apps Script ±200 peserta aktif bersamaan).
 - Keluhan aplikasi lambat (5 Des): langkah 1–5 sudah (tombol "Memproses…" + pesan tunggu, v1.23.1; materi langsung terbuka dari salinan di HP, v1.23.2; pemanas server `panaskanServer`, Kode.gs 1.24.0, pemicu sudah dipasang Ustadz; menu Rampingkan data, Kode.gs 1.25.0). Kelima langkah selesai. Pindah ke database sungguhan (mis. Neon + server baru) dipertimbangkan untuk Angkatan 2, bukan sekarang.
 - Penghitung japri di aplikasi (peringatan bila terlalu banyak chat baru per jam): sudah ditawarkan, belum diminta.
@@ -18,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 6 Des 2026, Claude (claude.ai) — desain admin tahap 3: isi `lembarPeserta` diganti `isiDetailPeserta` (admin-ui.js): kepala + chip, Kirim WA (utama)/email/sertifikat, 4 angka, Nilai tes (hanya yang sudah dikerjakan, tombol Reset), Data peserta, daftar Kelola, Batalkan terpisah. Atribut `data-aksi`/`data-reset`/`data-wa-tandai` dipertahankan, jadi semua penangan lama tetap jalan. Masih berupa lembar bawah (bukan halaman penuh). Tampilan `khobar-online-1.29.0`; **Kode.gs perlu dipasang ulang? tidak**. Berikutnya tahap 4 (Kelas & Materi).
 
 - 6 Des 2026, Claude (claude.ai) — desain admin tahap 2b: Dashboard angkatan pakai baris pil (Presensi grup, Pengingat WA, Peringkat, Pemanasan, Lainnya: Ubah angkatan / Sertifikat / Unduh rekap); kartu Pemanasan hanya tampil sebelum kelas mulai; di HP (≤700 px) tabel diganti daftar ringkas `daftarRingkasPeserta` (admin-ui.js), tabel tetap di laptop. Edit kecil di `admin.js` (VIEW.angkatan). Tampilan `khobar-online-1.28.0`; **Kode.gs perlu dipasang ulang? tidak**. Berikutnya tahap 3 (detail peserta halaman penuh).
 

@@ -27,7 +27,7 @@ Beranda · Angkatan · Kelas · Peserta · Lainnya (laptop: menu samping sama, d
     Unduh rekap pindah ke tombol ⋯ di kepala halaman. Kartu Pemanasan besar dihapus dari atas.
   - Daftar peserta di HP: baris ringkas (avatar, nama, L/P · kota, "Bab x/20" + bilah, keterangan bertitik), bukan tabel. Tabel tetap di laptop
     dengan kolom Nama, Kota, Bab, Tes, Nilai, Grup WA, Keterangan.
-- [ ] **Tahap 3 · Detail peserta** (mockup `Detail-Peserta.html`): `lembarPeserta` jadi halaman penuh: kepala, Kirim WA (utama) + Kirim email,
+- [x] **Tahap 3 · Detail peserta** (1.29.0; isi ditata ulang, tetap lembar bawah, belum halaman penuh) (mockup `Detail-Peserta.html`): `lembarPeserta` jadi halaman penuh: kepala, Kirim WA (utama) + Kirim email,
   4 angka, Nilai tes + Reset per tes, Data peserta (+ Ubah), daftar "Kelola" (Pindahkan, Perpanjang, Atur ulang password, Tandai WA tidak aktif),
   Batalkan terpisah (merah). Bukti bayar & cetak sertifikat tetap bersyarat.
 - [ ] **Tahap 4 · Kelas & Materi** (mockup `Kelas.html`): pemilih kelas (+ Kelas baru), bilah "Konten siap x dari n", tab Unit & soal · Aturan · Promosi

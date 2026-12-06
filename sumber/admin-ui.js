@@ -209,3 +209,46 @@ function daftarRingkasPeserta(list) {
     '@media(max-width:700px){.adm-tabel-p{display:none}.adm-daftar-p{display:block}}';
   document.head.appendChild(st);
 })();
+
+/* ================= tahap 3: detail peserta tertata (isi lembarPeserta) ================= */
+function isiDetailPeserta(p, d, tesList) {
+  var t = p.tertinggal || 0, sudah = tesList.filter(function (u) { return u.percobaan.length; }), belum = tesList.length - sudah.length;
+  var angka = function (label, nilai, sub, warna) { return '<div class="adm-angka"><small>' + label + '</small><b' + (warna ? ' style="color:' + warna + '"' : '') + '>' + nilai + '</b><span>' + sub + '</span></div>'; };
+  var baris = function (aksi, ikon, judul, sub, merah) {
+    return '<button class="adm-baris" ' + aksi + '><span class="adm-kotak' + (merah ? ' adm-merah' : '') + '">' + ik(ikon) + '</span><span class="adm-baris-isi"><b' + (merah ? ' style="color:var(--merah)"' : '') + '>' + judul + '</b><small>' + sub + '</small></span>' + (merah ? '' : ik('kanan', 'mini')) + '</button>';
+  };
+  return '<div class="adm-det-kepala"><span class="avatar ' + (p.jk === 'P' ? '' : 'm') + '" style="width:54px;height:54px;font-size:19px">' + h(inisial(p.nama)) + '</span><div style="min-width:0">' +
+      '<div class="hint">' + (p.jk === 'P' ? 'Akhawat' : 'Ikhwan') + (p.kota ? ' · ' + h(p.kota) : '') + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + chipStatus(p.status) + '<span class="chip">Percobaan ke-' + p.percobaanKe + '</span></div></div></div>' +
+    '<div class="adm-det-aksi"><button class="btn btn-utama" data-aksi="wa">' + ik('pesan', 'mini') + 'Kirim WA' + (p.saran ? ' (pengingat)' : '') + '</button>' +
+      (p.email ? '<a class="btn btn-garis" href="' + h(linkEmailWa(p)) + '">' + ik('surat', 'mini') + 'Kirim email</a>' : '') +
+      (p.status === 'lulus' ? '<button class="btn btn-aksen" data-aksi="sert">' + ik('piagam', 'mini') + 'Sertifikat</button>' : '') + '</div>' +
+    '<div class="kartu adm-angka-grid adm-det-angka">' +
+      angka('Bab disimak', p.babSelesai + '<small style="font-size:14px"> /' + p.totalBab + '</small>', t ? 'tertinggal ' + t + ' bab' : 'sesuai jadwal', null) +
+      angka('Tes wajib', p.tesSelesai + '<small style="font-size:14px"> /' + p.totalTes + '</small>', 'sudah dikerjakan', null) +
+      angka('Nilai akhir', fNilai(p.nilaiAkhir), 'sementara, nilai tertinggi dipakai', null) +
+      angka('Grup WhatsApp', p.grupPada ? 'Hadir' : 'Belum', p.grupPada ? 'presensi tercatat' : 'belum konfirmasi', p.grupPada ? '#2F7A55' : '#B85C00') + '</div>' +
+    '<p class="adm-label">Nilai tes</p>' +
+    (sudah.length ? '<div class="kartu adm-grup">' + sudah.map(function (u) {
+      return '<div class="adm-baris" style="cursor:default"><span class="adm-baris-isi"><b>' + h(u.nama) + '</b><small>Percobaan: ' + u.percobaan.map(function (c) { return fNilai(c.nilai); }).join(' · ') + '</small></span>' +
+        '<b style="font-size:15px;font-weight:600;margin-right:4px">' + (u.nilai === null ? '-' : fNilai(u.nilai)) + '</b><button class="btn btn-garis btn-kecil" data-reset="' + u.id + '">' + ik('ulang', 'mini') + 'Reset</button></div>';
+    }).join('') + '</div>' : '<div class="kartu hint">Belum ada tes yang dikerjakan.</div>') +
+    '<p class="hint" style="margin:6px 4px 0">' + (belum && sudah.length ? belum + ' tes lain belum dikerjakan. ' : '') + '"Reset" menghapus percobaan terakhir, sehingga peserta mendapat kembali satu kesempatan.</p>' +
+    '<p class="adm-label">Data peserta</p><div class="kartu adm-grup">' +
+      [['Nama di sertifikat', p.namaSertifikat], ['WhatsApp', fWa(p.wa) + (p.waTidakAktif ? ' (tidak aktif)' : '')], ['Email', p.email], ['Kota', p.kota], ['Pengalaman', p.pengalaman],
+        ['Batas waktu', d.periode ? 'toleransi s.d. ' + d.periode.tol + (p.batasKhusus ? ' (diperpanjang)' : '') : '-']].map(function (r) { return '<div class="adm-dl"><span>' + r[0] + '</span><b>' + h(r[1] || '-') + '</b></div>'; }).join('') + '</div>' +
+    '<p class="adm-label">Kelola</p><div class="kartu adm-grup">' +
+      baris('data-aksi="pindah"', 'lapis', 'Pindahkan ke angkatan lain', 'Riwayat tetap tersimpan') +
+      baris('data-aksi="perpanjang"', 'jam', 'Perpanjang batas waktu', 'Khusus peserta ini') +
+      baris('data-aksi="pw"', 'kunci2', 'Atur ulang password', 'Buat password sementara') +
+      baris('data-wa-tandai', 'awas', p.waTidakAktif ? 'Lepas tanda WA tidak aktif' : 'Tandai WA tidak aktif', 'Peserta melihat peringatan di Beranda') + '</div>' +
+    '<div class="kartu adm-grup" style="margin-top:12px">' + baris('data-aksi="batal"', 'x', 'Batalkan pendaftaran', 'Peserta keluar dari angkatan ini', true) + '</div>';
+}
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.adm-det-kepala{display:flex;gap:14px;align-items:center;margin-bottom:14px}' +
+    '.adm-det-aksi{display:flex;gap:8px;flex-wrap:wrap}.adm-det-aksi .btn{flex:1 1 140px}' +
+    '.adm-det-angka{margin-top:14px}.adm-dl{display:flex;justify-content:space-between;gap:16px;padding:11px 16px;font-size:13.5px}.adm-dl+.adm-dl{border-top:1px solid #EEF1F5}' +
+    '.adm-dl span{color:var(--muted)}.adm-dl b{font-weight:500;text-align:right;overflow-wrap:anywhere}';
+  document.head.appendChild(st);
+})();
