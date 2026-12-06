@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.25.0**, tampilan `khobar-online-1.25.1` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.25.0**, tampilan `khobar-online-1.25.2` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -18,7 +18,7 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
 
-- 6 Des 2026, Claude (claude.ai) — nama di sertifikat & transkrip dirapikan otomatis sebelum PDF dibuat: fungsi `rapikanNama` (sert.js). Kata KAPITAL SEMUA / kecil semua → Kapital Di Awal Kata; kata campuran (S.Pd) dibiarkan; setelah titik/tanda hubung ikut kapital, setelah apostrof tidak. Dipakai di `bukaSertifikat` (semua cetak, termasuk massal admin) dan lembar "Periksa nama di sertifikat" (isian awal tampil rapi, yang disimpan juga rapi). Catatan: "bin/binti" ikut menjadi "Bin/Binti". Tampilan `khobar-online-1.25.1` (Kode.gs tetap 1.25.0); **Kode.gs perlu dipasang ulang? tidak**.
+- 6 Des 2026, Claude (claude.ai) — nama di sertifikat & transkrip dirapikan otomatis sebelum PDF dibuat: fungsi `rapikanNama` (sert.js). Kata KAPITAL SEMUA / kecil semua → Kapital Di Awal Kata; kata campuran (S.Pd) dibiarkan; setelah titik/tanda hubung ikut kapital, setelah apostrof tidak. Dipakai di `bukaSertifikat` (semua cetak, termasuk massal admin) dan lembar "Periksa nama di sertifikat" (isian awal tampil rapi, yang disimpan juga rapi). Revisi 1.25.2 atas permintaan Ustadz: bin/binti/boru/van selalu huruf kecil (kecuali di awal nama), sesuai EYD. Tampilan `khobar-online-1.25.2` (Kode.gs tetap 1.25.0); **Kode.gs perlu dipasang ulang? tidak**.
 
 - 5 Des 2026, Claude (claude.ai) — langkah 5: menu Sheet "Rampingkan data…" (`rencanaRamping_`, `pindahArsip_`, `rampingkan_`; hapus sesi keluar/kedaluwarsa, Log >14 hari ke "Arsip Log", data uji admin ke arsip bila disetujui). Plus permintaan Ustadz: kecepatan audio 1×/1,5×/2× dan larangan melompat maju sebelum materi selesai (`bukaMateri`). `gas.js` kini punya `deleteRows`. Uji `uji15`, `e2e33`. **Kode.gs 1.25.0**, tampilan `khobar-online-1.25.0`; **Kode.gs perlu dipasang ulang? YA** (pemicu panaskanServer tetap, tidak perlu dipasang lagi).
 

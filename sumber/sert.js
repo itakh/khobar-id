@@ -62,9 +62,11 @@ function rataTk(list) { if (!list.length) return null; return Math.round(list.re
 function dalamAplikasiLain() { return /\bwv\b|FBAN|FBAV|Instagram|Line\/|; ?wv\)/i.test(navigator.userAgent); }
 /** Rapikan huruf besar-kecil nama untuk sertifikat: kata yang ditulis KAPITAL SEMUA atau kecil semua
  *  dijadikan Kapital Di Awal Kata. Kata campuran (mis. S.Pd, McDonald) dibiarkan. Setelah titik/tanda hubung
- *  huruf berikutnya ikut kapital (S.PD. → S.Pd., AL-FATIH → Al-Fatih); setelah apostrof tidak (MA'RUF → Ma'ruf). */
+ *  huruf berikutnya ikut kapital (S.PD. → S.Pd., AL-FATIH → Al-Fatih); setelah apostrof tidak (MA'RUF → Ma'ruf).
+ *  Sesuai EYD, bin/binti/boru/van selalu huruf kecil kecuali di awal nama. */
 function rapikanNama(nama) {
-  return String(nama || '').replace(/\s+/g, ' ').trim().split(' ').map(function (k) {
+  return String(nama || '').replace(/\s+/g, ' ').trim().split(' ').map(function (k, i) {
+    if (i > 0 && /^(bin|binti|boru|van)$/i.test(k)) return k.toLowerCase(); /* EYD: kata bermakna 'anak dari' huruf kecil */
     var huruf = k.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, '');
     if (!huruf || (huruf !== huruf.toUpperCase() && huruf !== huruf.toLowerCase())) return k;
     if (huruf.length === 1 && huruf === huruf.toUpperCase()) return k;
