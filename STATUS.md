@@ -9,10 +9,6 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
 ## Belum dikerjakan / gagasan
-- **[Diminta Ustadz 6 Des, untuk angkatan berikutnya] Alur pendaftaran lengkap.**
-  - Gratis: landing page → Daftar → formulir (WA **dan** email wajib) → lembar konfirmasi yang menegaskan WA & email sudah benar → **layar arahan masuk grup WA** (tombol grup sesuai jenis kelamin, langsung setelah daftar, bukan hanya di bawah Beranda) → peserta wajib ketuk tautan presensi yang disimpan di deskripsi grup (`?hadir=`) → menunggu kelas mulai.
-  - Berbayar: sama, tetapi sebelum tautan grup ada **halaman pembayaran yang mengunci** (login kapan pun, bahkan saat pendaftaran ditutup, hanya tampil halaman bayar) → unggah bukti → status menunggu verifikasi → admin memverifikasi → admin mengirim WA (atau email bila WA tidak aktif) berisi tautan halaman yang mengarahkan ke grup sesuai jenis kelamin → presensi di grup tercatat.
-  - Sebagian sudah ada (email wajib, konfirmasi nomor WA, kartu bayar, presensi `?hadir=`); perlu dicek ulang dan dilengkapi. Belum dikerjakan.
 - **Desain baru tampilan admin** (disetujui Ustadz 6 Des): tahap 1–5 selesai (1.26.0–1.31.0). Sisa kecil (opsional): angka "hari ke-n" di Beranda, tab Aturan/Promosi di Kelas, detail peserta halaman penuh, kartu pesan grup gaya baru. Rencana + mockup: `docs/desain-admin/README.md`. Kerjakan berurutan, rilis per tahap.
 - Arsip data angkatan yang sudah ditutup (perlu sebelum Angkatan 2 berjalan bersamaan; batas aman Apps Script ±200 peserta aktif bersamaan).
 - Keluhan aplikasi lambat (5 Des): langkah 1–5 sudah (tombol "Memproses…" + pesan tunggu, v1.23.1; materi langsung terbuka dari salinan di HP, v1.23.2; pemanas server `panaskanServer`, Kode.gs 1.24.0, pemicu sudah dipasang Ustadz; menu Rampingkan data, Kode.gs 1.25.0). Kelima langkah selesai. Pindah ke database sungguhan (mis. Neon + server baru) dipertimbangkan untuk Angkatan 2, bukan sekarang.
@@ -22,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 6 Des 2026, Claude (claude.ai) — alur pendaftaran lengkap: (1) lembar "Periksa kontak Anda" menegaskan WA **dan** email sebelum daftar; (2) kelas gratis: setelah daftar langsung `lembarMasukGrup` (2 langkah wajib: gabung grup sesuai jenis kelamin, lalu ketuk tautan presensi di **deskripsi grup**); (3) kelas berbayar: Beranda hanya menampilkan kartu bayar selama `fase === 'bayar'`, server mengosongkan `angkatan.grup` dan `hadirGrup` menolak sebelum lunas; setelah admin memverifikasi muncul `lembarKirimGrup` (WA, atau email bila WA tidak aktif) berisi tautan `?ke=grup` yang membuka `lembarMasukGrup` setelah login. Teks "disematkan" → "deskripsi grup" (template bawaan `hadir`; template yang sudah disimpan di Sheet tidak berubah). Uji `e2e34`. **Kode.gs 1.28.0**, tampilan `khobar-online-1.35.0`; **Kode.gs perlu dipasang ulang? YA**.
 
 - 6 Des 2026, Claude (claude.ai) — DANA juga tampil di kartu pembayaran kelas berbayar (`kartuBayar` memakai `htmlDonasiMetode`). Tampilan `khobar-online-1.34.1`; **Kode.gs perlu dipasang ulang? tidak** (cukup 1.27.0 dari catatan di bawah).
 

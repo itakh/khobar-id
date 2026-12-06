@@ -82,7 +82,7 @@ function lembarEmailBelum(a, d) {
     var grup = jk === 'P' ? a.grupAkhawat : a.grupIkhwan;
     return 'Assalamu\'alaikum warahmatullah.\n\nAnda terdaftar sebagai peserta ' + a.kelas + ' KHOBAR, ' + a.nama + ' (' + (jk === 'P' ? 'akhawat' : 'ikhwan') + '), yang dimulai ' + (a.mulaiLabel || '') + '. ' +
       'Kami belum mencatat Anda di grup WhatsApp angkatan, padahal info penting sebelum kelas dimulai dibagikan di sana.\n\n' +
-      '1. Bergabung ke grup ' + (jk === 'P' ? 'akhawat' : 'ikhwan') + ' lewat tautan ini:\n' + grup + '\n\n2. Setelah masuk, ketuk tautan presensi yang disematkan admin di grup.\n\n' +
+      '1. Bergabung ke grup ' + (jk === 'P' ? 'akhawat' : 'ikhwan') + ' lewat tautan ini:\n' + grup + '\n\n2. Setelah masuk, buka deskripsi grup dan ketuk tautan presensi di sana.\n\n' +
       'Bila nomor WhatsApp yang Anda daftarkan keliru, balas email ini dengan nomor yang benar.\n\nAplikasi kelas: ' + urlApp() + '\n\nJazakumullahu khairan.\nAdmin KHOBAR';
   };
   var blok = function (jk, judul) {

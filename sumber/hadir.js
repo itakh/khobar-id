@@ -42,7 +42,7 @@ kartuWaktu = (function (asli) {
     var html = asli(d), ak = d.angkatan;
     if (!ak || !ak.grup || ak.diGrup || ['menunggu', 'aktif', 'toleransi'].indexOf(d.status) < 0 || d.fase === 'bayar') return html;
     return html + '<div class="kartu kartu-hadir"><div style="display:flex;gap:12px;align-items:flex-start"><span class="inisial kotak" style="background:#E3F5EA;color:#178A4C;flex:none">' + ik('pesan') + '</span>' +
-      '<div style="flex:1;min-width:0"><b style="display:block;font-size:15px">Konfirmasi kehadiran di grup</b><p class="hint" style="margin-top:3px">Gabung ke grup ' + h(ak.nama) + ' (' + (S.boot.saya.jk === 'P' ? 'akhawat' : 'ikhwan') + '), lalu ketuk <b>tautan presensi</b> yang disematkan admin di grup. Info penting sebelum kelas dibagikan di sana.</p></div></div>' +
+      '<div style="flex:1;min-width:0"><b style="display:block;font-size:15px">Konfirmasi kehadiran di grup</b><p class="hint" style="margin-top:3px">Gabung ke grup ' + h(ak.nama) + ' (' + (S.boot.saya.jk === 'P' ? 'akhawat' : 'ikhwan') + '), lalu buka deskripsi grup dan ketuk <b>tautan presensi</b> di sana. Info penting sebelum kelas dibagikan di sana.</p></div></div>' +
       '<a class="btn btn-wa btn-blok" style="margin-top:12px" href="' + h(ak.grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Buka grup WhatsApp</a></div>';
   };
 })(kartuWaktu);

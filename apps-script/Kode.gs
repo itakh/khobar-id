@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.27.0';
+var VERSI = '1.28.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -849,7 +849,7 @@ function ringkas_(st, saya) {
     id: st.p.id, status: st.status, fase: st.fase, percobaanKe: +st.p.percobaan_ke || 1, nilaiAkhir: st.nilaiAkhir, nilaiSementara: nilaiSementara_(st), rinci: st.rinci, semuaTes: st.semuaTes,
     kelas: { id: st.kelas.id, kode: st.kelas.kode, nama: st.kelas.nama },
     aturan: { batasLulus: st.aturan.batas_lulus, bobot: st.aturan.bobot, kesempatan: st.aturan.kesempatan, jamRilis: st.aturan.jam_rilis },
-    angkatan: ak ? { id: ak.id, nama: ak.nama, grup: saya.jenis_kelamin === 'P' ? ak.link_grup_akhawat : ak.link_grup_ikhwan, diGrup: !!st.p.grup_pada } : null,
+    angkatan: ak ? { id: ak.id, nama: ak.nama, grup: st.fase === 'bayar' ? '' : (saya.jenis_kelamin === 'P' ? ak.link_grup_akhawat : ak.link_grup_ikhwan), diGrup: !!st.p.grup_pada } : null,
     periode: per ? { mulai: per.mulai, mulaiMs: per.mulaiMs, mulaiLabel: labelTgl_(per.mulai, true), normal: per.normal, normalMs: per.normalMs, normalLabel: labelTgl_(per.normal, true),
       tol: per.tol, tolMs: per.tolMs, tolLabel: labelTgl_(per.tol, true) } : null,
     progres: { materi: materi.filter(function (x) { return x.selesai; }).length, totalMateri: materi.length },
@@ -1302,12 +1302,13 @@ function kodeHadir_(ak) {
 AKSI.hadirGrup = function (d, saya) {
   var t = teks_(d.kode).toLowerCase(), jk = t.slice(-1).toUpperCase(), kode = t.slice(0, -1);
   var ak = kode.length >= 6 && (jk === 'L' || jk === 'P') && baca_('Angkatan').filter(function (a) { return teks_(a.kode_hadir).toLowerCase() === kode; })[0];
-  if (!ak) throw Galat('Tautan presensi ini tidak dikenal atau sudah diganti. Gunakan tautan terbaru yang disematkan admin di grup.');
+  if (!ak) throw Galat('Tautan presensi ini tidak dikenal atau sudah diganti. Gunakan tautan terbaru di deskripsi grup.');
   if (!isAdmin_(saya) && saya.jenis_kelamin && saya.jenis_kelamin !== jk) throw Galat('Tautan ini untuk grup ' + (jk === 'P' ? 'akhawat' : 'ikhwan') + '. Silakan bergabung ke grup ' + (jk === 'P' ? 'ikhwan' : 'akhawat') + ' ' + ak.nama + ', lalu ketuk tautan presensi di sana.');
   return kunciTulis_(function () {
     var p = baca_('Pendaftaran', true).filter(function (x) { return x.akun_id === saya.id && x.angkatan_id === ak.id && STATUS_TUTUP.indexOf(x.status) < 0; })
       .sort(function (a, b) { return (a.uji ? 1 : 0) - (b.uji ? 1 : 0); })[0];
     if (!p) throw Galat('Akun ini tidak terdaftar di ' + ak.nama + '. Pastikan Anda masuk dengan nomor WhatsApp yang dipakai saat mendaftar.');
+    if (!isAdmin_(saya) && +((baca_('Kelas').filter(function (k) { return k.id === p.kelas_id; })[0] || {}).biaya) > 0 && p.bayar_status !== 'terverifikasi' && p.status !== 'lulus') throw Galat('Pembayaran Anda belum terverifikasi. Selesaikan pembayaran di aplikasi dulu; tautan grup dikirim admin setelah pembayaran dicek.');
     var sudah = !!p.grup_pada;
     if (!sudah) ubah_('Pendaftaran', p, { grup_pada: Date.now() });
     return { pid: p.id, angkatan: ak.nama, sudah: sudah };

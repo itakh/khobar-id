@@ -84,6 +84,7 @@ function mulai() {
   if (q.info) return layarLanding(q.info === '1' ? '' : q.info);
   if (q.daftar && !S.token) return layarDaftar(q.daftar === '1' ? '' : q.daftar);
   if (q.daftar && S.token) { S.daftarTunda = q.daftar; history.replaceState(null, '', location.pathname); }
+  if (q.ke === 'grup') { try { store.set('kho_ke_grup', '1'); } catch (e) {} history.replaceState(null, '', location.pathname); }
   if (S.token) return muatBoot();
   layarMasuk();
 }
@@ -171,10 +172,12 @@ function layarDaftar(kelasAwal) {
       if (x.password !== x.ulang) return toast('Ulangan password tidak sama.', 'galat');
       var tombol = f.querySelector('button[type=submit]');
       /* baca ulang nomor dengan rapi: salah ketik lebih mudah terlihat */
-      lembar({ judul: 'Periksa nomor WhatsApp', tanpaFokus: true,
-        isi: '<p style="color:var(--muted)">Admin akan menghubungi Anda (tautan grup, info kelas) lewat nomor ini:</p><div class="nomor-cek">' + h(waRapi(x.wa)) + '</div>' +
-          '<p style="color:var(--muted)">Pastikan nomor ini <b>benar</b> dan <b>aktif di WhatsApp</b>. Nomor tidak bisa Anda ubah sendiri setelah mendaftar.</p>',
-        kaki: '<button class="btn btn-garis" data-batal>Perbaiki</button><button class="btn btn-utama" data-ok>Benar, daftar</button>',
+      lembar({ judul: 'Periksa kontak Anda', tanpaFokus: true,
+        isi: '<p style="color:var(--muted)">Admin akan menghubungi Anda (tautan grup, info kelas) lewat dua kontak ini. Mohon periksa sekali lagi:</p>' +
+          '<div class="sub-judul">Nomor WhatsApp</div><div class="nomor-cek">' + h(waRapi(x.wa)) + '</div>' +
+          '<div class="sub-judul">Email</div><div class="nomor-cek" style="font-size:17px;word-break:break-all">' + h(String(x.email).trim()) + '</div>' +
+          '<p style="color:var(--muted)">Pastikan nomor WhatsApp <b>benar dan aktif</b>, dan email <b>benar dan bisa Anda buka</b>. Bila WhatsApp tidak bisa dihubungi, admin memakai email. Keduanya tidak bisa Anda ubah sendiri setelah mendaftar.</p>',
+        kaki: '<button class="btn btn-garis" data-batal>Perbaiki</button><button class="btn btn-utama" data-ok>Keduanya benar, daftar</button>',
         pasang: function (l) { l.$('[data-ok]').onclick = function () { l.tutup(true); kirimDaftar(); }; } });
       var kirimDaftar = function () { proses(tombol, function () { return call('daftar', x); }).then(function (r) {
         store.set('kho_wa', x.wa); simpanToken(r.token); S.pid = r.pendaftaran.id; store.set('kho_pid', S.pid);
@@ -184,12 +187,30 @@ function layarDaftar(kelasAwal) {
   }).catch(function (e) { layarGalat(e.message, function () { layarDaftar(kelasAwal); }); });
 }
 function lembarSambut(p, b) {
-  var grup = b && b.angkatan && b.angkatan.grup;
+  if (!p.antre && b && b.fase === 'bayar') {
+    return lembar({ judul: 'Pendaftaran berhasil', tanpaFokus: true, isi: '<div class="layar-tengah" style="min-height:0;padding:0"><div><div style="background:var(--hijau-muda);color:var(--hijau);width:64px;height:64px;border-radius:20px;display:grid;place-items:center;margin:0 auto 12px">' + ik('centang') + '</div>' +
+      '<p style="margin-bottom:10px">Alhamdulillah, Anda terdaftar di <b>' + h(p.angkatan) + '</b>.</p>' +
+      '<p class="hint"><b>Langkah berikutnya: pembayaran.</b> Transfer biaya kelas, lalu kirim bukti transfernya di halaman berikut. Setelah admin mengecek pembayaran, tautan grup WhatsApp dikirim ke WhatsApp Anda (atau email bila WhatsApp tidak bisa dihubungi).</p></div></div>',
+      kaki: '<button class="btn btn-utama" data-batal>Ke halaman pembayaran</button>' });
+  }
+  if (!p.antre && b && b.angkatan && b.angkatan.grup) return lembarMasukGrup(b, true);
   lembar({ judul: 'Pendaftaran berhasil', tanpaFokus: true, isi: '<div class="layar-tengah" style="min-height:0;padding:0"><div><div class="ikon-besar" style="background:var(--hijau-muda);color:var(--hijau);width:64px;height:64px;border-radius:20px;display:grid;place-items:center;margin:0 auto 12px">' + ik('centang') + '</div>' +
     '<p style="margin-bottom:10px">Alhamdulillah. ' + (p.antre ? (p.penuh ? 'Kuota ' + h(p.penuh) + ' sudah penuh' : 'Angkatan yang sedang berjalan sudah dimulai') + ', jadi Anda masuk <b>daftar tunggu angkatan berikutnya</b>. Begitu angkatan baru dibuka, Anda otomatis terdaftar dan jadwalnya tampil di Beranda.' + (S.boot && S.boot.linkInfo ? ' Ikuti saluran info KHOBAR agar tidak ketinggalan kabarnya.' : '') :
-      'Anda terdaftar di <b>' + h(p.angkatan) + '</b>' + (b && b.periode ? ', mulai <b>' + h(b.periode.mulaiLabel) + '</b> pukul ' + h(String(b.aturan.jamRilis).replace(':', '.')) + ' WIB' : '') + '.') + '</p>' +
-    (grup ? '<p class="hint">Silakan bergabung ke grup WhatsApp angkatan untuk pengumuman.</p>' : '') + '</div></div>',
-    kaki: (grup ? '<a class="btn btn-wa" href="' + h(grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Gabung grup WA</a>' : p.antre && S.boot && S.boot.linkInfo ? '<a class="btn btn-wa" href="' + h(S.boot.linkInfo) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Ikuti saluran info</a>' : '') + '<button class="btn btn-utama" data-batal>Lanjut</button>' });
+      'Anda terdaftar di <b>' + h(p.angkatan) + '</b>' + (b && b.periode ? ', mulai <b>' + h(b.periode.mulaiLabel) + '</b> pukul ' + h(String(b.aturan.jamRilis).replace(':', '.')) + ' WIB' : '') + '.') + '</p></div></div>',
+    kaki: (p.antre && S.boot && S.boot.linkInfo ? '<a class="btn btn-wa" href="' + h(S.boot.linkInfo) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Ikuti saluran info</a>' : '') + '<button class="btn btn-utama" data-batal>Lanjut</button>' });
+}
+/** Arahan masuk grup WA (setelah daftar kelas gratis, atau dari tautan ?ke=grup yang dikirim admin setelah pembayaran diverifikasi). */
+function lembarMasukGrup(b, baruDaftar) {
+  var ak = b.angkatan, jk = S.boot.saya.jk === 'P' ? 'akhawat' : 'ikhwan';
+  var langkah = function (n, isi) { return '<div style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><span class="inisial" style="flex:none;width:28px;height:28px;font-size:13px">' + n + '</span><div style="flex:1;line-height:1.55">' + isi + '</div></div>'; };
+  lembar({ judul: baruDaftar ? 'Satu langkah lagi: masuk grup' : 'Masuk grup WhatsApp', tanpaFokus: true, isi:
+    (baruDaftar ? '<p style="margin-bottom:6px">Alhamdulillah, Anda terdaftar di <b>' + h(ak.nama) + '</b>' + (b.periode ? ', mulai <b>' + h(b.periode.mulaiLabel) + '</b>' : '') + '.</p>' : '<p style="margin-bottom:6px">Pembayaran Anda sudah terverifikasi. Jazakumullahu khairan.</p>') +
+    '<p style="color:var(--muted)">Semua info kelas dibagikan di grup WhatsApp. <b>Wajib</b> lakukan dua hal ini sekarang:</p>' +
+    langkah(1, 'Ketuk tombol hijau di bawah untuk <b>bergabung ke grup ' + h(ak.nama) + ' (' + jk + ')</b>.') +
+    langkah(2, 'Di grup, buka <b>deskripsi grup</b> (ketuk nama grup di bagian atas), lalu ketuk <b>tautan presensi</b> di sana agar kehadiran Anda tercatat.') +
+    '<p class="hint" style="margin-top:12px">Setelah itu, tunggu kelas dimulai. Jadwal dan hitung mundurnya tampil di Beranda.</p>',
+    kaki: '<button class="btn btn-garis" data-batal>Nanti</button><a class="btn btn-wa" href="' + h(ak.grup) + '" target="_blank" rel="noopener" data-grup>' + ik('pesan') + 'Gabung grup WA</a>',
+    pasang: function (l) { l.$('[data-grup]').addEventListener('click', function () { setTimeout(function () { l.tutup(true); }, 300); }); } });
 }
 
 /* ================= muat awal & kerangka ================= */
@@ -209,6 +230,12 @@ function muatBoot() {
     try { store.set(kunciSalinan(), JSON.stringify({ boot: b, beranda: S.beranda, waktu: Date.now() })); } catch (e) {}
     if (!cepat || (S.view === 'beranda' && !tumpukan.length && !UJ)) render();
     if (S.sambut) { lembarSambut(S.sambut, S.beranda); S.sambut = null; }
+    else if (store.get('kho_ke_grup') && !isAdmin()) {
+      store.del('kho_ke_grup');
+      var bg = S.beranda;
+      if (bg && bg.angkatan && bg.angkatan.grup) lembarMasukGrup(bg, false);
+      else if (bg && bg.fase === 'bayar') toast('Pembayaran Anda belum terverifikasi. Tautan grup muncul setelah admin mengecek pembayaran.', 'galat');
+    }
     else if (S.daftarTunda && !isAdmin()) { var kd = S.daftarTunda; S.daftarTunda = null; tawarkanKelas(kd); }
   }).catch(function (e) { if (cepat) tandaSegar(false); if (e.kode !== 'SESI') { if (cepat) toast('Gagal memperbarui: ' + e.message, 'galat'); else layarGalat(e.message, muatBoot); } });
 }
@@ -338,6 +365,13 @@ VIEW.beranda = function (el) {
   var kepala = '<div class="sapa"><small>' + sapaan() + '</small><h2>' + h(saya.nama) + '</h2></div>';
   if (!S.boot.pendaftaran.length) { el.innerHTML = kepala + kartuDaftarKelas(); pasangDaftarKelas(el); return; }
   pilihPendaftaran(el, function (d) {
+    if (d.fase === 'bayar') {
+      el.innerHTML = kepala + pemilihKelas() + '<div class="hint" style="margin:-8px 2px 12px">' + h(d.kelas.nama) + (d.angkatan ? ' · ' + h(d.angkatan.nama) : '') + '</div>' +
+        '<div class="info" style="margin-bottom:12px">' + ik('kunci2') + '<span>Materi, tes, dan tautan grup terbuka setelah pembayaran Anda <b>diverifikasi admin</b>.</span></div>' + kartuBayar(d);
+      pasangPemilihKelas(el, function () { VIEW.beranda(el); });
+      pasangKartuBayar(el, d, function () { VIEW.beranda(el); });
+      return;
+    }
     var ikut = ['menunggu', 'aktif', 'toleransi'].indexOf(d.status) >= 0, pr = d.progres;
     el.innerHTML = kepala + pemilihKelas() +
       '<div class="hint" style="margin:-8px 2px 12px">' + h(d.kelas.nama) + (d.angkatan ? ' · ' + h(d.angkatan.nama) : '') + (d.percobaanKe > 1 ? ' · percobaan ke-' + d.percobaanKe : '') + ' ' + chipStatus(d.status) + '</div>' +

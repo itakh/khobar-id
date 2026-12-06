@@ -296,7 +296,7 @@ function lembarPeserta(pid, dash, segarkan) {
         l.$$('[data-bayar]').forEach(function (b) {
           b.onclick = function () {
             if (b.dataset.bayar === 'terima') return konfirmasi({ judul: 'Verifikasi pembayaran?', pesan: 'Pastikan dana sudah masuk ke rekening. Setelah diverifikasi, materi terbuka untuk ' + h(p.nama) + '.', ya: 'Verifikasi' }).then(function (y) {
-              if (y) call('adminBayar', { pid: pid, terima: true }).then(function () { ulang('Pembayaran terverifikasi'); }, function (e) { toast(e.message, 'galat'); });
+              if (y) call('adminBayar', { pid: pid, terima: true }).then(function () { berubah = true; l.tutup(true); lembarKirimGrup(p, dash, function () { lembarPeserta(pid, dash, segarkan); }); }, function (e) { toast(e.message, 'galat'); });
             });
             lembar({ judul: 'Tolak bukti transfer', isi: '<form>' + fld('Alasan (dibaca peserta)', 'catatan', '', { wajib: 1, ph: 'mis. nominal kurang, gambar tidak terbaca' }) + '</form>', kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-hapus" data-ok>Tolak</button>',
               pasang: function (l2) { l2.$('[data-ok]').onclick = function () { var x = nilaiForm(l2.$('form')); proses(this, function () { return call('adminBayar', { pid: pid, terima: false, catatan: x.catatan }); }).then(function () { l2.tutup(true); ulang('Bukti ditolak, peserta diminta mengirim ulang'); }, function () {}); }; } });
@@ -577,4 +577,19 @@ function aturUlangPassword(akunId, nama) {
                 kaki: '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink(r.wa, pesan) + '">' + ik('pesan') + 'Kirim lewat WA</a><button class="btn btn-utama" data-batal>Tutup</button>' });
             }, function (e) { toast(e.message, 'galat'); });
           });
+}
+
+/** Setelah pembayaran diverifikasi: admin mengirim tautan halaman grup (?ke=grup) lewat WA, atau email bila WA tidak aktif. */
+function urlKeGrup() { return location.origin + location.pathname + '?ke=grup'; }
+function lembarKirimGrup(p, dash, lanjut) {
+  var ak = (dash && dash.angkatan) || {}, url = urlKeGrup();
+  var teks = 'Assalamu\'alaikum ' + p.nama + ',\n\nAlhamdulillah, pembayaran Anda untuk ' + (ak.nama || 'kelas') + ' sudah kami terima dan terverifikasi. Jazakumullahu khairan.\n\n' +
+    'Langkah berikutnya, wajib:\n1. Buka tautan ini lalu masuk dengan akun Anda. Tombol grup WhatsApp ' + (p.jk === 'P' ? 'akhawat' : 'ikhwan') + ' akan muncul:\n' + url + '\n\n2. Setelah masuk grup, buka deskripsi grup dan ketuk tautan presensi agar kehadiran Anda tercatat.\n\nAdmin KHOBAR';
+  var mail = p.email ? 'mailto:' + encodeURIComponent(p.email) + '?subject=' + encodeURIComponent('Pembayaran terverifikasi: tautan grup ' + (ak.nama || 'KHOBAR')) + '&body=' + encodeURIComponent(teks) : '';
+  var viaWa = !p.waTidakAktif && p.wa;
+  lembar({ judul: 'Kirim tautan grup', tanpaFokus: true, isi: '<p style="color:var(--muted);margin-bottom:10px">Pembayaran <b>' + h(p.nama) + '</b> terverifikasi. Kirim pesan berikut agar peserta masuk ke grup ' + (p.jk === 'P' ? 'akhawat' : 'ikhwan') + '.' + (viaWa ? '' : ' Nomor WA peserta ditandai tidak aktif, jadi dikirim lewat email.') + '</p>' +
+      '<div class="kartu" style="box-shadow:none;border:1.5px solid var(--garis);white-space:pre-wrap;font-size:13px;line-height:1.55">' + h(teks) + '</div>',
+    kaki: '<button class="btn btn-garis" data-batal>Nanti</button>' + (viaWa ? (mail ? '<a class="btn btn-garis" href="' + h(mail) + '">' + ik('surat', 'mini') + 'Email</a>' : '') + '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + h(waLink(wa62(p.wa), teks)) + '">' + ik('pesan') + 'Kirim WA</a>' :
+      (mail ? '<a class="btn btn-utama" href="' + h(mail) + '">' + ik('surat') + 'Kirim email</a>' : '<span class="hint">Peserta tidak punya email.</span>')),
+    saatTutup: lanjut });
 }
