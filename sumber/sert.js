@@ -60,10 +60,22 @@ function htmlTranskrip(s, L, G) {
 function rataTk(list) { if (!list.length) return null; return Math.round(list.reduce(function (a, x) { return a + (+x.nilai || 0); }, 0) / list.length * 10) / 10; }
 /** Pratinjau cetak: tiap peserta = halaman sertifikat lalu halaman transkrip (cocok untuk cetak bolak-balik). */
 function dalamAplikasiLain() { return /\bwv\b|FBAN|FBAV|Instagram|Line\/|; ?wv\)/i.test(navigator.userAgent); }
+/** Rapikan huruf besar-kecil nama untuk sertifikat: kata yang ditulis KAPITAL SEMUA atau kecil semua
+ *  dijadikan Kapital Di Awal Kata. Kata campuran (mis. S.Pd, McDonald) dibiarkan. Setelah titik/tanda hubung
+ *  huruf berikutnya ikut kapital (S.PD. → S.Pd., AL-FATIH → Al-Fatih); setelah apostrof tidak (MA'RUF → Ma'ruf). */
+function rapikanNama(nama) {
+  return String(nama || '').replace(/\s+/g, ' ').trim().split(' ').map(function (k) {
+    var huruf = k.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, '');
+    if (!huruf || (huruf !== huruf.toUpperCase() && huruf !== huruf.toLowerCase())) return k;
+    if (huruf.length === 1 && huruf === huruf.toUpperCase()) return k;
+    return k.toLowerCase().replace(/(^|[.\-])([a-zà-öø-ÿ])/g, function (m, a, b) { return a + b.toUpperCase(); });
+  }).join(' ');
+}
 function bukaSertifikat(d, judul, pilihan) {
   pilihan = pilihan || 'keduanya';
   var hal = [];
   d.sertifikat.forEach(function (s) {
+    s.nama = rapikanNama(s.nama);
     s.qr = qrSert(s);
     if (pilihan !== 'transkrip') hal.push(s);
     if (pilihan !== 'sertifikat') hal.push({ __html: htmlTranskrip(s, d.lembaga, d.gambar) });

@@ -190,7 +190,7 @@ function usulkanNamaArab(namaLatin) {
 function lembarCekNamaSertifikat(pid, d, judul) {
   var saya = S.boot.saya;
   var sert = (d.sertifikat && d.sertifikat[0]) || {};
-  var namaAwal = saya.namaSertifikat || sert.nama || saya.nama || '';
+  var namaAwal = rapikanNama(saya.namaSertifikat || sert.nama || saya.nama || '');
   var arabTersimpan = (saya.namaArab || sert.namaArab || '').trim();
   var dariUsulan = !arabTersimpan;
   var arabAwal = arabTersimpan || usulkanNamaArab(namaAwal);
@@ -233,7 +233,7 @@ function lembarCekNamaSertifikat(pid, d, judul) {
       };
       l.$('[data-ok]').onclick = function () {
         var x = nilaiForm(l.$('#f-cek-nama'));
-        var nm = String(x.namaSertifikat || '').trim(), ar = String(x.namaArab || '').trim();
+        var nm = rapikanNama(x.namaSertifikat), ar = String(x.namaArab || '').trim();
         if (!nm) return toast('Nama di sertifikat wajib diisi.', 'galat');
         var berubah = nm !== (saya.namaSertifikat || '') || ar !== (saya.namaArab || '');
         var lanjut = function () {
