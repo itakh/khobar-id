@@ -23,20 +23,25 @@ function rwPastikan() { if (!RW.siap || !RW.sentuh) return; while (RW.pos < rwDa
 /* ================= salinan materi & audio di HP ================= */
 /* Ringkasan bab yang pernah dibuka langsung tampil dari HP (diperbarui diam-diam di belakang).
    Audio yang sudah pernah diputar disimpan di HP, jadi pemutaran berikutnya tidak mengunduh ulang. */
-var callAsli = call, AUDIO_VER = {}, CACHE_AUDIO = 'khobar-audio-kelas-online';
+var callAsli = call, AUDIO_VER = {}, SEGAR_MATERI = {}, CACHE_AUDIO = 'khobar-audio-kelas-online';
 function kunciMateri(d) { return 'kh_c_materi|' + d.pid + '|' + d.unitId; }
 function kunciAudio(unitId) { return new URL('__audio/' + encodeURIComponent(unitId) + '?v=' + (AUDIO_VER[unitId] || ''), location.href).href; }
 call = function (aksi, data) {
   if (aksi === 'materiBuka') {
     var k = kunciMateri(data), lokal = ambilLokal(k);
     var segar = callAsli(aksi, data).then(function (m) { taruhLokal(k, m); if (m.audioVer) AUDIO_VER[data.unitId] = m.audioVer; return m; });
+    SEGAR_MATERI[data.unitId] = segar;
     if (lokal) { segar.catch(function () {}); if (lokal.audioVer) AUDIO_VER[data.unitId] = lokal.audioVer; return Promise.resolve(lokal); }
     return segar;
   }
   if (aksi === 'materiSelesai') return callAsli(aksi, data).then(function (r) {
     var k = kunciMateri(data), lokal = ambilLokal(k); if (lokal) { lokal.selesai = true; taruhLokal(k, lokal); } return r;
   });
-  if (aksi === 'audioAmbil' && window.caches && AUDIO_VER[data.unitId]) {
+  if (aksi === 'audioAmbil' && window.caches) {
+    /* Tunggu versi audio terbaru dari server dulu: salinan materi di HP bisa membawa versi lama (audio sudah diganti admin). */
+    var tunggu = SEGAR_MATERI[data.unitId] ? SEGAR_MATERI[data.unitId].catch(function () { return null; }) : Promise.resolve(null);
+    return tunggu.then(function () {
+    if (!AUDIO_VER[data.unitId]) return callAsli(aksi, data);
     var kunci = kunciAudio(data.unitId), wadah = null;
     var unduh = function () {
       return callAsli(aksi, data).then(function (a) {
@@ -49,6 +54,7 @@ call = function (aksi, data) {
     return caches.open(CACHE_AUDIO).then(function (c) { wadah = c; return c.match(kunci); }).catch(function () { return null; }).then(function (r) {
       if (!r) return unduh();
       return r.blob().then(function (b) { return b.size ? { url: URL.createObjectURL(b) } : unduh(); }, unduh);
+    });
     });
   }
   return callAsli(aksi, data);
