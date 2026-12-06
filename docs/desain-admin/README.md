@@ -15,6 +15,8 @@ Beranda · Angkatan · Kelas · Peserta · Lainnya (laptop: menu samping sama, d
 - [x] **Tahap 1** (tampilan 1.26.0): menu admin Beranda · Kelas · Peserta · Lainnya. Layar **Lainnya** (`VIEW.lainnya`): Akun saya,
   Testimoni & donasi, Sertifikat, Pembayaran & kontak, Template pesan WA, Google Sheet, Keluar. Pengaturan & Testimoni dibuka dari
   Lainnya dengan tombol kembali (pembungkus `VIEW.sertifikat` / `VIEW.testimoni`).
+- [x] **Tahap 2a** (1.27.0): menu Angkatan (`VIEW.daftarAk`) + Beranda "hari ini" (`berandaAdmin` baru di admin-ui.js). Hari ke-n belum ditampilkan (aturan hari aktif per kelas ada di server).
+- [ ] **Tahap 2b** (sisa tahap 2: tab Dashboard + daftar ringkas). Rincian tahap 2 semula:
 - [ ] **Tahap 2 · Angkatan + Beranda** (mockup `Main.html`, `Angkatan.html`, `Laptop-Angkatan.html`):
   - Menu **Angkatan** (`id: 'daftarAk'`): pindahkan daftar kartu angkatan + "Angkatan baru" dari `berandaAdmin` (admin.js).
   - **Beranda** jadi "hari ini": sapaan + tanggal hijriah, kartu angkatan berjalan (hari ke-n dari 24, bilah, tombol Ganti),

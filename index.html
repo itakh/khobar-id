@@ -5424,6 +5424,121 @@ VIEW.lainnya = function (el) {
   document.head.appendChild(st);
 })();
 
+/* ================= tahap 2a: menu Angkatan terpisah + Beranda "hari ini" ================= */
+menuSaya = (function (asli) {
+  return function () {
+    var m = asli(); if (!isAdmin()) return m;
+    m[0] = { id: 'beranda', t: 'Beranda', i: 'home' };
+    m.splice(1, 0, { id: 'daftarAk', t: 'Angkatan', i: 'grafik' });
+    return m;
+  };
+})(menuSaya);
+buka = (function (asli) {
+  return function (v) { if (isAdmin() && S.view === 'angkatan' && v === 'beranda') v = 'daftarAk'; asli(v); };
+})(buka);
+render = (function (asli) {
+  return function () {
+    asli();
+    if (!isAdmin() || S.view !== 'angkatan') return;
+    $$('[data-v]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === 'daftarAk'); });
+  };
+})(render);
+function kartuAngkatanAdm(a, d) {
+  var penuh = penuhKuota(a.info), pct = persenKuota(a.info);
+  var teksDaftar = a.fase === 'selesai' ? 'Angkatan ditutup' : (a.status === 'buka' ? (a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' : 'Pendaftar baru → antre') : a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf');
+  var warnaTitik = a.fase !== 'selesai' && a.status === 'buka' ? 'hijau' : (penuh ? 'oranye' : '');
+  return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + chipFase(a.fase) + '</div>' +
+    '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>' +
+    '<div class="adm-meta"><span><b style="color:var(--ink)">' + teksKuota(a.info) + '</b>' + (penuh ? ' · <span style="color:var(--oranye);font-weight:600">' + h(labelPenuh(a.info)) + '</span>' : '') + '</span>' +
+    '<span><i class="titik ' + warnaTitik + '"></i>' + h(teksDaftar) + '</span>' +
+    (a.jumlah && (a.grupIkhwan || a.grupAkhawat) && a.fase !== 'selesai' ? '<span>' + a.diGrup + '/' + a.jumlah + ' hadir di grup</span>' : '') + '</div>' +
+    (pct !== null ? '<div class="adm-bar-kuota' + (penuh ? ' penuh' : '') + '"><i style="width:' + pct + '%"></i></div>' : '') +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn btn-utama btn-kecil" data-dash="' + a.id + '">' + ik('grafik', 'mini') + 'Buka angkatan</button><button class="btn btn-garis btn-kecil" data-ubah-ak="' + a.id + '">' + ik('pensil', 'mini') + 'Ubah</button>' +
+    (penuh && d.antre ? '<button class="btn-teks-kecil" style="margin-left:auto" data-lihat-antre>' + d.antre + ' di daftar tunggu ›</button>' : '') + '</div></div>';
+}
+function pasangKartuAngkatan(el, d, ulang) {
+  $$('[data-dash]', el).forEach(function (b) { b.onclick = function () { S.akId = b.dataset.dash; buka('angkatan'); }; });
+  $$('[data-ubah-ak]', el).forEach(function (b) { b.onclick = function () { formAngkatan(d.angkatan.filter(function (a) { return a.id === b.dataset.ubahAk; })[0], d, ulang); }; });
+  $$('[data-lihat-antre]', el).forEach(function (b) { b.onclick = function () { lembarAntrean(ulang); }; });
+}
+VIEW.daftarAk = function (el) {
+  muatSegar(el, 'adminRingkas', {}, function (d) {
+    S.adminRingkas = d;
+    var ulang = function () { VIEW.daftarAk(el); };
+    el.innerHTML = '<div class="judul-bag" style="margin-top:0"><h2>' + d.angkatan.length + ' angkatan</h2><button class="btn btn-utama btn-kecil" id="b-ak-baru">' + ik('tambah', 'mini') + 'Angkatan baru</button></div>' +
+      (d.angkatan.length ? '<div class="daftar">' + d.angkatan.map(function (a) { return kartuAngkatanAdm(a, d); }).join('') + '</div>' : kosongHtml('lapis', 'Belum ada angkatan', 'Buat angkatan pertama untuk membuka pendaftaran.')) +
+      '<div class="kartu adm-grup" style="margin-top:14px"><button class="adm-baris" id="b-antre"><span class="adm-kotak">' + ik('daftar') + '</span><span class="adm-baris-isi"><b>Daftar tunggu</b><small>Pendaftar yang menunggu angkatan berikutnya</small></span><b style="font-weight:600">' + d.antre + '</b>' + ik('kanan', 'mini') + '</button></div>';
+    $('#b-ak-baru', el).onclick = function () { formAngkatan(null, d, ulang); };
+    $('#b-antre', el).onclick = function () { lembarAntrean(ulang); };
+    pasangKartuAngkatan(el, d, ulang);
+  });
+};
+function akBeranda(d) {
+  var jalan = d.angkatan.filter(function (a) { return a.fase !== 'selesai' && a.fase !== 'draf'; });
+  var pilih = jalan.filter(function (a) { return a.id === S.akBeranda; })[0];
+  if (!pilih) pilih = jalan.filter(function (a) { return a.fase === 'aktif' || a.fase === 'toleransi'; })[0] || jalan[0] || d.angkatan[0] || null;
+  return { a: pilih, semua: jalan };
+}
+function berandaAdmin(el) {
+  muatSegar(el, 'adminRingkas', {}, function (d) {
+    S.adminRingkas = d;
+    var ulang = function () { VIEW.beranda(el); }, pk = akBeranda(d), a = pk.a;
+    var hariIni = new Date(kini() + 7 * 3600e3), iso = hariIni.toISOString().slice(0, 10);
+    var tgl = hariIni.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), hj = tglHijri(iso);
+    var angka = function (label, nilai, sub, id, awas) {
+      return '<' + (id ? 'button id="' + id + '"' : 'div') + ' class="adm-angka">' + '<small>' + label + '</small><b' + (awas ? ' style="color:#B85C00"' : '') + '>' + nilai + '</b><span>' + sub + '</span></' + (id ? 'button' : 'div') + '>';
+    };
+    var adaGrup = a && (a.grupIkhwan || a.grupAkhawat);
+    el.innerHTML = '<div class="sapa"><small>' + h(tgl) + (hj ? ' · ' + h(hj) : '') + '</small><h2>' + sapaan() + ', ' + h(S.boot.saya.nama) + '</h2></div>' +
+      (a ? '<div class="kartu"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><p class="adm-label" style="margin:0">' + (a.fase === 'menunggu' ? 'Angkatan berikutnya' : 'Angkatan berjalan') + '</p>' +
+        '<b style="display:block;font-size:15.5px;margin-top:2px">' + h(a.kelas) + ' · ' + h(a.nama) + '</b></div>' + (pk.semua.length > 1 ? '<button class="btn btn-garis btn-kecil" id="b-ganti-ak">Ganti</button>' : chipFase(a.fase)) + '</div>' +
+        '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>' +
+        '<div style="margin-top:10px"><button class="btn-teks-kecil" data-dash="' + a.id + '">Buka angkatan ›</button></div></div>' +
+        '<div class="kartu adm-angka-grid">' + angka('Peserta', a.jumlah || 0, teksKuota(a.info)) + angka('Hadir di grup', adaGrup ? (a.diGrup || 0) : '–', adaGrup && a.jumlah ? Math.round((a.diGrup || 0) * 100 / a.jumlah) + '% dari peserta' : 'tautan grup belum diisi') +
+        angka('Daftar tunggu', d.antre, 'ketuk untuk melihat', 'r-antre') + angka('Akun peserta', d.akun, 'semua kelas') + '</div>' : '') +
+      '<div id="pesan-hari"></div>' +
+      (a ? '<div class="judul-bag"><h2>Perlu ditindaklanjuti</h2></div><div id="tindak"></div>' : kosongHtml('lapis', 'Belum ada angkatan', 'Buat angkatan di menu Angkatan.'));
+    muatPesanHari($('#pesan-hari', el));
+    if ($('#r-antre', el)) $('#r-antre', el).onclick = function () { lembarAntrean(ulang); };
+    if ($('#b-ganti-ak', el)) $('#b-ganti-ak', el).onclick = function () {
+      pilihanBawah('Tampilkan angkatan', pk.semua.map(function (x) { return { id: x.id, t: x.kelas + ' · ' + x.nama, sub: (FASE_AK[x.fase] || [x.fase])[0] }; }), a.id, function (id) { S.akBeranda = id; ulang(); });
+    };
+    pasangKartuAngkatan(el, d, ulang);
+    if (a) muatSegar($('#tindak', el), 'adminAngkatan', { id: a.id }, function (dd) {
+      var ps = dd.peserta, n = function (f) { return ps.filter(f).length; };
+      var baris = [
+        { id: 'tertinggal', ik: 'jam', w: 'oranye', n: n(function (p) { return p.tertinggal > 3; }), t: ' peserta tertinggal > 3 hari', s: 'Kirim pengingat WA sesuai progres' },
+        adaGrup ? { id: 'grup', ik: 'grup', w: 'oranye', n: n(function (p) { return !p.grupPada; }), t: ' belum hadir di grup WA', s: 'Email BCC, kontak .vcf, atau WA' } : null,
+        { id: 'wa', ik: 'awas', w: 'merah', n: n(function (p) { return p.waTidakAktif; }), t: ' nomor WA tidak aktif', s: 'Hubungi lewat email' },
+        { id: 'bayar', ik: 'kartu', w: 'oranye', n: n(function (p) { return p.bayar === 'menunggu'; }), t: ' pembayaran menunggu verifikasi', s: 'Periksa bukti transfer' },
+        { id: 'lulus', ik: 'piala', w: '', n: n(function (p) { return p.status === 'lulus'; }), t: ' peserta lulus', s: 'Sertifikat siap diunduh' }
+      ].filter(function (b) { return b && b.n; });
+      var box = $('#tindak', el); if (!box) return;
+      box.innerHTML = baris.length ? '<div class="kartu adm-grup">' + baris.map(function (b) {
+        return '<button class="adm-baris" data-tindak="' + b.id + '"><span class="adm-kotak' + (b.w ? ' adm-' + b.w : '') + '">' + ik(b.ik) + '</span><span class="adm-baris-isi"><b>' + b.n + b.t + '</b><small>' + b.s + '</small></span>' + ik('kanan', 'mini') + '</button>';
+      }).join('') + '</div>' : '<div class="kartu" style="display:flex;gap:10px;align-items:center">' + ik('centang') + '<span>Tidak ada yang perlu ditindaklanjuti. Alhamdulillah.</span></div>';
+      $$('[data-tindak]', box).forEach(function (b) {
+        b.onclick = function () {
+          var id = b.dataset.tindak;
+          S.fa = { jk: '', kota: '', grup: id === 'grup' ? 'belum' : '', pengalaman: '', wa: id === 'wa' ? 'tidak_aktif' : '', urut: 'nama', buka: false };
+          S.filterPeserta = id === 'tertinggal' || id === 'bayar' || id === 'lulus' ? id : 'semua'; S.cariPeserta = '';
+          S.akId = a.id; buka('angkatan');
+        };
+      });
+    });
+  });
+}
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.adm-angka-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;overflow:hidden;margin-top:12px}' +
+    '.adm-angka{display:flex;flex-direction:column;gap:1px;padding:14px 14px 14px 16px;background:none;border:0;text-align:left;font-family:inherit;color:var(--ink)}' +
+    '.adm-angka:nth-child(odd){border-right:1px solid #EEF1F5}.adm-angka:nth-child(-n+2){border-bottom:1px solid #EEF1F5}button.adm-angka{cursor:pointer}' +
+    '.adm-angka small{font-size:12px;color:var(--muted)}.adm-angka b{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}.adm-angka span{font-size:11.5px;color:var(--muted)}' +
+    '.adm-oranye{background:var(--oranye-muda);color:#B85C00}.adm-merah{background:var(--merah-muda);color:var(--merah)}#tindak .memuat{min-height:80px}' +
+    '@media(min-width:900px){.adm-angka-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.adm-angka{border-bottom:0!important;border-right:1px solid #EEF1F5}.adm-angka:last-child{border-right:0}}';
+  document.head.appendChild(st);
+})();
+
 mulai();
 
 </script>
