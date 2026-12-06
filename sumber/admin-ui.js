@@ -303,3 +303,40 @@ document.addEventListener('click', function (e) {
     '.adm-st i{width:7px;height:7px;border-radius:50%;background:var(--hijau)}.adm-st i.wr{background:var(--oranye)}';
   document.head.appendChild(st);
 })();
+
+/* ================= tahap 5: Template WA berupa daftar berkelompok + Peserta & Alumni ringkas ================= */
+bagianTemplateWa = (function (asli) {
+  var GRUP = [['Sebelum kelas', ['antre', 'mulai', 'hadir']], ['Selama kelas', ['materi', 'tes_harian', 'tertinggal', 'tes_pekanan', 'ujian', 'toleransi']],
+    ['Akhir kelas', ['remedial', 'lulus', 'daftar_lagi']], ['Lainnya', ['bayar', 'umum']]];
+  return function (p) {
+    var html = asli(p), hint = (html.match(/<p class="hint"[^>]*>[\s\S]*?<\/p>/) || [''])[0];
+    var label = {}; JENIS_WA.forEach(function (x) { label[x[0]] = x[1]; });
+    var dipakai = {}; GRUP.forEach(function (g) { g[1].forEach(function (k) { dipakai[k] = 1; }); });
+    var sisa = JENIS_WA.filter(function (x) { return !dipakai[x[0]]; }).map(function (x) { return x[0]; });
+    if (sisa.length) GRUP[3][1] = GRUP[3][1].concat(sisa);
+    var item = function (k) {
+      if (!label[k]) return '';
+      var teks = p['tpl_' + k] || TEMPLATE_WA[k] || '';
+      var cuplik = String(teks).split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^assalamu/i.test(x); })[0] || teks;
+      return '<details class="adm-tpl"><summary class="adm-baris"><span class="adm-baris-isi"><b>' + h(label[k]) + '</b><small class="adm-cuplik">' + h(cuplik) + '</small></span>' +
+        (p['tpl_' + k] ? '<span class="chip aksen">Diubah</span>' : '') + ik('kanan', 'mini') + '</summary><div class="adm-tpl-isi">' +
+        fld(label[k], 'tpl_' + k, p['tpl_' + k] || '', { tipe: 'textarea', ph: TEMPLATE_WA[k] }) + '</div></details>';
+    };
+    return '<div class="judul-bag"><h2>Template pesan WA</h2></div>' +
+      '<p class="hint" style="margin:0 4px 10px">Dipakai tombol <b>Kirim WA</b> di Pengingat WA dan detail peserta. Ketuk satu template untuk membukanya; kotak kosong = teks bawaan.</p>' +
+      '<form id="f-tpl">' + GRUP.map(function (g) { return '<p class="adm-label">' + g[0] + '</p><div class="kartu adm-grup">' + g[1].map(item).join('') + '</div>'; }).join('') +
+      '<details class="kartu adm-kata" style="margin-top:12px"><summary><b>Kata yang diisi otomatis</b></summary>' + hint + '</details>' +
+      '<div style="position:sticky;bottom:calc(var(--nav-h) + 8px);margin-top:14px"><button type="button" class="btn btn-utama btn-blok" id="b-simpan-tpl">' + ik('centang') + 'Simpan template</button></div></form>';
+  };
+})(bagianTemplateWa);
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.adm-tpl+.adm-tpl{border-top:1px solid #EEF1F5}.adm-tpl>summary{list-style:none}.adm-tpl>summary::-webkit-details-marker{display:none}' +
+    '.adm-tpl>summary>.i:last-child{transition:transform .15s}.adm-tpl[open]>summary>.i:last-child{transform:rotate(90deg)}' +
+    '.adm-cuplik{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.adm-tpl-isi{padding:0 16px 14px}.adm-tpl-isi .fld label{display:none}.adm-tpl-isi textarea{min-height:180px}' +
+    '.adm-kata summary{cursor:pointer;list-style:none}.adm-kata .hint{margin:10px 0 0!important}@media(min-width:900px){.btn-blok#b-simpan-tpl{width:auto}}' +
+    '.adm-daftar-akun{gap:0;background:#fff;border:1px solid var(--garis);border-radius:16px;overflow:hidden}' +
+    '.adm-daftar-akun>.baris{border:0;border-radius:0;box-shadow:none;margin:0;padding:10px 14px;min-height:62px}.adm-daftar-akun>.baris+.baris{border-top:1px solid #EEF1F5}' +
+    '.adm-daftar-akun>.baris .isi>span{font-size:12px}.adm-daftar-akun>.baris .chip{height:20px;font-size:11px;padding:0 8px}';
+  document.head.appendChild(st);
+})();

@@ -33,7 +33,11 @@ Beranda · Angkatan · Kelas · Peserta · Lainnya (laptop: menu samping sama, d
 - [x] **Tahap 4 · Kelas & Materi** (1.30.0; unit per pekan + bilah siap; tab Aturan/Promosi belum) (mockup `Kelas.html`): pemilih kelas (+ Kelas baru), bilah "Konten siap x dari n", tab Unit & soal · Aturan · Promosi
   (Landing page, Tautan & QR, Flyer), tombol "Lihat sebagai peserta" di kepala. Unit dikelompokkan per pekan (bisa dilipat), satu baris per bab
   dengan status Materi / Tes.
-- [ ] **Tahap 5 · Pengaturan & Peserta** (mockup `Template-WA.html`): Template WA jadi daftar berkelompok (Sebelum/Selama/Akhir kelas/Lainnya),
+- [x] **Tahap 5 · Pengaturan & Peserta** (1.31.0; template dibuka di tempat dengan `<details>`, bukan lembar) (mockup `Template-WA.html`): Template WA jadi daftar berkelompok (Sebelum/Selama/Akhir kelas/Lainnya),
   ketuk untuk mengubah satu template di lembar. Peserta & Alumni pakai baris ringkas seperti daftar peserta angkatan.
+
+## Sisa kecil (opsional)
+- Angka "hari ke-n dari 24" di Beranda (perlu dikirim server, karena aturan hari aktif per kelas).
+- Tab Aturan / Promosi di Kelas & Materi; detail peserta sebagai halaman penuh; kartu Pesan grup bergaya mockup (tombol ikon Ubah/Salin/Tandai).
 
 Uji setiap tahap dengan server tiruan (lihat `sumber/README.md`) di lebar 390 px dan 1366 px.

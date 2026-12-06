@@ -58,7 +58,7 @@ VIEW.peserta = function (el) {
         '</div><div class="adm-panel-kaki"><span class="hint">Menampilkan ' + list.length + ' dari ' + d.akun.length + ' orang</span>' + (terfilter ? '<button class="btn btn-teks btn-kecil" id="fp-reset">Reset filter</button>' : '') + '</div></div>' : '') +
       (aktif.length ? '<div class="adm-chip-aktif">' + aktif.map(function (c) { return '<button class="chip" data-hapus-fp="' + c.k + '">' + h(c.t) + ik('x', 'mini') + '</button>'; }).join('') + '<button class="btn-teks-kecil" id="fp-reset-chip" style="color:var(--muted)">Reset</button></div>' : '') +
       '<div class="judul-bag"><h2>' + (terfilter ? list.length + ' dari ' + d.akun.length + ' orang' : list.length + ' orang') + '</h2><button class="btn btn-garis btn-kecil" id="fp-csv"' + (list.length ? '' : ' disabled') + '>' + ik('unduh', 'mini') + (terfilter ? 'Unduh hasil filter' : 'Unduh CSV') + '</button></div>' +
-      (list.length ? '<div class="daftar">' + list.map(function (a) {
+      (list.length ? '<div class="daftar adm-daftar-akun">' + list.map(function (a) {
         return '<button class="baris" data-akun="' + a.id + '"><span class="avatar ' + (a.jk === 'P' ? '' : 'm') + '">' + h(inisial(a.nama)) + '</span><span class="isi"><b>' + h(a.nama) + '</b><span>' + (a.jk === 'P' ? 'Akhawat' : 'Ikhwan') + ' · ' + h(a.kota || '-') + ' · ' + a.riwayat.length + ' pendaftaran</span>' +
           (badgeAlumni(a) ? '<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">' + badgeAlumni(a) + '</span>' : '') + '</span><span class="kanan">' + ik('kanan') + '</span></button>';
       }).join('') + '</div>' : kosongHtml('kartu', 'Tidak ada yang cocok', 'Ubah filter atau kata pencarian.'));
