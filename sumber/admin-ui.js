@@ -350,3 +350,41 @@ bagianTemplateWa = (function (asli) {
     '.adm-daftar-akun>.baris .isi>span:nth-of-type(2){grid-column:2;grid-row:1/3;margin-top:0!important;justify-content:flex-end}';
   document.head.appendChild(st);
 })();
+
+/* ================= detail akun (Peserta & Alumni): tindakan berupa daftar ================= */
+function tindakanAkunAdm(a) {
+  var r = function (attr, ikon, judul, sub, merah, tag) {
+    tag = tag || 'button';
+    return '<' + tag + ' class="adm-baris" ' + attr + '><span class="adm-kotak' + (merah ? ' adm-merah' : '') + '">' + ik(ikon) + '</span><span class="adm-baris-isi"><b' + (merah ? ' style="color:var(--merah)"' : '') + '>' + judul + '</b><small>' + sub + '</small></span>' + (merah ? '' : ik('kanan', 'mini')) + '</' + tag + '>';
+  };
+  return '<p class="adm-label">Kelola akun</p><div class="kartu adm-grup">' +
+    r('data-ubah-akun', 'pensil', 'Ubah data', 'Nama, nama sertifikat, nomor WA, kota, email') +
+    (a.email ? r('href="' + h(linkEmailWa(a)) + '"', 'surat', 'Kirim email', h(a.email), false, 'a') : '') +
+    r('data-wa-tandai', 'awas', a.waTidakAktif ? 'Lepas tanda WA tidak aktif' : 'Tandai WA tidak aktif', 'Peserta melihat peringatan di Beranda') +
+    r('data-pw-akun', 'kunci2', 'Atur ulang password', 'Buat password sementara') +
+    r('data-tahan', 'kunci', 'Tahan pendaftaran', 'Cegah ikut angkatan berikutnya') + '</div>' +
+    '<div class="kartu adm-grup" style="margin-top:12px">' + r('data-hapus-akun', 'sampah', 'Hapus akun', 'Akun dan riwayatnya dihapus', true) + '</div>';
+}
+
+/* ================= kunci ketukan ganda di halaman admin =================
+   Tombol yang baru diketuk dikunci (redup) sampai lembar/halaman yang diminta muncul, atau paling lama 8 detik,
+   supaya ketukan kedua tidak membuka halaman yang sama dua kali. */
+(function () {
+  var kunci = null, t = null;
+  function lepas() { if (kunci) { kunci.classList.remove('adm-tunggu'); kunci = null; } clearTimeout(t); }
+  document.addEventListener('click', function (e) {
+    if (!S.boot || !isAdmin() || !e.target.closest) return;
+    var el = e.target.closest('[data-p],[data-akun],[data-dash],[data-u],[data-ln],[data-tindak],[data-ke-ak],.adm-pil-aksi button,.adm-baris,.btn');
+    if (!el || el.closest('#ujian')) return;
+    if (kunci === el) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    lepas(); kunci = el; el.classList.add('adm-tunggu'); t = setTimeout(lepas, 8000);
+  }, true);
+  var amati = function () { setTimeout(lepas, 250); };
+  var ob = new MutationObserver(amati);
+  ob.observe(document.getElementById('lembar-akar'), { childList: true });
+  ob.observe(document.getElementById('app'), { childList: true });
+  ob.observe(document.getElementById('toast'), { childList: true, characterData: true, subtree: true });
+  var st = document.createElement('style');
+  st.textContent = '.adm-tunggu{opacity:.6;cursor:progress}';
+  document.head.appendChild(st);
+})();

@@ -101,7 +101,7 @@ function lembarAkun(a, d, ulang) {
     (a.tahan && a.tahan.length ? '<div class="sub-judul">Pendaftaran ditahan</div>' + a.tahan.map(function (t) {
       return '<div class="peringatan" style="align-items:flex-start">' + ik('kunci') + '<span style="flex:1"><b>' + h(t.kelas) + '</b>: ' + (t.n ? t.n + ' angkatan berikutnya' + (t.tertahan.length ? ' (' + h(t.tertahan.join(', ')) + (t.tertahan.length < t.n ? ', …' : '') + ')' : '') : 'sampai dicabut') + ' · sejak ' + fTglJam(t.sejak) + (t.berakhir ? ' · <b>sudah berakhir</b>' : '') + (t.alasan ? '<br><span class="hint">' + h(t.alasan) + '</span>' : '') + '</span><button class="btn btn-garis btn-kecil" data-cabut="' + h(t.kelasId) + '">Cabut</button></div>';
     }).join('') : '') +
-    '<div class="sub-judul">Tindakan</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-garis btn-kecil" data-ubah-akun>' + ik('pensil', 'mini') + 'Ubah data</button>' + tombolKontakAdmin(a) + '<button class="btn btn-garis btn-kecil" data-pw-akun>' + ik('kunci2', 'mini') + 'Atur ulang password</button><button class="btn btn-garis btn-kecil" data-tahan>' + ik('kunci', 'mini') + 'Tahan pendaftaran</button><button class="btn btn-garis btn-kecil" data-hapus-akun style="color:var(--merah)">' + ik('sampah', 'mini') + 'Hapus akun</button></div>',
+    tindakanAkunAdm(a),
     kaki: '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink(a.wa, 'Assalamu\'alaikum ' + a.nama + ', ') + '">' + ik('pesan') + 'Chat WA</a><button class="btn btn-utama" data-batal>Tutup</button>',
     pasang: function (l) {
       l.$$('[data-ke-ak]').forEach(function (b) { b.onclick = function () { l.tutup(true); S.akId = b.dataset.keAk; buka('angkatan'); }; });
