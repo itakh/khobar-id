@@ -24,6 +24,15 @@ function htmlRekening(r) {
     '<div class="detail-row"><span>Atas nama</span><b>' + h(r.nama || '-') + '</b></div>' : '') +
     (r.qris ? '<div style="text-align:center;margin-top:10px"><img src="' + r.qris + '" alt="QRIS" style="max-width:240px;width:100%;border-radius:12px;border:1px solid var(--garis)"><div class="hint">Atau pindai QRIS</div></div>' : '');
 }
+/** Halaman donasi: dua metode, transfer BSI dan DANA. */
+function htmlDonasiMetode(r) {
+  r = r || {};
+  var bsi = r.no || r.qris, dana = r.danaNo;
+  if (!bsi && !dana) return htmlRekening(r);
+  return (bsi ? '<div class="sub-judul">Transfer ' + h(r.bank || 'bank') + '</div>' + htmlRekening(r) : '') +
+    (dana ? '<div class="sub-judul">DANA</div><div class="detail-row"><span>No. DANA</span><b>' + h(r.danaNo) + ' <button type="button" class="btn btn-teks btn-kecil" data-salin-rek="' + h(r.danaNo) + '">' + ik('salin', 'mini') + 'Salin</button></b></div>' +
+      '<div class="detail-row"><span>Atas nama</span><b>' + h(r.danaNama || r.nama || '-') + '</b></div>' : '');
+}
 function pasangSalinRek(akar) { $$('[data-salin-rek]', akar).forEach(function (b) { b.onclick = function () { salin(b.dataset.salinRek); }; }); }
 var LABEL_BAYAR = { belum: ['Belum bayar', 'oranye'], menunggu: ['Menunggu verifikasi', 'aksen'], ditolak: ['Bukti ditolak', 'merah'], terverifikasi: ['Lunas', 'hijau'] };
 function chipBayar(s) { var x = LABEL_BAYAR[s] || [s, '']; return '<span class="chip ' + x[1] + '">' + h(x[0]) + '</span>'; }
@@ -75,14 +84,14 @@ function lembarUlasan(pid, nama) {
         proses(this, function () { return call('ulasanKirim', { pid: pid, rating: rating, testimoni: x.testimoni, saran: x.saran, izin: x.izin }); }).then(function (r) {
           l.tutup(true); toast('Jazakumullahu khairan atas penilaiannya', 'sukses');
           var dn = r.donasi;
-          if (dn && dn.rekening && (dn.rekening.no || dn.rekening.qris)) lembarDonasi(pid, nama, dn); else cetakSertifikatSaya(pid, nama);
+          if (dn && dn.rekening && (dn.rekening.no || dn.rekening.qris || dn.rekening.danaNo)) lembarDonasi(pid, nama, dn); else cetakSertifikatSaya(pid, nama);
         }, function () {});
       };
     } });
 }
 function lembarDonasi(pid, nama, dn) {
   lembar({ judul: 'Dukung program ini (opsional)', isi: '<p style="margin:-4px 0 12px;line-height:1.6">' + h(dn.pesan || 'Kelas ini gratis dan insyaallah akan tetap gratis. Bila Anda ingin ikut membantu terselenggaranya kelas-kelas berikutnya, donasi berapa pun kami terima dengan senang hati. Tidak berdonasi pun tidak apa-apa.') + '</p>' +
-    htmlRekening(dn.rekening) + '<div class="sub-judul">Sudah berdonasi? (opsional)</div><form><div class="grid2">' + fld('Nominal', 'nominal', '', { mode: 'numeric', ph: 'mis. 50000' }) + fld('Catatan', 'catatan', '', { ph: 'opsional' }) + '</div></form>',
+    htmlDonasiMetode(dn.rekening) + '<div class="sub-judul">Sudah berdonasi? (opsional)</div><form><div class="grid2">' + fld('Nominal', 'nominal', '', { mode: 'numeric', ph: 'mis. 50000' }) + fld('Catatan', 'catatan', '', { ph: 'opsional' }) + '</div></form>',
     kaki: '<button class="btn btn-garis" data-lewati>Lewati, unduh sertifikat</button><button class="btn btn-utama" data-ok>' + ik('centang') + 'Konfirmasi & unduh</button>',
     pasang: function (l) {
       pasangSalinRek(l.el);

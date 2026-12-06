@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.26.0';
+var VERSI = '1.27.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1867,7 +1867,7 @@ function nomorSertifikat_(k, ak, p) {
 }
 function predikat_(n) { n = +n || 0; return n >= 100 ? "Mumtaz Murtafi'" : n >= 90 ? 'Mumtaz' : n >= 80 ? 'Jayyid Jiddan' : n >= 70 ? 'Jayyid' : n >= 60 ? 'Maqbul' : 'Rasib'; }
 var BAWAAN_SERT = { namaLembaga: 'KHOBAR', subjudul: 'Kelas Halaqoh Bahasa Arab', kota: '', tampilNilai: 'predikat', pengajarNama: '', pengajarJabatan: 'Pengajar', pimpinanNama: '', pimpinanJabatan: '',
-  bankNama: '', rekeningNo: '', rekeningNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '', linkPanduan: '', sapaan: 'Ikhwah wa akhawat fillah' };
+  bankNama: '', rekeningNo: '', rekeningNama: '', danaNo: '', danaNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '', linkPanduan: '', sapaan: 'Ikhwah wa akhawat fillah' };
 var GAMBAR_SERT = ['pengajar', 'pimpinan', 'stempel', 'qris'];
 function pengaturan_() {
   var o = {}; Object.keys(BAWAAN_SERT).forEach(function (k) { o[k] = BAWAAN_SERT[k]; });
@@ -1965,7 +1965,7 @@ adminAksi_('adminGambarSimpan', function (d) {
 /* ================= pembayaran, ulasan, donasi, landing page ================= */
 function infoRekening_() {
   var p = pengaturan_();
-  return { bank: p.bankNama, no: p.rekeningNo, nama: p.rekeningNama, qris: gambar_('qris'), kontakWa: p.kontakWa };
+  return { bank: p.bankNama, no: p.rekeningNo, nama: p.rekeningNama, qris: gambar_('qris'), kontakWa: p.kontakWa, danaNo: p.danaNo, danaNama: p.danaNama };
 }
 /** Berkas (bukti transfer) disimpan di tab Berkas, dipecah per 40.000 karakter. */
 function simpanBerkas_(kunci, data) {
