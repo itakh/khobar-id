@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.28.0';
+var VERSI = '1.29.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1210,6 +1210,7 @@ function angkatanPublik_(ak) {
   var per = mulai ? periode_({}, ak, at) : null, pm = jadwalPemanasan_(ak);
   return { id: ak.id, kelasId: ak.kelas_id, kelas: k.nama || ak.kelas_id, nama: ak.nama, mulai: mulai, mulaiLabel: mulai ? labelTgl_(mulai, true) : 'belum diisi',
     batasNormal: tgl_(ak.batas_normal), batasToleransi: tgl_(ak.batas_toleransi), normalLabel: per ? labelTgl_(per.normal, true) : '', tolLabel: per ? labelTgl_(per.tol, true) : '',
+    periode: per ? { mulai: per.mulai, mulaiMs: per.mulaiMs, normal: per.normal, normalMs: per.normalMs, tol: per.tol, tolMs: per.tolMs } : null,
     pemanasanBuka: pm.buka, pemanasanTutup: pm.tutup, pemanasanBukaLabel: pm.bukaLabel, pemanasanTutupLabel: pm.tutupLabel,
     grupIkhwan: ak.link_grup_ikhwan || '', grupAkhawat: ak.link_grup_akhawat || '', status: String(ak.status || 'draf').toLowerCase(), kuota: kuota_(ak), terisi: isiAngkatan_(ak), kuotaJk: kuotaDipisah_(ak), kuotaL: angkaKuota_(ak.kuota_l), kuotaP: angkaKuota_(ak.kuota_p), info: infoKuota_(ak),
     fase: !per ? 'draf' : Date.now() < per.mulaiMs ? 'menunggu' : Date.now() <= per.normalMs ? 'aktif' : Date.now() <= per.tolMs ? 'toleransi' : 'selesai' };

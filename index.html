@@ -5503,7 +5503,7 @@ function kartuAngkatanAdm(a, d) {
   var teksDaftar = a.fase === 'selesai' ? 'Angkatan ditutup' : (a.status === 'buka' ? (a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' : 'Pendaftar baru → antre') : a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf');
   var warnaTitik = a.fase !== 'selesai' && a.status === 'buka' ? 'hijau' : (penuh ? 'oranye' : '');
   return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + (a.status === 'arsip' ? '<span class="chip">Diarsipkan</span>' : chipFase(a.fase)) + '</div>' +
-    '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>' +
+    (a.periode && a.status !== 'arsip' && a.fase !== 'selesai' ? '<div style="margin-top:14px">' + garisWaktu(a.periode) + '</div>' : '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>') +
     '<div class="adm-meta"><span><b style="color:var(--ink)">' + teksKuota(a.info) + '</b>' + (penuh ? ' · <span style="color:var(--oranye);font-weight:600">' + h(labelPenuh(a.info)) + '</span>' : '') + '</span>' +
     '<span><i class="titik ' + warnaTitik + '"></i>' + h(teksDaftar) + '</span>' +
     (a.jumlah && (a.grupIkhwan || a.grupAkhawat) && a.fase !== 'selesai' ? '<span>' + a.diGrup + '/' + a.jumlah + ' hadir di grup</span>' : '') + '</div>' +
@@ -5568,7 +5568,7 @@ function berandaAdmin(el) {
     el.innerHTML = '<div class="sapa"><small>' + h(tgl) + (hj ? ' · ' + h(hj) : '') + '</small><h2>' + sapaan() + ', ' + h(S.boot.saya.nama) + '</h2></div>' +
       (a ? '<div class="kartu"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><p class="adm-label" style="margin:0">' + (a.fase === 'menunggu' ? 'Angkatan berikutnya' : 'Angkatan berjalan') + '</p>' +
         '<b style="display:block;font-size:15.5px;margin-top:2px">' + h(a.kelas) + ' · ' + h(a.nama) + '</b></div>' + (pk.semua.length > 1 ? '<button class="btn btn-garis btn-kecil" id="b-ganti-ak">Ganti</button>' : chipFase(a.fase)) + '</div>' +
-        '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>' +
+        (a.periode ? '<div style="margin-top:14px">' + garisWaktu(a.periode) + '</div>' : '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>') +
         '<div style="margin-top:10px"><button class="btn-teks-kecil" data-dash="' + a.id + '">Buka angkatan ›</button></div></div>' +
         '<div class="kartu adm-angka-grid">' + angka('Peserta', a.jumlah || 0, teksKuota(a.info)) + angka('Hadir di grup', adaGrup ? (a.diGrup || 0) : '–', adaGrup && a.jumlah ? Math.round((a.diGrup || 0) * 100 / a.jumlah) + '% dari peserta' : 'tautan grup belum diisi') +
         angka('Daftar tunggu', d.antre, 'ketuk untuk melihat', 'r-antre') + angka('Akun peserta', d.akun, 'semua kelas') + '</div>' : '') +
@@ -5857,6 +5857,45 @@ formUnit = (function (asli) {
     try { return asli(u, k, selesai); } catch (e) { toast('Editor unit gagal dibuka: ' + e.message, 'galat'); if (window.console) console.error(e); }
   };
 })(formUnit);
+
+/* ================= (tampilan peserta) kartu masa belajar: garis waktu normal + toleransi ================= */
+var kartuWaktuAsli = kartuWaktu;
+/* Garis waktu masa belajar (normal) + toleransi. p: {mulai, mulaiMs, normal, normalMs, tol, tolMs}. */
+function garisWaktu(p) {
+  if (!p || !p.mulaiMs) return '';
+  var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  var pendek = function (iso) { var t = new Date(iso + 'T00:00:00Z'); return HARI[t.getUTCDay()].slice(0, 3) + ', ' + t.getUTCDate() + ' ' + BLN[t.getUTCMonth()]; };
+  var sekarang = kini(), n = Math.max(1, Math.round((p.normalMs - p.mulaiMs) / 864e5)), t = Math.max(1, Math.round((p.tolMs - p.normalMs) / 864e5));
+  var fase = sekarang < p.mulaiMs ? 'menunggu' : sekarang <= p.normalMs ? 'aktif' : sekarang <= p.tolMs ? 'toleransi' : 'selesai';
+  var pctN = fase === 'menunggu' ? 0 : fase === 'aktif' ? (sekarang - p.mulaiMs) * 100 / (p.normalMs - p.mulaiMs) : 100;
+  var pctT = fase === 'toleransi' ? (sekarang - p.normalMs) * 100 / (p.tolMs - p.normalMs) : fase === 'selesai' ? 100 : 0;
+  var posisi = (pctN / 100 * n + pctT / 100 * t) / (n + t) * 100;
+  var judul = fase === 'menunggu' ? 'Mulai ' + hariLagi(p.mulaiMs) : fase === 'aktif' ? 'Hari ke-' + Math.min(n, Math.floor((sekarang - p.mulaiMs) / 864e5) + 1) + ' dari ' + n : fase === 'toleransi' ? 'Masa toleransi' : 'Masa belajar selesai';
+  var kanan = fase === 'aktif' ? hariLagi(p.normalMs) : fase === 'toleransi' ? hariLagi(p.tolMs) : '';
+  return '<div class="kw-kepala"><b>' + judul + '</b><span>' + h(kanan) + '</span></div>' +
+    '<div class="kw-bar"><div class="kw-n" style="flex:' + n + '"><i style="width:' + pctN.toFixed(1) + '%"></i></div><div class="kw-t" style="flex:' + t + '"><i style="width:' + pctT.toFixed(1) + '%"></i></div>' +
+      (fase === 'aktif' || fase === 'toleransi' ? '<span class="kw-titik" style="left:calc(' + posisi.toFixed(2) + '% - 2px)"></span>' : '') + '</div>' +
+    '<div class="kw-tgl"><span style="flex:' + n + '">' + pendek(p.mulai) + '</span><span style="flex:' + t + ';display:flex;justify-content:space-between"><span>' + pendek(p.normal) + '</span><span>' + pendek(p.tol) + '</span></span></div>' +
+    '<div class="kw-ket"><span><i class="kw-k1"></i>Masa belajar</span><span><i class="kw-k2"></i>Toleransi</span></div>';
+}
+kartuWaktu = function (d) {
+  var p = d.periode;
+  if (!p || (d.fase !== 'aktif' && d.fase !== 'toleransi')) return kartuWaktuAsli(d);
+  if (d.fase === 'toleransi' && ['aktif', 'toleransi', 'menunggu'].indexOf(d.status) < 0) return '';
+  return '<div class="kartu kw-kartu">' + garisWaktu(p) +
+    (d.fase === 'toleransi' ? '<p class="hint" style="margin-top:10px">Selesaikan semua tes sebelum ' + h(p.tolLabel) + '. Setelah itu materi dan tes ditutup.</p>' : '') + '</div>';
+};
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.kw-kartu{margin:12px 0}.kw-kepala{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.kw-kepala b{font-size:15px}.kw-kepala span{font-size:12.5px;color:var(--muted)}' +
+    '.kw-bar{position:relative;display:flex;gap:3px;height:8px;margin:14px 0 8px}.kw-bar>div{overflow:hidden;height:100%}' +
+    '.kw-n{background:var(--merek-muda);border-radius:6px 0 0 6px}.kw-n i{display:block;height:100%;background:var(--merek)}' +
+    '.kw-t{background:repeating-linear-gradient(45deg,#EDF0F4 0 4px,#F7F8FA 4px 8px);border-radius:0 6px 6px 0}.kw-t i{display:block;height:100%;background:var(--oranye)}' +
+    '.kw-titik{position:absolute;top:-5px;width:4px;height:18px;border-radius:2px;background:var(--ink)}' +
+    '.kw-tgl{display:flex;font-size:11.5px;color:var(--muted);gap:3px}.kw-ket{display:flex;gap:16px;margin-top:10px;font-size:11.5px;color:var(--muted)}' +
+    '.kw-ket i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.kw-k1{background:var(--merek)}.kw-k2{background:var(--oranye)}';
+  document.head.appendChild(st);
+})();
 
 mulai();
 
