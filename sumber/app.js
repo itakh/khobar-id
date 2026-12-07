@@ -31,7 +31,7 @@ var AKSI_BACA = { status: 1, bootstrap: 1, beranda: 1, riwayat: 1, materiBuka: 1
    atau antrean tulis penuh (SIBUK). Putus sinyal / waktu habis pada permintaan tulis tidak diulang, agar tidak tercatat dua kali. */
 var ULANG_MAKS = 3;
 function jedaUlang(n) { return new Promise(function (ok) { setTimeout(ok, 1200 * Math.pow(2, n) + Math.random() * 1500); }); }
-function kabarRamai(n) { if (n === 0) toast('Server sedang ramai. Mencoba lagi otomatis…'); }
+function kabarRamai(n) { if (n === 0) toast('Server sedang ramai, aplikasi mencoba lagi otomatis. Tidak perlu diketuk ulang.'); }
 function ramaiServer(r) { return r && !r.ok && (r.kode === 'SIBUK' || (r.kode === 'SERVER' && /too many|simultan|simultaneous|invoked|terlalu banyak|timed out|lock/i.test(String(r.detail || '')))); }
 function kirim(aksi, data, n) {
   if (!window.KHOBAR_API) return Promise.reject(new Error('Alamat server belum diisi di index.html.'));
@@ -484,7 +484,7 @@ function bukaMateri(u) {
   var gambarRingkasan = function () {
     if (kontenTampil === m.konten) return;
     kontenTampil = m.konten;
-    L.$('#materi-ringkasan').innerHTML = m.konten ? fmtRingkasan(m.konten) : (m.adaAudio ? '' : '<p class="hint">Ringkasan belum tersedia.</p>');
+    L.$('#materi-ringkasan').innerHTML = m.konten ? '<div class="sub-judul" id="judul-ringkasan" style="margin-top:18px">Ringkasan materi</div>' + fmtRingkasan(m.konten) : (m.adaAudio ? '' : '<p class="hint">Ringkasan belum tersedia.</p>');
     setTimeout(cekGulir, 400);
   };
   var gambarAudio = function () {
@@ -538,6 +538,10 @@ function bukaMateri(u) {
     if (pertama) { simpanTerakhir = m.posisi || 0; if (m.selesai) bolehSelesai = true; L.$('.lembar-kepala h3').innerHTML = judulHtml(m); }
     if (dariServer && m.posisi > simpanTerakhir && !audio) simpanTerakhir = m.posisi;
     gambarAudio(); gambarRingkasan(); aturTombol();
+    if (m.konten && m.adaAudio && !L.$('#b-ke-ringkasan')) {
+      L.$('#materi-audio').insertAdjacentHTML('afterend', '<button class="btn btn-garis btn-blok" id="b-ke-ringkasan" style="margin-top:10px">' + ik('daftar') + 'Baca ringkasan materi ↓</button>');
+      L.$('#b-ke-ringkasan').onclick = function () { var j = L.$('#judul-ringkasan'); if (j) j.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    }
   };
   L = lembar({ judulHtml: judulHtml(u), lebar: true, tanpaFokus: true,
     isi: '<div id="materi-audio"></div><div id="materi-ringkasan">' + (lokal ? '' : '<div class="memuat" style="min-height:30vh"><div><div class="spin"></div>Membuka materi…</div></div>') + '</div><div id="ujung-materi" style="height:1px"></div>',
@@ -596,7 +600,8 @@ function mulaiTes(u) {
       '<li>Jawaban tersimpan di HP selama mengerjakan. Nilai langsung tampil setelah dikirim.</li>' + (t.maks > 1 ? '<li>Nilai tertinggi dari ' + t.maks + ' kesempatan yang dipakai.</li>' : '') +
       (u.pemanasan ? '<li><b>Pemanasan tidak dinilai</b> dan tidak memengaruhi peringkat maupun kelulusan.</li>' : '<li>Peringkat: bila nilai sama, yang lebih sedikit memakai kesempatan dan lebih cepat selesai berada di atas.</li>') +
       (t.terbaik !== null && t.terbaik !== undefined ? '<li>Nilai tertinggi Anda sejauh ini: <b>' + fNilai(t.terbaik) + '</b>.</li>' : '') + '</ul>' +
-      '<button class="btn btn-utama btn-blok" id="uj-mulai">' + (lanjut ? 'Lanjutkan' + (lanjut.sisaDetik !== null ? ' (sisa ' + fJam(lanjut.sisaDetik) + ')' : '') : 'Mulai') + '</button><button class="btn btn-teks btn-blok" id="uj-batal" style="margin-top:6px">Nanti saja</button></div></div>';
+      '<button class="btn btn-utama btn-blok" id="uj-mulai">' + (lanjut ? 'Lanjutkan' + (lanjut.sisaDetik !== null ? ' (sisa ' + fJam(lanjut.sisaDetik) + ')' : '') : 'Mulai') + '</button>' + (t.bolehBahas ? '<button class="btn btn-garis btn-blok" id="uj-bahas" style="margin-top:8px">' + ik('daftar') + 'Lihat kunci &amp; pembahasan</button>' : '') + '<button class="btn btn-teks btn-blok" id="uj-batal" style="margin-top:6px">Nanti saja</button></div></div>';
+    if ($('#uj-bahas')) $('#uj-bahas').onclick = function () { tutupTes(); lembarPembahasan(pid, u); };
     $('#uj-mulai').onclick = function () {
       var b = this;
       proses(b, function () { return call('tesMulai', { pid: pid, unitId: u.id }); }).then(function (m) {
@@ -609,7 +614,7 @@ function mulaiTes(u) {
       }, function () {});
     };
     $('#uj-batal').onclick = function () { tutupTes(); };
-  }, function (e) { tutupTes(); toast(e.message, 'galat'); });
+  }, function (e) { tutupTes(); if (e.kode === 'HABIS') return lembarPembahasan(pid, u); toast(e.message, 'galat'); });
 }
 function jalankanTimer() {
   clearInterval(UJ && UJ.tmr);
@@ -689,9 +694,9 @@ function kirimTes() {
     var w = $('#ujian'), unit = UJ.unit, lulusKini = !r.pemanasan && r.status === 'lulus';
     w.innerHTML = '<div class="layar-tengah"><div class="kartu"><div class="ikon-besar" style="background:var(--hijau-muda);color:var(--hijau)">' + ik(lulusKini ? 'piala' : 'centang') + '</div><h2 style="font-size:19px">' + (r.pemanasan ? 'Pemanasan selesai' : 'Jawaban terkirim') + '</h2>' +
       '<div class="nilai-besar" style="margin:12px 0 4px;font-size:40px">' + fNilai(r.nilai) + '</div><p class="hint">Benar ' + r.benar + ' dari ' + r.jumlah + ' soal · ' + fDurasi2(r.durasi) + (r.ke > 1 ? ' · nilai tertinggi ' + fNilai(r.terbaik) : '') + '</p>' +
-      '<p class="hint" style="margin:6px 0 14px">' + (r.pemanasan ? 'Pemanasan tidak dinilai — hanya untuk mencoba aplikasi sebelum kelas dimulai.' : (r.sisa === null ? '' : r.sisa > 0 ? 'Sisa ' + r.sisa + ' kesempatan. Nilai tertinggi yang dipakai.' : 'Kesempatan untuk tes ini sudah habis.')) + '</p>' +
+      '<p class="hint" style="margin:6px 0 14px">' + (r.pemanasan ? 'Pemanasan tidak dinilai — hanya untuk mencoba aplikasi sebelum kelas dimulai.' : (r.sisa === null ? '' : r.sisa > 0 ? 'Sisa ' + r.sisa + ' kesempatan. Nilai tertinggi yang dipakai.' : 'Kesempatan untuk tes ini sudah habis.')) + (!r.pemanasan && !r.bolehBahas ? '<br>Kunci jawaban &amp; pembahasan terbuka setelah semua kesempatan dipakai.' : '') + '</p>' +
       (lulusKini ? '<div class="info" style="background:var(--hijau-muda);color:#0F5E3F;text-align:left">' + ik('piala') + '<span><b>Alhamdulillah, Anda lulus</b> dengan nilai akhir ' + fNilai(r.nilaiAkhir) + '.</span></div>' : '') +
-      '<button class="btn btn-utama btn-blok" id="uj-kembali">' + (r.pemanasan ? 'Lanjutkan' : 'Kembali') + '</button>' + (r.sisa > 0 && r.nilai < 100 ? '<button class="btn btn-teks btn-blok" id="uj-ulang" style="margin-top:6px">Kerjakan lagi</button>' : '') + '</div></div>';
+      '<button class="btn btn-utama btn-blok" id="uj-kembali">' + (r.pemanasan ? 'Lanjutkan' : 'Kembali') + '</button>' + (r.bolehBahas ? '<button class="btn btn-garis btn-blok" id="uj-bahas" style="margin-top:8px">' + ik('daftar') + 'Lihat kunci &amp; pembahasan</button>' : '') + (r.sisa > 0 ? '<button class="btn btn-teks btn-blok" id="uj-ulang" style="margin-top:6px">Kerjakan lagi' + (r.nilai >= 100 ? ' (perbaiki waktu)' : '') + '</button>' : '') + '</div></div>';
     $('#uj-kembali').onclick = function () {
       tutupTes();
       if (r.pemanasan && r.beranda && r.beranda.pemanasan) {
@@ -699,6 +704,7 @@ function kirimTes() {
         lembarKendala(r.beranda, function () { render(); });
       } else render();
     };
+    if ($('#uj-bahas')) $('#uj-bahas').onclick = function () { tutupTes(); render(); lembarPembahasan(ref.pid, unit); };
     if ($('#uj-ulang')) $('#uj-ulang').onclick = function () { tutupTes(); var u2 = r.beranda.units.filter(function (x) { return x.id === unit.id; })[0]; if (u2) mulaiTes(u2); };
   }, function (e) { if (UJ === ref) UJ.mengirim = false; if (e.kode === 'HABIS_WAKTU' || e.kode === 'TIDAK_ADA') { store.del('kho_tes_' + ref.pid + '_' + ref.unit.id + '_' + ref.ke); hapusLokal(); } throw e; });
 }

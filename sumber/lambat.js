@@ -46,7 +46,7 @@ function cekLambat() {
   document.body.classList.toggle('lambat-on', tampil);
   if (tampil) {
     var t = umur >= LAMBAT.teks2 ? ['Masih diproses…', 'Terima kasih atas kesabarannya. Jangan tutup atau muat ulang halaman.']
-      : ['Server sedang ramai', 'Mohon tunggu, jangan ketuk ulang atau menutup halaman ini.'];
+      : ['Server sedang ramai', 'Permintaan Anda tetap diproses. Tunggu sebentar, tidak perlu diketuk ulang.'];
     var b = el.querySelector('b'), s = el.querySelector('small');
     if (b.textContent !== t[0]) { b.textContent = t[0]; s.textContent = t[1]; }
   }

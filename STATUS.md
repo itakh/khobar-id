@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.29.0**, tampilan `khobar-online-1.36.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.30.0**, tampilan `khobar-online-1.37.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -18,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 7 Des 2026, Claude (claude.ai) — Hasil evaluasi Pemanasan (125 lembar kendala, 80% lancar; keluhan utama lambat). (1) Peringkat: `peringkatCache_` simpan 5 mnt + salinan lama 6 jam + cegah hitung serentak; `panaskanServer` ikut menghitung ulang peringkat angkatan berjalan tiap 5 mnt. (2) Pembahasan tes: aksi `tesPembahasan` (kunci, jawaban terakhir, pembahasan) terbuka bila kesempatan habis, pernah nilai 100, atau Pemanasan; tombol di layar hasil & layar pembuka tes; tes yang kesempatannya habis langsung membuka pembahasan (`pembahasan.js`). Nilai 100 tetap boleh mengulang ("perbaiki waktu"). Kuis latihan sudah menampilkan kunci sejak dulu. (3) Halaman materi: tombol "Baca ringkasan materi ↓" + judul "Ringkasan materi". (4) Pesan server ramai lebih menenangkan. **Kode.gs 1.30.0**, tampilan `khobar-online-1.37.0`; **Kode.gs perlu dipasang ulang? YA**.
 
 - 7 Des 2026, Claude (claude.ai) — PERBAIKAN DARURAT: peserta yang belum masuk (layar login) kena "Cannot read properties of undefined (reading 'admin')" karena `isAdmin()` dipanggil (oleh kode admin-ui.js) saat `S.boot.saya` belum ada. `isAdmin` kini aman. Juga: `muatSegar` menampilkan pesan bila halaman gagal digambar. Tampilan `khobar-online-1.36.2`; Kode.gs tidak perlu dipasang ulang.
 
