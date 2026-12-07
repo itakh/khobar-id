@@ -486,3 +486,18 @@ kartuWaktu = function (d) {
     '.kw-ket i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.kw-k1{background:var(--merek)}.kw-k2{background:var(--oranye)}';
   document.head.appendChild(st);
 })();
+
+/* Bila halaman gagal digambar (galat skrip), tampilkan pesannya, jangan biarkan kerangka abu-abu selamanya. */
+muatSegar = (function (asli) {
+  return function (el, aksi, payload, gambar) {
+    return asli(el, aksi, payload, function (d) {
+      try { return gambar(d); } catch (e) {
+        if (window.console) console.error(e);
+        var baris = String(e.stack || '').split('\n').slice(1, 3).join(' ').replace(/https?:\/\/[^ )]+\//g, '').slice(0, 160);
+        el.innerHTML = '<div class="galat-blok"><b>Halaman gagal ditampilkan</b><p>' + h(e.message) + '</p><p class="hint" style="font-size:11px">' + h(aksi + ' · ' + baris) + '</p>' +
+          '<button class="btn btn-utama" data-ulang>' + ik('ulang') + 'Coba lagi</button></div>';
+        el.querySelector('[data-ulang]').onclick = function () { render(); };
+      }
+    });
+  };
+})(muatSegar);
