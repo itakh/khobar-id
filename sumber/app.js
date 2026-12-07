@@ -246,8 +246,17 @@ function menuSaya() {
 }
 function buka(v) { catatView(v); S.view = v; render(); }
 var TIK = null;
+var BOOT_ULANG = 0;
 function render() {
   clearInterval(TIK); TIK = null;
+  /* Pengaman: data akun belum ada (salinan lama/rusak). Muat ulang sekali dari server; bila tetap kosong, kembali ke layar masuk. */
+  if (!S.boot || !S.boot.saya) {
+    try { catatLog('galat_js', 'gagal', 'render tanpa data akun (' + (S.boot ? 'boot tanpa saya' : 'boot kosong') + ')'); } catch (e) {}
+    try { store.del(kunciSalinan()); } catch (e) {}
+    if (S.token && BOOT_ULANG++ < 1) { muatBoot(); return; }
+    keluarLokal(); return;
+  }
+  BOOT_ULANG = 0;
   var b = S.boot, menu = menuSaya(), saya = b.saya;
   var judul = S.view === 'angkatan' ? 'Dashboard angkatan' : S.view === 'saya' && isAdmin() ? 'Akun Saya' : (menu.filter(function (m) { return m.id === S.view; })[0] || {}).t || '';
   var menuOn = S.view === 'angkatan' ? 'beranda' : S.view;
