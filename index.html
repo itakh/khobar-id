@@ -5134,7 +5134,7 @@ function kartuPemanasan(d) {
   var pm = d && d.pemanasan;
   if (!pm) return '';
   /* Bila pemanasan sudah ditutup dan kelas sudah berjalan, tidak perlu memenuhi Beranda lagi. */
-  if (pm.status === 'tutup' && d.fase !== 'menunggu') return '';
+  if (pm.status === 'tutup') return '';
   var uM = pm.materiId ? d.units.filter(function (x) { return x.id === pm.materiId; })[0] : null;
   var uT = pm.tesId ? d.units.filter(function (x) { return x.id === pm.tesId; })[0] : null;
   var chip = pm.status === 'buka' ? '<span class="chip merek">Dibuka</span>'
