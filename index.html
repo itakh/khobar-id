@@ -1830,7 +1830,7 @@ function muatBoot() {
     else if (S.daftarTunda && !isAdmin()) { var kd = S.daftarTunda; S.daftarTunda = null; tawarkanKelas(kd); }
   }).catch(function (e) { if (cepat) tandaSegar(false); if (e.kode !== 'SESI') { if (cepat) toast('Gagal memperbarui: ' + e.message, 'galat'); else layarGalat(e.message, muatBoot); } });
 }
-function isAdmin() { return !!(S.boot && S.boot.saya.admin); }
+function isAdmin() { return !!(S.boot && S.boot.saya && S.boot.saya.admin); }
 function menuSaya() {
   if (isAdmin()) return [{ id: 'beranda', t: 'Angkatan', i: 'grafik' }, { id: 'kelas', t: 'Kelas & Materi', i: 'buku', pendek: 'Kelas' }, { id: 'peserta', t: 'Peserta & Alumni', i: 'kartu', pendek: 'Peserta' }, { id: 'testimoni', t: 'Testimoni', i: 'bintang' }, { id: 'sertifikat', t: 'Pengaturan', i: 'gir' }];
   return [{ id: 'beranda', t: 'Beranda', i: 'home' }, { id: 'unit', t: 'Materi & Tes', i: 'buku', pendek: 'Materi' }, { id: 'peringkat', t: 'Peringkat', i: 'piala' }, { id: 'riwayat', t: 'Riwayat & Nilai', i: 'bintang', pendek: 'Riwayat' }, { id: 'saya', t: 'Profil & Akun', i: 'kartu', pendek: 'Profil' }];

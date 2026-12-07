@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
 
+- 7 Des 2026, Claude (claude.ai) — PERBAIKAN DARURAT: peserta yang belum masuk (layar login) kena "Cannot read properties of undefined (reading 'admin')" karena `isAdmin()` dipanggil (oleh kode admin-ui.js) saat `S.boot.saya` belum ada. `isAdmin` kini aman. Juga: `muatSegar` menampilkan pesan bila halaman gagal digambar. Tampilan `khobar-online-1.36.2`; Kode.gs tidak perlu dipasang ulang.
+
 - 7 Des 2026, Claude (claude.ai) — Garis waktu masa belajar + toleransi (`garisWaktu`, admin-ui.js): menggantikan kalimat "Masa belajar sampai…" di Beranda peserta (fase aktif & toleransi) dan di kartu angkatan admin (Beranda + menu Angkatan). Server: `angkatanPublik_` kini mengirim `periode` (ms & ISO). **Kode.gs 1.29.0**, tampilan `khobar-online-1.36.0`; **Kode.gs perlu dipasang ulang? YA** (tanpa pasang ulang, kartu admin memakai teks lama; peserta sudah jalan).
 
 - 7 Des 2026, Claude (claude.ai) — Kartu Bab 0 · Pemanasan disembunyikan begitu masa pemanasan ditutup, juga sebelum kelas mulai (sebelumnya masih tampil "Ditutup" sampai 08.00 hari pertama). Pratinjau admin tetap menampilkannya (selalu terbuka). Tampilan `khobar-online-1.35.3`; Kode.gs tidak perlu dipasang ulang.
