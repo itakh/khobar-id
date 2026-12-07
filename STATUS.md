@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.30.0**, tampilan `khobar-online-1.37.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.31.0**, tampilan `khobar-online-1.38.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -18,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 7 Des 2026, Claude (claude.ai) — Peringkat baru (pilihan Ustadz): daftar satu kartu bergaris, nomor 1–3 cukup diwarnai emas/perak/perunggu (tanpa sorotan besar), saring Semua/Ikhwan/Akhawat (peringkat dihitung ulang per kelompok, nilai seri tetap seri), baris: nama + lencana + "kota · x/25 tes · n percobaan · durasi". Server: `jk` ikut dikirim di peringkat (peserta & admin). **Kode.gs 1.31.0**, tampilan `khobar-online-1.38.0`; **Kode.gs perlu dipasang ulang? YA** (tanpa itu, tab Ikhwan/Akhawat tidak muncul).
 
 - 7 Des 2026, Claude (claude.ai) — PERBAIKAN: "can't access property jk, saya is undefined" (Firefox) saat aplikasi dibuka: `render()` berjalan dengan `S.boot` tanpa `saya` (diduga salinan boot di HP rusak/lama). `render` kini memeriksa dulu: hapus salinan, muat ulang boot sekali dari server, bila tetap kosong kembali ke layar masuk; kejadian dicatat di Log (`render tanpa data akun`). Tampilan `khobar-online-1.37.2`; Kode.gs tidak perlu dipasang ulang. Desain peringkat (3 alternatif + lencana) DITUNDA atas permintaan Ustadz.
 

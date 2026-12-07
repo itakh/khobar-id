@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.30.0';
+var VERSI = '1.31.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -2139,7 +2139,7 @@ function peringkat_(ak) {
     var st = hitung_(p), a = akun[p.akun_id] || {}, tes = st.units.filter(function (x) { return !x.pemanasan && x.wajib && TIPE_TES.indexOf(x.tipe) >= 0; });
     var coba = tes.reduce(function (n, x) { return n + x.dikerjakan; }, 0), durasi = tes.reduce(function (n, x) { return n + (dur[p.id + '|' + x.id] || 0); }, 0);
     var sementara = nilaiSementara_(st);
-    return { pid: p.id, akunId: p.akun_id, nama: a.nama || 'Peserta', kota: a.kota || '', lencana: lencanaRaih_(st.lencana), nilai: st.fase === 'tutup' ? st.nilaiAkhir : sementara, nilaiAkhir: st.nilaiAkhir, percobaan: coba, durasi: durasi, tesSelesai: tes.filter(function (x) { return x.dikerjakan; }).length, totalTes: tes.length, status: st.status, _st: st };
+    return { pid: p.id, akunId: p.akun_id, nama: a.nama || 'Peserta', kota: a.kota || '', jk: a.jenis_kelamin || '', lencana: lencanaRaih_(st.lencana), nilai: st.fase === 'tutup' ? st.nilaiAkhir : sementara, nilaiAkhir: st.nilaiAkhir, percobaan: coba, durasi: durasi, tesSelesai: tes.filter(function (x) { return x.dikerjakan; }).length, totalTes: tes.length, status: st.status, _st: st };
   });
   rows.sort(function (a, b) { return b.nilai - a.nilai || a.percobaan - b.percobaan || a.durasi - b.durasi || (a.nama < b.nama ? -1 : 1); });
   rows.forEach(function (r, i) { var q = rows[i - 1]; r.peringkat = q && q.nilai === r.nilai && q.percobaan === r.percobaan && q.durasi === r.durasi ? q.peringkat : i + 1; });
@@ -2153,7 +2153,7 @@ AKSI.peringkat = function (d, saya) {
   if (!ak && p.uji === 'pratinjau') ak = angkatanKelas_(p.kelas_id).filter(function (a) { return String(a.status).toLowerCase() !== 'draf'; }).slice(-1)[0];
   if (!ak) throw Galat('Peringkat tampil setelah Anda masuk angkatan.');
   var r = peringkatCache_(ak);
-  r.daftar = r.daftar.map(function (x) { return { peringkat: x.peringkat, nama: x.nama, kota: x.kota, lencana: x.lencana || [], nilai: x.nilai, percobaan: x.percobaan, durasi: x.durasi, tesSelesai: x.tesSelesai, totalTes: x.totalTes, lulus: x.status === 'lulus', saya: x.pid === p.id }; });
+  r.daftar = r.daftar.map(function (x) { return { peringkat: x.peringkat, nama: x.nama, kota: x.kota, jk: x.jk || '', lencana: x.lencana || [], nilai: x.nilai, percobaan: x.percobaan, durasi: x.durasi, tesSelesai: x.tesSelesai, totalTes: x.totalTes, lulus: x.status === 'lulus', saya: x.pid === p.id }; });
   if (!r.mulai) r.daftar = [];
   r.lencanaDef = LENCANA.map(function (l) { return { id: l.id, ar: l.ar, nama: l.nama, arti: l.arti, syarat: l.syarat }; });
   return r;

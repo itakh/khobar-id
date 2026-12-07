@@ -18,11 +18,24 @@ function lembarKuis(u) {
 function htmlPeringkat(r, admin) {
   simpanDefLencana(r.lencanaDef);
   if (!r.daftar.length) return kosongHtml('piala', r.mulai ? 'Belum ada peserta' : 'Peringkat belum dibuka', r.mulai ? '' : 'Peringkat tampil mulai ' + r.mulaiLabel + ', saat tes harian pertama dibuka.');
-  return '<div class="daftar">' + r.daftar.map(function (p) {
-    return '<div class="baris' + (p.saya ? ' saya' : '') + '"' + (admin ? ' data-p="' + p.pid + '" style="cursor:pointer;box-shadow:none;border:1.5px solid var(--garis)"' : ' style="box-shadow:none;border:1.5px solid ' + (p.saya ? 'var(--aksen);background:var(--aksen-muda)' : 'var(--garis)') + '"') + '>' +
-      '<span class="peringkat ' + (p.peringkat <= 3 ? 'p' + p.peringkat : '') + '">' + p.peringkat + '</span><span class="isi"><b>' + h(p.nama) + (p.saya ? ' (Anda)' : '') + (p.lulus || p.status === 'lulus' ? ' <span class="chip hijau" style="vertical-align:1px">Lulus</span>' : '') + '</b>' + htmlLencanaMini(p.lencana) +
-      '<span>' + p.tesSelesai + '/' + p.totalTes + ' tes · ' + p.percobaan + '× mengerjakan · ' + fDurasi2(p.durasi) + '</span></span><b class="persen">' + fNilai(p.nilai) + '</b></div>';
-  }).join('') + '</div><p class="hint" style="margin:10px 2px;line-height:1.6">Nilai sementara = nilai akhir yang dihitung dari tes yang sudah dibuka sejauh ini (tes yang terlewat dihitung 0), dan saat kelas selesai sama dengan nilai akhir. Urutan: nilai sementara tertinggi. Bila sama, yang lebih sedikit memakai kesempatan mengerjakan di atas. Bila masih sama, yang total waktu pengerjaannya lebih singkat. ' +
+  var adaJk = r.daftar.some(function (p) { return p.jk; });
+  var daftar = function (jk) {
+    var list = r.daftar.filter(function (p) { return !jk || p.jk === jk; });
+    if (!list.length) return '<div class="kartu hint" style="text-align:center">Belum ada peserta.</div>';
+    var noSblm = 0, pSblm = null;
+    return '<div class="kartu rk-daftar">' + list.map(function (p, i) {
+      var no = !jk ? p.peringkat : (pSblm !== null && p.peringkat === pSblm ? noSblm : i + 1);
+      noSblm = no; pSblm = p.peringkat;
+      return '<div class="rk-baris' + (p.saya ? ' saya' : '') + '"' + (admin ? ' data-p="' + p.pid + '" style="cursor:pointer"' : '') + '>' +
+        '<span class="rk-no' + (no <= 3 ? ' rk-' + no : '') + '">' + no + '</span>' +
+        '<span class="rk-isi"><b>' + h(p.nama) + (p.saya ? ' <span class="rk-anda">Anda</span>' : '') + (p.lulus || p.status === 'lulus' ? ' <span class="chip hijau" style="vertical-align:1px">Lulus</span>' : '') + '</b>' + htmlLencanaMini(p.lencana) +
+        '<small>' + (p.kota ? h(p.kota) + ' · ' : '') + p.tesSelesai + '/' + p.totalTes + ' tes · ' + p.percobaan + ' percobaan · ' + fDurasi2(p.durasi) + '</small></span>' +
+        '<b class="rk-nilai">' + fNilai(p.nilai) + '</b></div>';
+    }).join('') + '</div>';
+  };
+  return (adaJk ? '<div class="rk-seg" role="tablist"><button class="on" data-rkjk="">Semua</button><button data-rkjk="L">Ikhwan</button><button data-rkjk="P">Akhawat</button></div>' : '') +
+    '<div class="rk-panel" data-rkpanel="">' + daftar('') + '</div>' +
+    (adaJk ? '<div class="rk-panel" data-rkpanel="L" hidden>' + daftar('L') + '</div><div class="rk-panel" data-rkpanel="P" hidden>' + daftar('P') + '</div>' : '') + '<p class="hint" style="margin:10px 2px;line-height:1.6">Nilai sementara = nilai akhir yang dihitung dari tes yang sudah dibuka sejauh ini (tes yang terlewat dihitung 0), dan saat kelas selesai sama dengan nilai akhir. Urutan: nilai sementara tertinggi. Bila sama, yang lebih sedikit memakai kesempatan mengerjakan di atas. Bila masih sama, yang total waktu pengerjaannya lebih singkat. ' +
     (r.final ? '<b>Peringkat ini final</b> karena angkatan sudah ditutup.' : 'Peringkat diperbarui setiap ada tes yang dikirim, dan menjadi final saat angkatan ditutup (' + h(r.tutupLabel) + ').') + '</p>';
 }
 VIEW.peringkat = function (el) {
@@ -55,3 +68,21 @@ function lembarPeringkatAdmin(a, dash, segarkan) {
       } });
   }, function (e) { toast(e.message, 'galat'); });
 }
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-rkjk]'); if (!b) return;
+  var akar = b.closest('.lembar-isi') || b.closest('#konten') || document;
+  $$('[data-rkjk]', akar).forEach(function (x) { x.classList.toggle('on', x === b); });
+  $$('[data-rkpanel]', akar).forEach(function (x) { x.hidden = x.dataset.rkpanel !== b.dataset.rkjk; });
+});
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.rk-seg{display:flex;background:#EDF0F4;border-radius:12px;padding:3px;margin:0 0 12px}.rk-seg button{flex:1;border:0;background:none;font:inherit;font-size:13px;padding:8px 0;border-radius:9px;color:var(--muted);font-weight:500;cursor:pointer}' +
+    '.rk-seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}' +
+    '.rk-daftar{padding:0;overflow:hidden}.rk-baris{display:flex;align-items:center;gap:12px;padding:11px 14px}.rk-baris+.rk-baris{border-top:1px solid #EEF1F5}' +
+    '.rk-baris.saya{background:var(--merek-muda)}.rk-no{width:28px;text-align:center;font-weight:700;font-size:14px;color:var(--muted);flex:none;font-variant-numeric:tabular-nums}' +
+    '.rk-no.rk-1{color:#B8902F}.rk-no.rk-2{color:#8A949E}.rk-no.rk-3{color:#B07445}' +
+    '.rk-isi{flex:1;min-width:0;display:flex;flex-direction:column}.rk-isi b{font-size:14px;font-weight:600;line-height:1.35}.rk-isi small{font-size:11.5px;color:var(--muted);line-height:1.4}' +
+    '.rk-anda{font-size:10.5px;font-weight:600;background:var(--merek);color:#fff;border-radius:99px;padding:1px 7px;vertical-align:1px}.rk-nilai{font-size:15px;font-weight:600;flex:none;font-variant-numeric:tabular-nums}';
+  document.head.appendChild(st);
+})();
