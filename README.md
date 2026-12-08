@@ -196,3 +196,6 @@ Setelah mengganti `Kode.gs`, terapkan dengan **Kelola deployment → Edit → Ve
 - [x] Fase 2 (bagian 7–8): dashboard admin, kelola angkatan/kelas/unit/soal dari aplikasi, tindakan manual, kuis latihan.
 - [x] Fase 2 (bagian 9): sertifikat (desain sertifikat KHOBAR) + transkrip nilai, keduanya A4 mendatar untuk cetak bolak-balik, nomor `KHOBAR/PIS/A01/007`, QR dan halaman cek keaslian `?kode=`.
 - [ ] Fase 3: riwayat lintas angkatan, ekspor, penyempurnaan.
+
+## Periksa jawaban isian (versi 1.32.0 server, tampilan 1.39.0)
+Dashboard angkatan → Lainnya → **Periksa jawaban isian**. Pilih tes, lalu tiap soal isian menampilkan jawaban berbeda yang dinilai salah beserta jumlah pesertanya (jawaban yang sama setelah harakat, spasi, dan tanda baca diabaikan dikelompokkan). **Terima** menambahkan jawaban itu ke kolom Kunci di Sheet (dipisah `|`) dan menilai ulang semua pengerjaan yang memakai paket soal itu, termasuk peserta yang mengerjakan nanti. Status lulus dan nilai akhir ikut diperbarui; peringkat menyusul paling lambat 5 menit. Jawaban tambahan bisa dibatalkan (× di chip); kunci utama tidak bisa dihapus dari sini.

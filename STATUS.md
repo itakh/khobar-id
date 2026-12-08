@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.31.0**, tampilan `khobar-online-1.38.0` (6 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.32.0**, tampilan `khobar-online-1.39.0` (8 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -18,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 8 Des 2026, Claude (claude.ai) — Periksa jawaban isian (pilihan Ustadz: berlaku untuk semua peserta, mulai dari per soal). Dashboard angkatan → Lainnya → Periksa jawaban isian (`isian.js`). Server: `adminIsianDaftar`, `adminIsianSoal`, `adminIsianTerima` (tambah/batalkan jawaban di kolom Kunci, `nilaiUlangPaket_` menulis ulang kolom nilai sekali jalan, lalu `hitung_` tiap pendaftaran terdampak + hapus cache peringkat `rk_`). Rumus nilai dipisah ke `skorTes_` (dipakai `tesKirim` juga). **Kode.gs 1.32.0**, tampilan `khobar-online-1.39.0`; **Kode.gs perlu dipasang ulang? YA** (tanpa itu menu muncul tapi galat "aksi tidak dikenal").
 
 - 8 Des 2026, Claude (claude.ai) — Keputusan Ustadz: durasi peringkat tetap DIJUMLAHKAN dari semua percobaan (urutan: nilai → percobaan lebih sedikit → total waktu). Tombol bagi nilai 100 diubah dari "Kerjakan lagi (perbaiki waktu)" menjadi "Kerjakan lagi (latihan)" + keterangan bahwa mengulang menambah percobaan & waktu. Tampilan `khobar-online-1.38.1`; Kode.gs tidak perlu dipasang ulang.
 
