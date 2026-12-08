@@ -199,3 +199,6 @@ Setelah mengganti `Kode.gs`, terapkan dengan **Kelola deployment → Edit → Ve
 
 ## Periksa jawaban isian (versi 1.32.0 server, tampilan 1.39.0)
 Dashboard angkatan → Lainnya → **Periksa jawaban isian**. Pilih tes, lalu tiap soal isian menampilkan jawaban berbeda yang dinilai salah beserta jumlah pesertanya (jawaban yang sama setelah harakat, spasi, dan tanda baca diabaikan dikelompokkan). **Terima** menambahkan jawaban itu ke kolom Kunci di Sheet (dipisah `|`) dan menilai ulang semua pengerjaan yang memakai paket soal itu, termasuk peserta yang mengerjakan nanti. Status lulus dan nilai akhir ikut diperbarui; peringkat menyusul paling lambat 5 menit. Jawaban tambahan bisa dibatalkan (× di chip); kunci utama tidak bisa dihapus dari sini.
+
+## Progres per bab (versi 1.33.0 server, tampilan 1.40.0)
+Dashboard angkatan → pil **Progres bab**. Satu baris per bab: jumlah peserta yang sudah menyimak materi, yang sudah mengerjakan tes harian, dan rata-rata nilai (nilai tertinggi tiap peserta); tes pekanan dan ujian akhir tampil sebagai baris sendiri. Unit yang belum terbuka menampilkan jadwal bukanya. Ketuk baris untuk melihat siapa yang belum menyimak dan siapa yang sudah menyimak tetapi belum tes, masing-masing dengan tombol WA (memakai template pengingat).

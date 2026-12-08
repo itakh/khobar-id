@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.32.0';
+var VERSI = '1.33.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1285,6 +1285,54 @@ adminAksi_('adminAngkatan', function (d) {
   var tpl = {}, set = pengaturan_(); Object.keys(set).forEach(function (k) { if (k.indexOf('tpl_') === 0) tpl[k.slice(4)] = set[k]; });
   var adaPemanasan = baca_('Unit').some(function (u) { return u.kelas_id === ak.kelas_id && isPemanasan_(u); });
   return { angkatan: angkatanPublik_(ak), peserta: peserta.sort(function (a, b) { return a.nama < b.nama ? -1 : 1; }), angkatanLain: lain, template: tpl, kodeHadir: kodeHadir_(ak), adaPemanasan: adaPemanasan };
+});
+/* ---------- progres per bab (admin): berapa yang sudah menyimak & mengerjakan tes, dan siapa yang belum ---------- */
+adminAksi_('adminProgresBab', function (d) {
+  var ak = baca_('Angkatan').filter(function (x) { return x.id === d.id; })[0];
+  if (!ak) throw Galat('Angkatan tidak ditemukan.');
+  var pend = pendNyata_().filter(function (p) { return p.angkatan_id === ak.id && STATUS_TUTUP.indexOf(p.status) < 0; }), ada = {};
+  pend.forEach(function (p) { ada[p.id] = 1; });
+  var simak = {}, terbaik = {};
+  baca_('Progres').forEach(function (r) { if (ada[r.pendaftaran_id] && r.selesai_pada) simak[r.pendaftaran_id + '|' + r.unit_id] = 1; });
+  baca_('Percobaan').forEach(function (r) {
+    if (!ada[r.pendaftaran_id] || r.dikirim_pada === '' || r.dikirim_pada === undefined) return;
+    var k = r.pendaftaran_id + '|' + r.unit_id, n = +r.nilai || 0; if (!(k in terbaik) || n > terbaik[k]) terbaik[k] = n;
+  });
+  /* jadwal rilis sama untuk satu angkatan: diambil dari perhitungan satu peserta */
+  var jadwal = {};
+  if (pend.length) { try { hitung_(pend[0]).units.forEach(function (x) { jadwal[x.id] = { rilis: x.rilis, kunci: x.kunciWaktu, tgl: x.rilisTgl }; }); } catch (e) {} }
+  var info = function (u) {
+    var j = jadwal[u.id] || {};
+    return { terbuka: !j.kunci && !!j.rilis, label: j.rilis ? labelTgl_(j.tgl, true).replace(/ \d{4}$/, '') + ', ' + labelJam_(j.rilis) : '' };
+  };
+  var hitungTes = function (u) {
+    var sudah = [], belum = [], jml = 0;
+    pend.forEach(function (p) { var k = p.id + '|' + u.id; if (k in terbaik) { sudah.push(p.id); jml += terbaik[k]; } else belum.push(p.id); });
+    return { id: u.id, n: sudah.length, rata: sudah.length ? Math.round(jml / sudah.length * 10) / 10 : null, belum: belum };
+  };
+  var units = unitKelas_(ak.kelas_id).filter(function (u) { return !isPemanasan_(u); }), baris = [], perBab = {};
+  units.forEach(function (u) {
+    if (u.tipe === 'materi' || u.tipe === 'tes_harian') {
+      var b = perBab[u.bab];
+      if (!b) { b = perBab[u.bab] = { jenis: 'bab', nama: 'Bab ' + u.bab, judul: '', bab: +u.bab || 0 }; baris.push(b); }
+      if (u.tipe === 'materi') {
+        var bs = []; pend.forEach(function (p) { if (!simak[p.id + '|' + u.id]) bs.push(p.id); });
+        b.materi = { id: u.id, n: pend.length - bs.length, belum: bs }; b.judul = u.judul || b.judul; var inf = info(u); b.terbuka = inf.terbuka; b.buka = inf.label;
+      } else b.tes = hitungTes(u);
+    } else if (u.tipe === 'tes_pekanan' || u.tipe === 'ujian') {
+      var x = info(u);
+      baris.push({ jenis: u.tipe, nama: namaUnit_(u), judul: u.judul || '', terbuka: x.terbuka, buka: x.label, tes: hitungTes(u) });
+    }
+  });
+  /* siapa yang belum hanya dikirim untuk unit yang sudah terbuka (supaya ringan) */
+  baris.forEach(function (b) {
+    if (b.terbuka) {
+      if (b.jenis === 'bab' && b.materi && b.tes) { var m = {}; b.materi.belum.forEach(function (id) { m[id] = 1; }); b.tes.belum = b.tes.belum.filter(function (id) { return !m[id]; }); }
+      return;
+    }
+    if (b.materi) b.materi.belum = []; if (b.tes) b.tes.belum = [];
+  });
+  return { jumlah: pend.length, baris: baris };
 });
 adminAksi_('adminPeserta', function (d) {
   var p = baca_('Pendaftaran').filter(function (x) { return x.id === d.pid; })[0];

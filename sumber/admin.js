@@ -188,6 +188,7 @@ VIEW.angkatan = function (el) {
       '<div class="adm-pil-aksi">' +
         (adaGrup ? '<button id="b-hadir">' + ik('centang', 'mini') + 'Presensi grup <span class="angka">' + nGrup + '/' + d.peserta.length + '</span></button>' : '') +
         '<button id="b-pengingat">' + ik('pesan', 'mini') + 'Pengingat WA' + (nSaran ? ' <span class="angka">' + nSaran + '</span>' : '') + '</button>' +
+        (a.fase === 'menunggu' || a.fase === 'draf' ? '' : '<button id="b-progres">' + ik('daftar', 'mini') + 'Progres bab</button>') +
         '<button id="b-peringkat">' + ik('piala', 'mini') + 'Peringkat</button>' +
         (a.fase === 'menunggu' || a.fase === 'draf' ? '' : '<button id="b-lap-pm">' + ik('grafik', 'mini') + 'Pemanasan</button>') +
         '<button id="b-lainnya">' + ik('lain', 'mini') + 'Lainnya</button>' +
@@ -244,6 +245,7 @@ VIEW.angkatan = function (el) {
     a.kelasKode = (S.adminRingkas && (S.adminRingkas.kelas.filter(function (k) { return k.id === a.kelasId; })[0] || {}).kode) || a.kelasId;
     if ($('#b-hadir', el)) $('#b-hadir', el).onclick = function () { lembarHadir(a, d, function () { delete S.cache; hapusLokal(); ulang(); }); };
     if ($('#b-pengingat', el)) $('#b-pengingat', el).onclick = function () { lembarPengingat(a, d, ulang); };
+    if ($('#b-progres', el)) $('#b-progres', el).onclick = function () { lembarProgresBab(a, d); };
     $('#b-peringkat', el).onclick = function () { lembarPeringkatAdmin(a, d, function () { hapusLokal(); ulang(); }); };
     $('#b-lainnya', el).onclick = function () {
       var opsi = S.adminRingkas ? [{ id: 'ubah', t: 'Ubah angkatan', sub: 'Nama, tanggal mulai, kuota, tautan grup' }] : [];
