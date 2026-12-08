@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.33.0';
+var VERSI = '1.34.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1054,18 +1054,32 @@ function teksJawaban_(s, j) {
   }
   return String(j);
 }
+/** Rincian satu pengerjaan per soal: jawaban, kunci, skor, pembahasan. */
+function rincianPercobaan_(soal, r) {
+  var jw = {}; try { jw = JSON.parse(r.jawaban_json || '{}') || {}; } catch (e) { jw = {}; }
+  return { ke: +r.ke, nilai: +r.nilai, waktu: +r.dikirim_pada || 0, durasi: +r.durasi || 0, habisWaktu: !!jw._, soal: soal.map(function (s) {
+    var j = jw[s.id], f = nilaiSoal_(s, j);
+    var kunci = s.tipe === 'uraian' ? '' : s.tipe === 'isian' ? (s.kunci || []).join(' / ') : teksJawaban_(s, s.kunci);
+    return { teks: s.teks, tipe: s.tipe, jawaban: teksJawaban_(s, j), kunci: kunci, skor: f, pembahasan: s.pembahasan || '' };
+  }) };
+}
 AKSI.tesPembahasan = function (d, saya) {
   var t = tesUnit_(d, saya, true, true), x = t.x;
   if (berjalan_(t.p.id, x.id)) throw Galat('Selesaikan dulu pengerjaan yang sedang berjalan.');
   if (!bolehBahas_(t)) throw Galat('Pembahasan terbuka setelah semua kesempatan dipakai, atau bila nilai Anda 100.', 'BELUM');
-  var akhir = percobaanTerkirim_(t.p.id, x.id).sort(function (a, b) { return (+b.dikirim_pada || 0) - (+a.dikirim_pada || 0); })[0], jw = {};
-  try { jw = JSON.parse(akhir.jawaban_json || '{}') || {}; } catch (e) { jw = {}; }
-  return { nama: x.nama, judul: x.judul, ke: +akhir.ke, nilai: +akhir.nilai, terbaik: x.nilai, sisa: x.sisa, soal: t.soal.map(function (s) {
-    var j = jw[s.id], f = nilaiSoal_(s, j);
-    var kunci = s.tipe === 'uraian' ? '' : s.tipe === 'isian' ? (s.kunci || []).join(' / ') : s.tipe === 'jodoh' ? teksJawaban_(s, s.kunci) : teksJawaban_(s, s.kunci);
-    return { teks: s.teks, tipe: s.tipe, jawaban: teksJawaban_(s, j), kunci: kunci, skor: f, pembahasan: s.pembahasan || '' };
-  }) };
+  var semua = percobaanTerkirim_(t.p.id, x.id).sort(function (a, b) { return (+a.ke || 0) - (+b.ke || 0) || (+a.dikirim_pada || 0) - (+b.dikirim_pada || 0); });
+  var pilih = semua.filter(function (r) { return +r.ke === +d.ke; })[0] || semua[semua.length - 1];
+  var rc = rincianPercobaan_(t.soal, pilih);
+  return { nama: x.nama, judul: x.judul, ke: rc.ke, nilai: rc.nilai, terbaik: x.nilai, sisa: x.sisa, habisWaktu: rc.habisWaktu, soal: rc.soal,
+    percobaan: semua.map(function (r) { return { ke: +r.ke, nilai: +r.nilai }; }) };
 };
+adminAksi_('adminJawabanPeserta', function (d) {
+  var p = pendaftaranAdmin_(d.pid), u = baca_('Unit').filter(function (x) { return x.id === d.unitId; })[0];
+  if (!u) throw Galat('Tes tidak ditemukan.');
+  var soal = paket_(paketUnit_(u)), semua = percobaanTerkirim_(p.id, u.id).sort(function (a, b) { return (+a.ke || 0) - (+b.ke || 0); });
+  if (!semua.length) throw Galat('Belum ada pengerjaan untuk tes ini.');
+  return { nama: namaUnit_(u), judul: u.judul || '', percobaan: semua.map(function (r) { return rincianPercobaan_(soal, r); }) };
+});
 AKSI.tesMulai = function (d, saya) {
   return kunciTulis_(function () {
     var t = tesUnit_(d, saya, true);

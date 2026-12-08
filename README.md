@@ -202,3 +202,7 @@ Dashboard angkatan → Lainnya → **Periksa jawaban isian**. Pilih tes, lalu ti
 
 ## Progres per bab (versi 1.33.0 server, tampilan 1.40.0)
 Dashboard angkatan → pil **Progres bab**. Satu baris per bab: jumlah peserta yang sudah menyimak materi, yang sudah mengerjakan tes harian, dan rata-rata nilai (nilai tertinggi tiap peserta); tes pekanan dan ujian akhir tampil sebagai baris sendiri. Unit yang belum terbuka menampilkan jadwal bukanya. Ketuk baris untuk melihat siapa yang belum menyimak dan siapa yang sudah menyimak tetapi belum tes, masing-masing dengan tombol WA (memakai template pengingat).
+
+## Lihat jawaban peserta & pengerjaan lama (versi 1.34.0 server, tampilan 1.41.0)
+- Admin: detail peserta → Nilai tes → ketuk nama tes untuk melihat jawaban peserta per soal, lengkap dengan kunci, untuk setiap pengerjaan (pilih "Ke-1 · 75", "Ke-2 · 100", dst.), waktu kirim, dan durasi.
+- Peserta: di halaman Pembahasan, bila sudah mengerjakan lebih dari sekali, ada pilihan pengerjaan untuk melihat jawaban pengerjaan sebelumnya (pembahasan tetap hanya terbuka bila kesempatan habis, pernah bernilai 100, atau Pemanasan).

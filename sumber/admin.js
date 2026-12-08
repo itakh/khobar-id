@@ -287,8 +287,9 @@ function lembarPeserta(pid, dash, segarkan) {
       saatTutup: function () { if (berubah && segarkan) segarkan(); },
       pasang: function (l) {
         var ulang = function (pesan) { berubah = true; l.tutup(true); toast(pesan, 'sukses'); lembarPeserta(pid, dash, segarkan); };
+        l.$$('[data-jawab]').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('[data-reset]')) return; lembarJawabanPeserta(pid, r.dataset.jawab, p.nama); }; });
         l.$$('[data-reset]').forEach(function (b) {
-          b.onclick = function () {
+          b.onclick = function (e) { e.stopPropagation();
             var u = tesList.filter(function (x) { return x.id === b.dataset.reset; })[0];
             konfirmasi({ judul: 'Reset ' + h(u.nama) + '?', pesan: 'Percobaan terakhir (nilai ' + fNilai(u.percobaan[u.percobaan.length - 1].nilai) + ') dihapus. Peserta mendapat satu kesempatan lagi.', ya: 'Reset', bahaya: true }).then(function (y) {
               if (y) call('adminResetTes', { pid: pid, unitId: u.id }).then(function () { ulang('Percobaan dihapus'); }, function (e) { toast(e.message, 'galat'); });

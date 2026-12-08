@@ -253,10 +253,10 @@ function isiDetailPeserta(p, d, tesList) {
       angka('Grup WhatsApp', p.grupPada ? 'Hadir' : 'Belum', p.grupPada ? 'presensi tercatat' : 'belum konfirmasi', p.grupPada ? '#2F7A55' : '#B85C00') + '</div>' +
     '<p class="adm-label">Nilai tes</p>' +
     (sudah.length ? '<div class="kartu adm-grup">' + sudah.map(function (u) {
-      return '<div class="adm-baris" style="cursor:default"><span class="adm-baris-isi"><b>' + h(u.nama) + '</b><small>Percobaan: ' + u.percobaan.map(function (c) { return fNilai(c.nilai); }).join(' · ') + '</small></span>' +
+      return '<div class="adm-baris" data-jawab="' + u.id + '" role="button" tabindex="0"><span class="adm-baris-isi"><b>' + h(u.nama) + '</b><small>Lihat jawaban · percobaan: ' + u.percobaan.map(function (c) { return fNilai(c.nilai); }).join(' · ') + '</small></span>' +
         '<b style="font-size:15px;font-weight:600;margin-right:4px">' + (u.nilai === null ? '-' : fNilai(u.nilai)) + '</b><button class="btn btn-garis btn-kecil" data-reset="' + u.id + '">' + ik('ulang', 'mini') + 'Reset</button></div>';
     }).join('') + '</div>' : '<div class="kartu hint">Belum ada tes yang dikerjakan.</div>') +
-    '<p class="hint" style="margin:6px 4px 0">' + (belum && sudah.length ? belum + ' tes lain belum dikerjakan. ' : '') + '"Reset" menghapus percobaan terakhir, sehingga peserta mendapat kembali satu kesempatan.</p>' +
+    '<p class="hint" style="margin:6px 4px 0">' + (belum && sudah.length ? belum + ' tes lain belum dikerjakan. ' : '') + 'Ketuk nama tes untuk melihat jawaban peserta. "Reset" menghapus percobaan terakhir, sehingga peserta mendapat kembali satu kesempatan.</p>' +
     '<p class="adm-label">Data peserta</p><div class="kartu adm-grup">' +
       [['Nama di sertifikat', p.namaSertifikat], ['WhatsApp', fWa(p.wa) + (p.waTidakAktif ? ' (tidak aktif)' : '')], ['Email', p.email], ['Kota', p.kota], ['Pengalaman', p.pengalaman],
         ['Batas waktu', d.periode ? 'toleransi s.d. ' + d.periode.tol + (p.batasKhusus ? ' (diperpanjang)' : '') : '-']].map(function (r) { return '<div class="adm-dl"><span>' + r[0] + '</span><b>' + h(r[1] || '-') + '</b></div>'; }).join('') + '</div>' +

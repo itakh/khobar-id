@@ -2659,8 +2659,9 @@ function lembarPeserta(pid, dash, segarkan) {
       saatTutup: function () { if (berubah && segarkan) segarkan(); },
       pasang: function (l) {
         var ulang = function (pesan) { berubah = true; l.tutup(true); toast(pesan, 'sukses'); lembarPeserta(pid, dash, segarkan); };
+        l.$$('[data-jawab]').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('[data-reset]')) return; lembarJawabanPeserta(pid, r.dataset.jawab, p.nama); }; });
         l.$$('[data-reset]').forEach(function (b) {
-          b.onclick = function () {
+          b.onclick = function (e) { e.stopPropagation();
             var u = tesList.filter(function (x) { return x.id === b.dataset.reset; })[0];
             konfirmasi({ judul: 'Reset ' + h(u.nama) + '?', pesan: 'Percobaan terakhir (nilai ' + fNilai(u.percobaan[u.percobaan.length - 1].nilai) + ') dihapus. Peserta mendapat satu kesempatan lagi.', ya: 'Reset', bahaya: true }).then(function (y) {
               if (y) call('adminResetTes', { pid: pid, unitId: u.id }).then(function () { ulang('Percobaan dihapus'); }, function (e) { toast(e.message, 'galat'); });
@@ -5713,10 +5714,10 @@ function isiDetailPeserta(p, d, tesList) {
       angka('Grup WhatsApp', p.grupPada ? 'Hadir' : 'Belum', p.grupPada ? 'presensi tercatat' : 'belum konfirmasi', p.grupPada ? '#2F7A55' : '#B85C00') + '</div>' +
     '<p class="adm-label">Nilai tes</p>' +
     (sudah.length ? '<div class="kartu adm-grup">' + sudah.map(function (u) {
-      return '<div class="adm-baris" style="cursor:default"><span class="adm-baris-isi"><b>' + h(u.nama) + '</b><small>Percobaan: ' + u.percobaan.map(function (c) { return fNilai(c.nilai); }).join(' · ') + '</small></span>' +
+      return '<div class="adm-baris" data-jawab="' + u.id + '" role="button" tabindex="0"><span class="adm-baris-isi"><b>' + h(u.nama) + '</b><small>Lihat jawaban · percobaan: ' + u.percobaan.map(function (c) { return fNilai(c.nilai); }).join(' · ') + '</small></span>' +
         '<b style="font-size:15px;font-weight:600;margin-right:4px">' + (u.nilai === null ? '-' : fNilai(u.nilai)) + '</b><button class="btn btn-garis btn-kecil" data-reset="' + u.id + '">' + ik('ulang', 'mini') + 'Reset</button></div>';
     }).join('') + '</div>' : '<div class="kartu hint">Belum ada tes yang dikerjakan.</div>') +
-    '<p class="hint" style="margin:6px 4px 0">' + (belum && sudah.length ? belum + ' tes lain belum dikerjakan. ' : '') + '"Reset" menghapus percobaan terakhir, sehingga peserta mendapat kembali satu kesempatan.</p>' +
+    '<p class="hint" style="margin:6px 4px 0">' + (belum && sudah.length ? belum + ' tes lain belum dikerjakan. ' : '') + 'Ketuk nama tes untuk melihat jawaban peserta. "Reset" menghapus percobaan terakhir, sehingga peserta mendapat kembali satu kesempatan.</p>' +
     '<p class="adm-label">Data peserta</p><div class="kartu adm-grup">' +
       [['Nama di sertifikat', p.namaSertifikat], ['WhatsApp', fWa(p.wa) + (p.waTidakAktif ? ' (tidak aktif)' : '')], ['Email', p.email], ['Kota', p.kota], ['Pengalaman', p.pengalaman],
         ['Batas waktu', d.periode ? 'toleransi s.d. ' + d.periode.tol + (p.batasKhusus ? ' (diperpanjang)' : '') : '-']].map(function (r) { return '<div class="adm-dl"><span>' + r[0] + '</span><b>' + h(r[1] || '-') + '</b></div>'; }).join('') + '</div>' +
@@ -5964,27 +5965,63 @@ muatSegar = (function (asli) {
 
 /* ================= kunci jawaban & pembahasan tes (peserta) =================
    Terbuka bila kesempatan habis, pernah bernilai 100, atau Pemanasan (dicek di server: tesPembahasan). */
+/** Kartu-kartu soal (dipakai peserta dan admin). label = "Jawaban Anda" / "Jawaban peserta". */
+function htmlSoalBahas(soal, label) {
+  var teks = function (t) { return String(t || '').split('\n').map(function (x) { return teksKaya(x); }).join('<br>'); };
+  return soal.map(function (s, i) {
+    var st = s.skor === null ? 'pb-netral' : s.skor >= 1 ? 'pb-benar' : s.skor > 0 ? 'pb-sebagian' : 'pb-salah';
+    var lbl = s.skor === null ? 'Tidak dinilai otomatis' : s.skor >= 1 ? 'Benar' : s.skor > 0 ? 'Sebagian benar' : (s.jawaban ? 'Salah' : 'Tidak dijawab');
+    return '<div class="kartu pb-soal ' + st + '"><div class="pb-kepala"><span class="pb-no">' + (i + 1) + '</span><span class="pb-status">' + lbl + '</span></div>' +
+      '<div class="pb-teks teks-soal">' + teks(s.teks) + '</div>' +
+      '<div class="pb-baris"><small>' + label + '</small><div>' + (s.jawaban ? teks(s.jawaban) : '<i class="hint">tidak dijawab</i>') + '</div></div>' +
+      (s.kunci && !(s.skor >= 1) ? '<div class="pb-baris pb-kunci"><small>Kunci jawaban</small><div>' + teks(s.kunci) + '</div></div>' : '') +
+      (s.pembahasan ? '<div class="pb-baris pb-bahas"><small>Pembahasan</small><div>' + teks(s.pembahasan) + '</div></div>' : '') + '</div>';
+  }).join('');
+}
+/** Pilihan pengerjaan: "Ke-1 · 75" "Ke-2 · 100". */
+function htmlPilihKe(list, aktif) {
+  if (!list || list.length < 2) return '';
+  return '<div class="pb-pilih">' + list.map(function (c) { return '<button data-ke="' + c.ke + '" class="' + (+c.ke === +aktif ? 'on' : '') + '">Ke-' + c.ke + ' · ' + fNilai(c.nilai) + '</button>'; }).join('') + '</div>';
+}
 function lembarPembahasan(pid, u) {
   lembar({ judul: 'Pembahasan', lebar: true, isi: '<div class="memuat" style="min-height:30vh"><div><div class="spin"></div>Memuat pembahasan…</div></div>',
     kaki: '<button class="btn btn-utama btn-blok" data-batal>Tutup</button>',
     pasang: function (l) {
-      call('tesPembahasan', { pid: pid, unitId: u.id }).then(function (d) {
-        var benar = d.soal.filter(function (s) { return s.skor !== null && s.skor >= 1; }).length, dinilai = d.soal.filter(function (s) { return s.skor !== null; }).length;
-        var teks = function (t) { return String(t || '').split('\n').map(function (x) { return teksKaya(x); }).join('<br>'); };
-        l.$('.lembar-kepala h3').textContent = 'Pembahasan · ' + d.nama;
-        l.$('.lembar-isi').innerHTML =
-          '<div class="pb-ringkas"><div><small>Pengerjaan ke-' + d.ke + '</small><b>' + fNilai(d.nilai) + '</b></div><div><small>Benar</small><b>' + benar + '<span>/' + dinilai + '</span></b></div>' +
-            (d.terbaik !== null && d.terbaik !== undefined ? '<div><small>Nilai tertinggi</small><b>' + fNilai(d.terbaik) + '</b></div>' : '') + '</div>' +
-          '<p class="hint" style="margin:10px 2px 14px">Yang ditampilkan adalah jawaban pada pengerjaan terakhir. Pakai untuk muraja\'ah, lalu ulangi bila masih ada kesempatan.</p>' +
-          d.soal.map(function (s, i) {
-            var st = s.skor === null ? 'pb-netral' : s.skor >= 1 ? 'pb-benar' : s.skor > 0 ? 'pb-sebagian' : 'pb-salah';
-            var label = s.skor === null ? 'Tidak dinilai otomatis' : s.skor >= 1 ? 'Benar' : s.skor > 0 ? 'Sebagian benar' : (s.jawaban ? 'Salah' : 'Tidak dijawab');
-            return '<div class="kartu pb-soal ' + st + '"><div class="pb-kepala"><span class="pb-no">' + (i + 1) + '</span><span class="pb-status">' + label + '</span></div>' +
-              '<div class="pb-teks teks-soal">' + teks(s.teks) + '</div>' +
-              '<div class="pb-baris"><small>Jawaban Anda</small><div>' + (s.jawaban ? teks(s.jawaban) : '<i class="hint">tidak dijawab</i>') + '</div></div>' +
-              (s.kunci && !(s.skor >= 1) ? '<div class="pb-baris pb-kunci"><small>Kunci jawaban</small><div>' + teks(s.kunci) + '</div></div>' : '') +
-              (s.pembahasan ? '<div class="pb-baris pb-bahas"><small>Pembahasan</small><div>' + teks(s.pembahasan) + '</div></div>' : '') + '</div>';
-          }).join('');
+      var muat = function (ke) {
+        call('tesPembahasan', { pid: pid, unitId: u.id, ke: ke }).then(function (d) {
+          var benar = d.soal.filter(function (s) { return s.skor !== null && s.skor >= 1; }).length, dinilai = d.soal.filter(function (s) { return s.skor !== null; }).length;
+          var akhir = !d.percobaan || !d.percobaan.length || +d.percobaan[d.percobaan.length - 1].ke === +d.ke;
+          l.$('.lembar-kepala h3').textContent = 'Pembahasan · ' + d.nama;
+          l.$('.lembar-isi').innerHTML = htmlPilihKe(d.percobaan, d.ke) +
+            '<div class="pb-ringkas"><div><small>Pengerjaan ke-' + d.ke + '</small><b>' + fNilai(d.nilai) + '</b></div><div><small>Benar</small><b>' + benar + '<span>/' + dinilai + '</span></b></div>' +
+              (d.terbaik !== null && d.terbaik !== undefined ? '<div><small>Nilai tertinggi</small><b>' + fNilai(d.terbaik) + '</b></div>' : '') + '</div>' +
+            '<p class="hint" style="margin:10px 2px 14px">' + (d.habisWaktu ? 'Waktu pengerjaan ini habis sebelum jawaban terkirim. ' : '') + (akhir ? 'Yang ditampilkan adalah jawaban pada pengerjaan terakhir' + (d.percobaan && d.percobaan.length > 1 ? '; ketuk pengerjaan lain di atas untuk melihatnya' : '') + '. ' : 'Ini jawaban pengerjaan ke-' + d.ke + '. ') + 'Pakai untuk muraja\'ah' + (d.sisa ? ', lalu ulangi bila masih ada kesempatan' : '') + '.</p>' +
+            htmlSoalBahas(d.soal, 'Jawaban Anda');
+          l.$$('[data-ke]').forEach(function (b) { b.onclick = function () { l.$('.lembar-isi').style.opacity = '.5'; muat(+b.dataset.ke); }; });
+          l.$('.lembar-isi').style.opacity = ''; l.$('.lembar-isi').scrollTop = 0;
+        }, function (e) { l.$('.lembar-isi').style.opacity = ''; l.$('.lembar-isi').innerHTML = '<div class="info">' + ik('awas') + '<span>' + h(e.message) + '</span></div>'; });
+      };
+      muat();
+    } });
+}
+/** Admin: jawaban satu peserta untuk satu tes, semua pengerjaan (dari detail peserta → Nilai tes). */
+function lembarJawabanPeserta(pid, unitId, namaPeserta) {
+  lembar({ judul: 'Jawaban peserta', lebar: true, tanpaFokus: true, isi: '<div class="memuat" style="min-height:30vh"><div><div class="spin"></div>Memuat jawaban…</div></div>',
+    kaki: '<button class="btn btn-utama btn-blok" data-batal>Tutup</button>',
+    pasang: function (l) {
+      call('adminJawabanPeserta', { pid: pid, unitId: unitId }).then(function (d) {
+        var gambar = function (ke) {
+          var c = d.percobaan.filter(function (x) { return x.ke === ke; })[0] || d.percobaan[d.percobaan.length - 1];
+          var benar = c.soal.filter(function (s) { return s.skor !== null && s.skor >= 1; }).length, dinilai = c.soal.filter(function (s) { return s.skor !== null; }).length;
+          l.$('.lembar-kepala h3').textContent = d.nama + ' · ' + namaPeserta;
+          l.$('.lembar-isi').innerHTML = htmlPilihKe(d.percobaan, c.ke) +
+            '<div class="pb-ringkas"><div><small>Pengerjaan ke-' + c.ke + '</small><b>' + fNilai(c.nilai) + '</b></div><div><small>Benar</small><b>' + benar + '<span>/' + dinilai + '</span></b></div>' +
+              (c.durasi ? '<div><small>Durasi</small><b>' + fDurasi(c.durasi * 1000) + '</b></div>' : '') + '</div>' +
+            '<p class="hint" style="margin:10px 2px 14px">' + (c.waktu ? 'Dikirim ' + h(fTglJam(c.waktu)) + '. ' : '') + (c.habisWaktu ? 'Waktu habis sebelum jawaban terkirim, nilai 0. ' : '') + 'Jawaban isian yang bisa ditoleransi diterima lewat Dashboard → Lainnya → Periksa jawaban isian.</p>' +
+            htmlSoalBahas(c.soal, 'Jawaban peserta');
+          l.$$('[data-ke]').forEach(function (b) { b.onclick = function () { gambar(+b.dataset.ke); l.$('.lembar-isi').scrollTop = 0; }; });
+        };
+        gambar(d.percobaan[d.percobaan.length - 1].ke);
       }, function (e) { l.$('.lembar-isi').innerHTML = '<div class="info">' + ik('awas') + '<span>' + h(e.message) + '</span></div>'; });
     } });
 }
@@ -5997,6 +6034,8 @@ function lembarPembahasan(pid, u) {
     '.pb-no{width:26px;height:26px;border-radius:8px;background:#F1F4F8;display:grid;place-items:center;font-size:12.5px;font-weight:600;color:#4A5570}' +
     '.pb-status{font-size:12px;font-weight:600}.pb-benar .pb-status{color:#2F7A55}.pb-salah .pb-status{color:var(--merah)}.pb-sebagian .pb-status{color:#B85C00}.pb-netral .pb-status{color:var(--muted)}' +
     '.pb-teks{margin-bottom:10px}.pb-baris{padding:8px 0;border-top:1px solid #EEF1F5}.pb-baris small{display:block;font-size:11.5px;color:var(--muted);margin-bottom:2px}' +
+    '.pb-pilih{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.pb-pilih button{border:1px solid var(--garis);background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer}' +
+    '.pb-pilih button.on{background:var(--hijau);border-color:var(--hijau);color:#fff}' +
     '.pb-kunci div{color:#2F7A55;font-weight:500}.pb-salah .pb-baris:not(.pb-kunci):not(.pb-bahas) div{color:var(--merah)}';
   document.head.appendChild(st);
 })();
