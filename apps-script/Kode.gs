@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.34.0';
+var VERSI = '1.35.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1642,6 +1642,33 @@ adminAksi_('adminTahan', function (d) {
   if (r.batal) aturAntrean_(d.kelasId);
   return r;
 });
+/** Keluarkan peserta yang tertinggal >= min bab dari satu angkatan: pendaftaran → batal,
+    lalu pendaftaran ditahan untuk 1 angkatan berikutnya di SEMUA kelas (kunci '*' di tahan_json).
+    Server menghitung ulang ketertinggalan tiap peserta; yang tidak memenuhi syarat dilewati. */
+adminAksi_('adminKeluarkanTertinggal', function (d) {
+  var min = Math.max(1, Math.round(+d.min || 5)), n = Math.max(1, Math.min(20, Math.round(+d.n || 1)));
+  var ak = baca_('Angkatan').filter(function (x) { return x.id === d.id; })[0];
+  if (!ak) throw Galat('Angkatan tidak ditemukan.');
+  var mau = {}; (d.pids || []).forEach(function (id) { mau[id] = 1; });
+  var akun = {}; baca_('Akun').forEach(function (a) { akun[a.id] = a; });
+  var calon = pendNyata_().filter(function (p) { return mau[p.id] && p.angkatan_id === ak.id && STATUS_IKUT.indexOf(p.status) >= 0; })
+    .filter(function (p) { return (barisPeserta_(p, akun).tertinggal || 0) >= min; });
+  var alasan = 'Dikeluarkan dari ' + ak.nama + ': tertinggal ' + min + ' bab atau lebih';
+  var r = kunciTulis_(function () {
+    var kini = Date.now(), jml = 0;
+    calon.forEach(function (p) {
+      var b = baca_('Pendaftaran').filter(function (x) { return x.id === p.id; })[0];
+      if (!b || STATUS_IKUT.indexOf(b.status) < 0) return;
+      ubah_('Pendaftaran', b, { status: 'batal' });
+      var a = baca_('Akun').filter(function (x) { return x.id === p.akun_id; })[0];
+      if (a && !isAdmin_(a)) { var t = tahanAkun_(a); t['*'] = { n: n, sejak: kini, alasan: alasan }; ubah_('Akun', a, { tahan_json: JSON.stringify(t) }); }
+      jml++;
+    });
+    return { keluar: jml, dilewati: (d.pids || []).length - jml };
+  });
+  if (r.keluar) { aturAntrean_(ak.kelas_id); bersihkanCache(); }
+  return r;
+});
 /** Hapus akun beserta seluruh datanya (pendaftaran, progres, nilai, skor kuis, sesi, ulasan, donasi). Tidak bisa dibatalkan. */
 adminAksi_('adminAkunHapus', function (d) {
   var kelas = kunciTulis_(function () {
@@ -2455,16 +2482,33 @@ function angkatanTertahan_(t, kelasId) {
 }
 /** null = boleh mendaftar; selain itu teks alasan penolakan. */
 function cekTahan_(a, kelasId, akTujuan) {
-  var t = tahanAkun_(a)[kelasId]; if (!t) return null;
+  var semua = tahanAkun_(a);
+  if (semua[kelasId] && semua['*']) return cekTahanSatu_(semua[kelasId], kelasId, akTujuan) || cekTahanSatu_(semua['*'], kelasId, akTujuan);
+  var t = semua[kelasId] || semua['*']; if (!t) return null;
+  return cekTahanSatu_(t, kelasId, akTujuan);
+}
+function cekTahanSatu_(t, kelasId, akTujuan) {
   var pesan = 'Pendaftaran Anda di kelas ini sedang ditahan oleh admin';
   if (!+t.n) return pesan + '. Silakan hubungi admin KHOBAR.';
   var lewat = angkatanTertahan_(t, kelasId);
   if (akTujuan) { var i = lewat.map(function (x) { return x.id; }).indexOf(akTujuan.id); if (i < 0 || i >= +t.n) return null; return pesan + ' untuk ' + t.n + ' angkatan (' + lewat.slice(0, +t.n).map(function (x) { return x.nama; }).join(', ') + '). Anda bisa mendaftar lagi di angkatan sesudahnya.'; }
   return lewat.length >= +t.n ? null : pesan + ' untuk ' + t.n + ' angkatan berikutnya. Silakan mendaftar lagi setelah itu.';
 }
+/** Ringkasan penahanan "semua kelas": berakhir bila di setiap kelas aktif n angkatan sesudah tanggal ditahan sudah dimulai. */
+function tahanSemuaRingkas_(x) {
+  var n = +x.n || 0, tertahan = [], berakhir = !!n;
+  kelasAktif_().forEach(function (k) {
+    var lewat = n ? angkatanTertahan_(x, k.id) : [];
+    lewat.slice(0, n).forEach(function (y) { tertahan.push(k.nama + ' ' + y.nama); });
+    var mulai = lewat.filter(function (y) { return msTgl_(tgl_(y.tanggal_mulai), '00:00') <= Date.now(); }).length;
+    if (!(lewat.length > n && mulai >= n)) berakhir = false;
+  });
+  return { kelasId: '*', kelas: 'Semua kelas', n: n, sejak: +x.sejak, alasan: x.alasan || '', berakhir: berakhir, tertahan: tertahan };
+}
 function daftarTahan_(a, kelas) {
   var t = tahanAkun_(a);
   return Object.keys(t).map(function (kid) {
+    if (kid === '*') return tahanSemuaRingkas_(t[kid]);
     var x = t[kid], lewat = +x.n ? angkatanTertahan_(x, kid) : [], sisa = +x.n ? Math.max(0, +x.n - lewat.filter(function (y) { return msTgl_(tgl_(y.tanggal_mulai), '00:00') <= Date.now(); }).length) : null;
     return { kelasId: kid, kelas: (kelas[kid] || {}).nama || kid, n: +x.n || 0, sejak: +x.sejak, alasan: x.alasan || '', berakhir: +x.n ? lewat.length > +x.n && sisa === 0 : false, tertahan: lewat.slice(0, +x.n || 0).map(function (y) { return y.nama; }) };
   });
