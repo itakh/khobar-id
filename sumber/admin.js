@@ -250,12 +250,14 @@ VIEW.angkatan = function (el) {
     $('#b-lainnya', el).onclick = function () {
       var opsi = S.adminRingkas ? [{ id: 'ubah', t: 'Ubah angkatan', sub: 'Nama, tanggal mulai, kuota, tautan grup' }] : [];
       if (adaLulus) opsi.push({ id: 'sert', t: 'Sertifikat angkatan', sub: 'Cetak sertifikat peserta yang lulus' });
+      if (sudahMulai) opsi.push({ id: 'mention', t: 'Mention peserta tertinggal', sub: 'Teks @nomor per grup ikhwan/akhawat, untuk ditempel di grup WA' });
       opsi.push({ id: 'isian', t: 'Periksa jawaban isian', sub: 'Terima jawaban yang bisa ditoleransi, nilai dihitung ulang' });
       if (d.peserta.length) opsi.push({ id: 'csv', t: terfilter ? 'Unduh rekap sesuai filter (' + list.length + ')' : 'Unduh rekap semua peserta (' + d.peserta.length + ')', sub: 'Format CSV untuk Excel / Google Sheet' });
       pilihanBawah('Tindakan angkatan', opsi, '', function (id) {
         if (id === 'ubah') formAngkatan(S.adminRingkas.angkatan.filter(function (x) { return x.id === a.id; })[0] || a, S.adminRingkas, ulang);
         else if (id === 'sert') lembarPilihCetak(function () { return call('adminSertifikatAngkatan', { id: a.id }); }, 'Sertifikat ' + a.kelas + ' ' + a.nama);
         else if (id === 'csv') unduhRekap(a, list, terfilter);
+        else if (id === 'mention') lembarMention(a, d);
         else if (id === 'isian') lembarIsianDaftar(a, function () { delete S.cache; hapusLokal(); ulang(); });
       });
     };

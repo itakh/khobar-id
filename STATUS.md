@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.34.0**, tampilan `khobar-online-1.41.0` (8 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.34.0**, tampilan `khobar-online-1.42.0` (10 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -18,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 10 Des 2026, Claude (claude.ai) — Mention peserta tertinggal (permintaan Ustadz: japri dikhawatirkan dibatasi WA, jadi mention di grup). Dashboard angkatan → Lainnya → Mention peserta tertinggal (`mention.js`, `lembarMention`): pilih grup ikhwan/akhawat + ambang ≥2/3/4/5 bab (bawaan 3), teks `@62…` dipisah spasi, tombol Salin mention, daftar nama di bawahnya. Memakai data `adminAngkatan` (p.tertinggal), tanpa aksi server baru. Belum dipastikan apakah WA mengubah `@nomor` tempelan menjadi mention sungguhan; minta Ustadz uji sekali. Tampilan `khobar-online-1.42.0`; **Kode.gs perlu dipasang ulang? tidak**.
 
 - 8 Des 2026, Claude (claude.ai) — Baris Nilai tes di detail peserta tampak bisa diketuk tapi tidak berbuat apa-apa (laporan Ustadz). Sekarang membuka `lembarJawabanPeserta` (pembahasan.js; server `adminJawabanPeserta`, semua pengerjaan). Peserta: `tesPembahasan` menerima `ke` + mengirim daftar `percobaan`, layar Pembahasan punya pilihan pengerjaan (`htmlPilihKe`, `htmlSoalBahas` dipakai bersama). Rincian soal dipisah ke `rincianPercobaan_`. **Kode.gs 1.34.0**, tampilan `khobar-online-1.41.0`; **Kode.gs perlu dipasang ulang? YA**.
 
