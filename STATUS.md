@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.37.0**, tampilan `khobar-online-1.45.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.38.0**, tampilan `khobar-online-1.46.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -13,11 +13,13 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 - Arsip data angkatan yang sudah ditutup (perlu sebelum Angkatan 2 berjalan bersamaan; batas aman Apps Script ±200 peserta aktif bersamaan).
 - Keluhan aplikasi lambat (5 Des): langkah 1–5 sudah (tombol "Memproses…" + pesan tunggu, v1.23.1; materi langsung terbuka dari salinan di HP, v1.23.2; pemanas server `panaskanServer`, Kode.gs 1.24.0, pemicu sudah dipasang Ustadz; menu Rampingkan data, Kode.gs 1.25.0). Kelima langkah selesai. Pindah ke database sungguhan (mis. Neon + server baru) dipertimbangkan untuk Angkatan 2, bukan sekarang.
 - Penghitung japri di aplikasi (peringatan bila terlalu banyak chat baru per jam): sudah ditawarkan, belum diminta.
-- Uji coba nyata di deployment asli tetap disarankan (termasuk mencoba Bab 0 · Pemanasan dengan akun admin).
+- Uji coba nyata di deployment asli tetap disarankan.
 
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 11 Des 2026, Claude (claude.ai) — Tahap 2: **Bab 0 · Pemanasan dihapus** (permintaan Ustadz). Server: `unitKelas_` dan daftar unit admin mengabaikan unit `hari_ke 0` (baris lama di Sheet dibiarkan, boleh dihapus manual). Tampilan: `pemanasan.js` dikeluarkan dari rakitan (dipindah ke `docs/arsip-pemanasan.js`), kartu peserta, kartu/pil/laporan admin, isian jadwal pemanasan di form angkatan, dan pilihan "Unit Pemanasan" di form unit dihapus; lembar kendala sesudah kuis pemanasan dihapus. Sisa kode `u.pemanasan` di app.js tidak berpengaruh. **Kode.gs 1.38.0**, tampilan `khobar-online-1.46.0`; **Kode.gs perlu dipasang ulang? YA**.
 
 - 11 Des 2026, Claude (claude.ai) — Tahap 1 rencana "admin v2 + aturan baru" (dokumen proyek `rencana-admin-v2-dan-aturan-baru`, kanvas https://claude.ai/artifact/6GpkLGfJ5H14W8KBnkVnZB). **Masa percobaan** (keputusan Ustadz): batas Sabtu pertama ≥ tanggal mulai 23.59 WIB (`jadwalPercobaan_`); peserta tanpa satu pun tes harian dapat kartu peringatan di Beranda Kamis–Sabtu (`ringkas_().percobaan`, `kartuPercobaan`); setelah batas admin mengeluarkan lewat `adminKeluarkanPercobaan` (pilih tahan 1/2 angkatan, kunci `'*'` semua kelas; kolom Pendaftaran baru `keluar_pada`, `keluar_grup`, `keluar_alasan`), lalu **ceklis keluar grup WA** (`adminKeluarGrup`, `lembarCeklisGrup`). Menu & aksi lama "Keluarkan tertinggal ≥ 5 bab" (`adminKeluarkanTertinggal`, `lembarKeluarkan`) DIHAPUS. **Konfirmasi daftar**: kotak "Nomor inilah yang harus masuk grup" + centang wajib; lembar masuk grup ikut menegaskan nomor. **Nomor di grup** (disetujui Ustadz): peserta bisa melapor nomor lain (`waGrupSimpan`, kolom `wa_grup` disimpan dengan apostrof), mention & ceklis memakai nomor itu. Sementara (sebelum tab Tindak lanjut tahap 4) masuk lewat Beranda admin "Perlu ditindaklanjuti" dan Dashboard angkatan → Lainnya. File baru `sumber/percobaan.js`. Uji `e2e35`. **Kode.gs 1.37.0**, tampilan `khobar-online-1.45.0`; **Kode.gs perlu dipasang ulang? YA**.
 

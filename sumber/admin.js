@@ -89,8 +89,7 @@ function formAngkatan(a, ringkas, selesai) {
     '<div id="kuota-jk"' + (a.kuotaJk ? '' : ' hidden') + '><div class="grid2">' + fld('Kursi ikhwan', 'kuotaL', a.kuotaL === undefined ? 50 : a.kuotaL, { tipe: 'number' }) + fld('Kursi akhawat', 'kuotaP', a.kuotaP === undefined ? 50 : a.kuotaP, { tipe: 'number' }) + '</div></div>' +
     '<p class="hint" style="margin:-6px 0 14px">Bila penuh, pendaftar berikutnya otomatis masuk angkatan selanjutnya yang dibuka (atau daftar tunggu sampai angkatan itu dibuat). Kuota dipisah: kursi ikhwan dan akhawat dihitung sendiri-sendiri, jadi akhawat tetap bisa masuk walau kursi ikhwan penuh. Isi 0 untuk tanpa batas.</p>' +
     fld('Tautan grup WA ikhwan', 'grupIkhwan', a.grupIkhwan || '', { ph: 'https://chat.whatsapp.com/…' }) + fld('Tautan grup WA akhawat', 'grupAkhawat', a.grupAkhawat || '', { ph: 'https://chat.whatsapp.com/…' }) +
-    '<div class="grid2">' + fld('Pemanasan buka (WIB)', 'pemanasanBuka', a.pemanasanBuka || '', { tipe: 'datetime-local', hint: 'Bawaan: Sabtu 08.00 WIB sebelum mulai.' }) +
-    fld('Pemanasan tutup (WIB)', 'pemanasanTutup', a.pemanasanTutup || '', { tipe: 'datetime-local', hint: 'Bawaan: Ahad 23.59 WIB.' }) + '</div>' +
+
     pilihChip('Pendaftaran', 'status', a.status, [{ v: 'draf', t: 'Draf' }, { v: 'buka', t: 'Dibuka' }, { v: 'tutup', t: 'Ditutup' }], { seg: 1, hint: '"Dibuka": calon peserta bisa mendaftar sampai tanggal mulai. Pendaftar sesudahnya masuk daftar tunggu angkatan berikutnya.' }) + '</form>',
     kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-simpan>Simpan</button>',
     pasang: function (l) {
@@ -184,13 +183,11 @@ VIEW.angkatan = function (el) {
         '<div class="adm-r-item"><b>' + (sudahMulai ? nLulus : '—') + '</b><small>' + (sudahMulai ? 'peserta lulus' : 'belum dimulai') + '</small></div>' +
         '<button class="adm-r-item ketuk' + (nPerhatian ? ' awas' : '') + '" id="r-perhatian"><b>' + nPerhatian + '</b><small>perlu perhatian</small></button>' +
       '</div>' +
-      (a.fase === 'menunggu' || a.fase === 'draf' ? kartuPemanasanAdmin(a, d) : '') +
       '<div class="adm-pil-aksi">' +
         (adaGrup ? '<button id="b-hadir">' + ik('centang', 'mini') + 'Presensi grup <span class="angka">' + nGrup + '/' + d.peserta.length + '</span></button>' : '') +
         '<button id="b-pengingat">' + ik('pesan', 'mini') + 'Pengingat WA' + (nSaran ? ' <span class="angka">' + nSaran + '</span>' : '') + '</button>' +
         (a.fase === 'menunggu' || a.fase === 'draf' ? '' : '<button id="b-progres">' + ik('daftar', 'mini') + 'Progres bab</button>') +
         '<button id="b-peringkat">' + ik('piala', 'mini') + 'Peringkat</button>' +
-        (a.fase === 'menunggu' || a.fase === 'draf' ? '' : '<button id="b-lap-pm">' + ik('grafik', 'mini') + 'Pemanasan</button>') +
         '<button id="b-lainnya">' + ik('lain', 'mini') + 'Lainnya</button>' +
       '</div>' +
       (filterTampil.length > 1 ? '<div class="filter" style="margin-bottom:10px">' + filterTampil.map(function (f) { return '<button data-fp="' + f.v + '" class="' + (S.filterPeserta === f.v ? 'on' : '') + '">' + h(f.t) + ' (' + hitung(f.v) + ')</button>'; }).join('') + '</div>' : '') +
@@ -216,8 +213,6 @@ VIEW.angkatan = function (el) {
     var ulang = function () { VIEW.angkatan(el); };
     var resetSemua = function () { S.filterPeserta = 'semua'; S.cariPeserta = ''; S.fa = { jk: '', kota: '', grup: '', pengalaman: '', wa: '', urut: 'nama', buka: S.fa.buka }; ulang(); };
     $('#b-kembali-ak', el).onclick = function () { buka('beranda'); };
-    if ($('#b-lap-pm', el)) $('#b-lap-pm', el).onclick = function () { lembarPemanasanAdmin(a, d, ulang); };
-    if ($('#b-jdw-pm', el)) $('#b-jdw-pm', el).onclick = function () { lembarJadwalPemanasan(a, ulang); };
     $$('[data-fp]', el).forEach(function (b) { b.onclick = function () { S.filterPeserta = b.dataset.fp; ulang(); }; });
     $('#b-filter-ak', el).onclick = function () { fa.buka = !fa.buka; ulang(); };
     if ($('#fa-jk', el)) $('#fa-jk', el).onchange = function () { fa.jk = this.value; ulang(); };
@@ -409,7 +404,7 @@ function formUnit(u, k, selesai) {
   var tes = u.tipe !== 'materi';
   lembar({ judul: baru ? 'Unit baru' : u.nama, lebar: true, isi: '<form>' +
     (baru ? fld('Tipe', 'tipe', u.tipe, { pilihan: Object.keys(NAMA_TIPE).map(function (t) { return { v: t, t: NAMA_TIPE[t] }; }) }) : '<input type="hidden" name="tipe" value="' + h(u.tipe) + '">') +
-    '<div data-hanya="bisa-pm">' + pilihChip('Unit Pemanasan (Bab 0 · hari ke-0)', 'pemanasan', u.pemanasan ? 'Y' : 'N', [{ v: 'N', t: 'Unit kelas biasa' }, { v: 'Y', t: 'Bab 0 · Pemanasan' }], { seg: 1, hint: 'Pemanasan tidak dinilai, tidak masuk peringkat/lencana/sertifikat, dan terbuka sesuai jadwal pemanasan per angkatan.' }) + '</div>' +
+    '<input type="hidden" name="pemanasan" value="N">' +
     '<div data-hanya="biasa"><div class="grid3">' + fld('Bab', 'bab', u.bab, { tipe: 'number' }) + fld('Pekan', 'pekan', u.pekan, { tipe: 'number' }) + fld('Hari ke-', 'hariKe', u.hariKe, { tipe: 'number', hint: 'Hari aktif ke-n sejak tanggal mulai.' }) + '</div></div>' +
     fld('Judul', 'judul', u.judul, { ph: 'mis. Pengertian Ilmu Sharaf' }) +
     '<div data-hanya="materi">' + fld('Audio (tautan atau ID file Google Drive)', 'audio', u.audio, { ph: 'https://drive.google.com/file/d/…', hint: 'Unggah MP3 ke Drive akun admin (tidak perlu dibagikan), lalu salin tautannya. Disarankan MP3 mono 48–64 kbps.' }) +
@@ -423,10 +418,8 @@ function formUnit(u, k, selesai) {
     pasang: function (l) {
       var atur = function () {
         var t = l.$('[name=tipe]').value;
-        var bisaPm = t === 'materi' || t === 'tes_harian';
-        var pm = bisaPm && nilaiForm(l.$('form')).pemanasan === 'Y';
+        var pm = false; /* Bab 0 · Pemanasan dihapus (11 Des 2026) */
         l.$('[data-hanya=materi]').style.display = t === 'materi' ? '' : 'none';
-        l.$('[data-hanya=bisa-pm]').style.display = bisaPm ? '' : 'none';
         l.$('[data-hanya=biasa]').style.display = pm ? 'none' : '';
         l.$('[data-hanya=biasa2]').style.display = pm ? 'none' : '';
       };
