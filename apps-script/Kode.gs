@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.35.0';
+var VERSI = '1.36.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -157,8 +157,39 @@ function jalankan_(aksi, d, token) {
   if (PUBLIK[aksi]) return f(d, null, token);
   var saya = akunDariToken_(token);
   if (!saya) throw Galat('Sesi berakhir. Silakan masuk lagi.', 'SESI');
+  tandaiOnline_(saya);
   return f(d, saya, token);
 }
+
+/* ================= peserta online =================
+   "Online" = mengirim permintaan ke server dalam 5 menit terakhir. Dicatat di CacheService
+   (bukan Sheet, supaya tidak menambah beban): kunci on_<akunId> berisi waktu terakhir.
+   Ringkasan dihitung paling sering sekali per 30 detik. */
+var ONLINE_MS = 5 * 60e3, ONLINE_SEDANG = 50, ONLINE_RAMAI = 100;
+function tandaiOnline_(saya) {
+  if (isAdmin_(saya)) return;
+  try { CacheService.getScriptCache().put('on_' + saya.id, String(Date.now()), ONLINE_MS / 1000); } catch (e) {}
+}
+function dataOnline_() {
+  var c = CacheService.getScriptCache(), s = c.get('online_ringkas');
+  if (s) { try { return JSON.parse(s); } catch (e) {} }
+  var akun = baca_('Akun').filter(function (a) { return !isAdmin_(a); }), got = {}, kini = Date.now();
+  for (var i = 0; i < akun.length; i += 400) {
+    var g = c.getAll(akun.slice(i, i + 400).map(function (a) { return 'on_' + a.id; }));
+    Object.keys(g).forEach(function (k) { got[k] = g[k]; });
+  }
+  var list = akun.filter(function (a) { var t = +got['on_' + a.id]; return t && kini - t <= ONLINE_MS; })
+    .map(function (a) { return { nama: a.nama || '-', jk: jkBaku_(a.jenis_kelamin), kota: a.kota || '', waktu: +got['on_' + a.id] }; })
+    .sort(function (x, y) { return y.waktu - x.waktu; });
+  var r = { n: list.length, list: list, pada: kini };
+  try { c.put('online_ringkas', JSON.stringify(r), 30); } catch (e) {}
+  return r;
+}
+AKSI.online = function (d, saya) {
+  var r = dataOnline_(), o = { n: r.n, tingkat: r.n >= ONLINE_RAMAI ? 'ramai' : r.n >= ONLINE_SEDANG ? 'sedang' : 'sepi', pada: r.pada };
+  if (isAdmin_(saya)) o.list = r.list;
+  return o;
+};
 
 /* ================= waktu (selalu WIB) ================= */
 function pad_(n) { return ('0' + n).slice(-2); }

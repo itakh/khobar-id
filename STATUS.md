@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.35.0**, tampilan `khobar-online-1.43.0` (10 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.36.0**, tampilan `khobar-online-1.44.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -18,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 11 Des 2026, Claude (claude.ai) — Peserta online (pilihan Ustadz: angka + tingkat, di Beranda di atas kartu Hari ini; admin bisa melihat siapa saja). Server: `tandaiOnline_` di `jalankan_` (CacheService `on_<akunId>`, 5 menit, admin tidak dihitung), `dataOnline_` (ringkasan disimpan 30 dtk), aksi `online` (daftar nama hanya untuk admin). Ambang: sedang ≥ 50, ramai ≥ 100 (`ONLINE_SEDANG`, `ONLINE_RAMAI`). Tampilan: `online.js` (`barOnline`, `isiOnline` maks sekali/menit, `lembarOnline`), dipasang di Beranda peserta (app.js) dan admin (admin-ui.js). **Kode.gs 1.36.0**, tampilan `khobar-online-1.44.0`; **Kode.gs perlu dipasang ulang? YA**.
 
 - 10 Des 2026, Claude (claude.ai) — Keluarkan peserta tertinggal (permintaan Ustadz): Dashboard angkatan → Lainnya → Keluarkan peserta tertinggal (`lembarKeluarkan`, mention.js; ambang `MIN_KELUAR` = 5 bab). Server `adminKeluarkanTertinggal` menghitung ulang `tertinggal` tiap peserta (yang sudah mengejar dilewati), pendaftaran → `batal`, lalu `tahan_json['*'] = { n: 1 }` = ditahan 1 angkatan berikutnya di SEMUA kelas (tiap kelas: angkatan pertama yang mulai sesudah tanggal ditahan). `cekTahan_` kini memeriksa kunci kelas dan `'*'`; `daftarTahan_` menampilkan '*' sebagai "Semua kelas" (`tahanSemuaRingkas_`); Cabut di detail akun tetap berfungsi. **Kode.gs 1.35.0**, tampilan `khobar-online-1.43.0`; **Kode.gs perlu dipasang ulang? YA**.
 

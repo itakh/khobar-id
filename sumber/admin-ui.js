@@ -155,7 +155,7 @@ function berandaAdmin(el) {
       return '<' + (id ? 'button id="' + id + '"' : 'div') + ' class="adm-angka">' + '<small>' + label + '</small><b' + (awas ? ' style="color:#B85C00"' : '') + '>' + nilai + '</b><span>' + sub + '</span></' + (id ? 'button' : 'div') + '>';
     };
     var adaGrup = a && (a.grupIkhwan || a.grupAkhawat);
-    el.innerHTML = '<div class="sapa"><small>' + h(tgl) + (hj ? ' · ' + h(hj) : '') + '</small><h2>' + sapaan() + ', ' + h(S.boot.saya.nama) + '</h2></div>' +
+    el.innerHTML = '<div class="sapa"><small>' + h(tgl) + (hj ? ' · ' + h(hj) : '') + '</small><h2>' + sapaan() + ', ' + h(S.boot.saya.nama) + '</h2></div>' + barOnline() +
       (a ? '<div class="kartu"><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><p class="adm-label" style="margin:0">' + (a.fase === 'menunggu' ? 'Angkatan berikutnya' : 'Angkatan berjalan') + '</p>' +
         '<b style="display:block;font-size:15.5px;margin-top:2px">' + h(a.kelas) + ' · ' + h(a.nama) + '</b></div>' + (pk.semua.length > 1 ? '<button class="btn btn-garis btn-kecil" id="b-ganti-ak">Ganti</button>' : chipFase(a.fase)) + '</div>' +
         (a.periode ? '<div style="margin-top:14px">' + garisWaktu(a.periode) + '</div>' : '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>') +
@@ -164,6 +164,7 @@ function berandaAdmin(el) {
         angka('Daftar tunggu', d.antre, 'ketuk untuk melihat', 'r-antre') + angka('Akun peserta', d.akun, 'semua kelas') + '</div>' : '') +
       '<div id="pesan-hari"></div>' +
       (a ? '<div class="judul-bag"><h2>Perlu ditindaklanjuti</h2></div><div id="tindak"></div>' : kosongHtml('lapis', 'Belum ada angkatan', 'Buat angkatan di menu Angkatan.'));
+    isiOnline(el);
     muatPesanHari($('#pesan-hari', el));
     if ($('#r-antre', el)) $('#r-antre', el).onclick = function () { lembarAntrean(ulang); };
     if ($('#b-ganti-ak', el)) $('#b-ganti-ak', el).onclick = function () {
