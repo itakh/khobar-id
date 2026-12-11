@@ -4,12 +4,13 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.39.0**, tampilan `khobar-online-1.47.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.39.0**, tampilan `khobar-online-1.48.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
 ## Belum dikerjakan / gagasan
-- **Desain baru tampilan admin** (disetujui Ustadz 6 Des): tahap 1–5 selesai (1.26.0–1.31.0). Sisa kecil (opsional): angka "hari ke-n" di Beranda, tab Aturan/Promosi di Kelas, detail peserta halaman penuh, kartu pesan grup gaya baru. Rencana + mockup: `docs/desain-admin/README.md`. Kerjakan berurutan, rilis per tahap.
+- **Tampilan admin v2** (disetujui 11 Des) sudah diterapkan (1.48.0). Sisa opsional: angka "hari ke-n dari 24" (perlu dari server), kartu pesan grup gaya mockup. Rencana: dokumen proyek `rencana-admin-v2-dan-aturan-baru` + kanvas https://claude.ai/artifact/6GpkLGfJ5H14W8KBnkVnZB.
+- **Halaman peserta**: dibiarkan dulu; daftar rencana perbaikan untuk Angkatan 2 ada di dokumen proyek yang sama (bagian akhir).
 - Arsip data angkatan yang sudah ditutup (perlu sebelum Angkatan 2 berjalan bersamaan; batas aman Apps Script ±200 peserta aktif bersamaan).
 - Keluhan aplikasi lambat (5 Des): langkah 1–5 sudah (tombol "Memproses…" + pesan tunggu, v1.23.1; materi langsung terbuka dari salinan di HP, v1.23.2; pemanas server `panaskanServer`, Kode.gs 1.24.0, pemicu sudah dipasang Ustadz; menu Rampingkan data, Kode.gs 1.25.0). Kelima langkah selesai. Pindah ke database sungguhan (mis. Neon + server baru) dipertimbangkan untuk Angkatan 2, bukan sekarang.
 - Penghitung japri di aplikasi (peringatan bila terlalu banyak chat baru per jam): sudah ditawarkan, belum diminta.
@@ -18,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 11 Des 2026, Claude (claude.ai) — Tahap 4: **tampilan admin v2**. Halaman angkatan: kepala baru + 4 tab tetap **Peserta · Progres · Peringkat · Tindak lanjut** (`S.tabAk`; `kepalaAngkatanV2`/`pasangKepalaAngkatanV2` di `admin-v2.js`, kepala lama + baris pil di `VIEW.angkatan` admin.js diganti), tombol ⋯ (Ubah angkatan, Sertifikat, Unduh rekap). Tab Progres memakai `isiProgresBab` (progres.js dipecah), Peringkat `isiPeringkatAdm`, **Tindak lanjut** `isiTindakLanjut` (kartu masa percobaan, Mention, Pengingat WA, Progres, Presensi grup, Nomor beda dengan di grup = `lembarNomorGrup`, Ceklis keluar grup, Periksa isian). Detail peserta = lembar layar penuh (`.detail-penuh`) + chip "Belum tes harian (percobaan)", chip Testimoni, nomor di grup. Kelas: tab **Unit & soal · Aturan · Promosi** (`S.tabKelas`). Beranda admin: urutan kartu angkatan → Perlu tindakan → pesan grup → Kabar baru (testimoni baru, infak pekan ini) → angka. Lainnya dikelompokkan ulang; judul halaman "Angkatan". Uji `e2e37` (+ e2e34 disesuaikan dengan centang konfirmasi nomor). Tampilan `khobar-online-1.48.0`; **Kode.gs perlu dipasang ulang? tidak** (cukup 1.39.0 dari tahap 3).
 
 - 11 Des 2026, Claude (claude.ai) — Tahap 3: **testimoni & infak sejak Ahad pertama** (keputusan Ustadz). Server: `bukaUlasan_` (lulus, atau sedang ikut dan sudah lewat Ahad pertama = `jadwalPercobaan_().ahadMs`), aksi baru `ulasanSaya`, `ulasanKirim` kini boleh sebelum lulus + kolom Ulasan baru `nama_tampil` (lengkap/depan/inisial, `namaTampil_`), `diubah_pada`, `ditinjau_pada` (testimoni yang diubah peserta muncul lagi di tab "Baru"; `adminUlasanTampil` dengan `tampil: null` = tandai dibaca). Beranda (`ringkas_`) mengirim `testimoni` & `infak`. Landing: nama sesuai pilihan + angkatan, judul "Kata peserta", bagian **Ikuti KHOBAR** (IG dari `sosmed`, Saluran WA dari `linkInfo`, `fbUrl`, `ytUrl` — bawaan sudah diisi tautan dari Ustadz; bisa diubah di Pengaturan → Pembayaran & kontak). Tampilan: `testimoni.js` (kartu Beranda, `lembarTestimoni`, **poster canvas** desain A hijau / B krem, 4:5 & 9:16, QR ke `?info=<kode>`, Bagikan via Web Share + caption bertautan landing (juga disalin), Unduh; `lembarInfak`; `lembarUlasan` lama diganti alur baru sebelum sertifikat). Admin Testimoni: tab Baru/Tampil/Semua/Infak, sakelar tampil (alur.js). Uji `e2e36`. **Kode.gs 1.39.0**, tampilan `khobar-online-1.47.0`; **Kode.gs perlu dipasang ulang? YA**.
 

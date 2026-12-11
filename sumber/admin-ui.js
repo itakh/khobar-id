@@ -39,12 +39,12 @@ VIEW.lainnya = function (el) {
   el.innerHTML =
     '<button class="kartu adm-profil" data-ln="akun"><div class="avatar ' + (saya.jk === 'P' ? '' : 'm') + '" style="width:46px;height:46px">' + h(inisial(saya.nama)) + '</div>' +
       '<span class="adm-baris-isi"><b style="font-size:16px">' + h(saya.nama) + '</b><small>Admin · ' + h(fWa(saya.wa || '')) + '</small></span><span class="hint">Akun saya</span>' + ik('kanan', 'mini') + '</button>' +
-    '<p class="adm-label">Umpan balik</p><div class="kartu adm-grup">' + baris('testimoni', 'bintang', 'Testimoni &amp; infak', 'Pilih testimoni untuk landing, konfirmasi infak') + '</div>' +
-    '<p class="adm-label">Pratinjau</p><div class="kartu adm-grup">' + baris('peserta', 'mata', 'Lihat sebagai peserta', 'Semua materi &amp; tes terbuka; nilainya tidak dihitung') + '</div>' +
+    '<p class="adm-label">Umpan balik peserta</p><div class="kartu adm-grup">' + baris('testimoni', 'bintang', 'Testimoni &amp; infak', 'Pilih testimoni untuk landing, konfirmasi infak') + '</div>' +
     '<p class="adm-label">Pengaturan</p><div class="kartu adm-grup">' +
       baris('sert', 'piagam', 'Sertifikat', 'Lembaga, tanda tangan, stempel') +
-      baris('bayar', 'kartu', 'Pembayaran &amp; kontak', 'Rekening, QRIS, donasi, media sosial, saluran, panduan') +
-      baris('wa', 'pesan', 'Template pesan WA', 'Teks tombol pengingat WA') + '</div>' +
+      baris('bayar', 'kartu', 'Rekening, infak &amp; tautan', 'BSI, QRIS, DANA, Instagram, Saluran WA, Facebook, YouTube') +
+      baris('wa', 'pesan', 'Template pesan WA', 'Pengingat, mention, pesan grup') + '</div>' +
+    '<p class="adm-label">Pratinjau</p><div class="kartu adm-grup">' + baris('peserta', 'mata', 'Lihat sebagai peserta', 'Semua materi &amp; tes terbuka; nilainya tidak dihitung') + '</div>' +
     (url ? '<p class="adm-label">Data</p><div class="kartu adm-grup"><a class="adm-baris" href="' + h(url) + '" target="_blank" rel="noopener"><span class="adm-kotak">' + ik('tabel') + '</span><span class="adm-baris-isi"><b>Google Sheet data</b><small>Cadangan; semua pengaturan sudah bisa dari aplikasi</small></span>' + ik('luar', 'mini') + '</a></div>' : '') +
     '<div class="kartu adm-grup" style="margin-top:14px"><button class="adm-baris" data-ln="keluar"><span class="adm-kotak" style="background:var(--merah-muda);color:var(--merah)">' + ik('keluar') + '</span><span class="adm-baris-isi"><b style="color:var(--merah)">Keluar</b></span></button></div>' +
     '<p class="hint" style="text-align:center;margin-top:14px">' + h(S.boot.aplikasi) + ' · versi ' + h(S.boot.versi) + '</p>';
@@ -160,10 +160,11 @@ function berandaAdmin(el) {
         '<b style="display:block;font-size:15.5px;margin-top:2px">' + h(a.kelas) + ' · ' + h(a.nama) + '</b></div>' + (pk.semua.length > 1 ? '<button class="btn btn-garis btn-kecil" id="b-ganti-ak">Ganti</button>' : chipFase(a.fase)) + '</div>' +
         (a.periode ? '<div style="margin-top:14px">' + garisWaktu(a.periode) + '</div>' : '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>') +
         '<div style="margin-top:10px"><button class="btn-teks-kecil" data-dash="' + a.id + '">Buka angkatan ›</button></div></div>' +
-        '<div class="kartu adm-angka-grid">' + angka('Peserta', a.jumlah || 0, teksKuota(a.info)) + angka('Hadir di grup', adaGrup ? (a.diGrup || 0) : '–', adaGrup && a.jumlah ? Math.round((a.diGrup || 0) * 100 / a.jumlah) + '% dari peserta' : 'tautan grup belum diisi') +
-        angka('Daftar tunggu', d.antre, 'ketuk untuk melihat', 'r-antre') + angka('Akun peserta', d.akun, 'semua kelas') + '</div>' : '') +
+        '<div class="judul-bag"><h2>Perlu tindakan</h2></div><div id="tindak"></div>' : '') +
       '<div id="pesan-hari"></div>' +
-      (a ? '<div class="judul-bag"><h2>Perlu ditindaklanjuti</h2></div><div id="tindak"></div>' : kosongHtml('lapis', 'Belum ada angkatan', 'Buat angkatan di menu Angkatan.'));
+      (a ? '<div id="kabar-baru"></div>' +
+        '<div class="kartu adm-angka-grid">' + angka('Peserta', a.jumlah || 0, teksKuota(a.info)) + angka('Hadir di grup', adaGrup ? (a.diGrup || 0) : '–', adaGrup && a.jumlah ? Math.round((a.diGrup || 0) * 100 / a.jumlah) + '% dari peserta' : 'tautan grup belum diisi') +
+        angka('Daftar tunggu', d.antre, 'ketuk untuk melihat', 'r-antre') + angka('Akun peserta', d.akun, 'semua kelas') + '</div>' : kosongHtml('lapis', 'Belum ada angkatan', 'Buat angkatan di menu Angkatan.'));
     isiOnline(el);
     muatPesanHari($('#pesan-hari', el));
     if ($('#r-antre', el)) $('#r-antre', el).onclick = function () { lembarAntrean(ulang); };
@@ -195,10 +196,19 @@ function berandaAdmin(el) {
           if (id === 'ceklis') return lembarCeklisGrup(dd.angkatan, dd, sesudah);
           S.fa = { jk: '', kota: '', grup: id === 'grup' ? 'belum' : '', pengalaman: '', wa: id === 'wa' ? 'tidak_aktif' : '', urut: 'nama', buka: false };
           S.filterPeserta = id === 'tertinggal' || id === 'bayar' || id === 'lulus' ? id : 'semua'; S.cariPeserta = '';
-          S.akId = a.id; buka('angkatan');
+          S.akId = a.id; S.tabAk = 'peserta'; buka('angkatan');
         };
       });
     });
+    if (a) call('adminUlasan', {}).then(function (u) {
+      var box = $('#kabar-baru', el); if (!box) return;
+      var nB = u.ulasan.filter(function (x) { return x.baru; }).length, nD = u.donasi.filter(function (x) { return kini() - x.waktu < 7 * 864e5; }).length;
+      if (!nB && !nD) return;
+      box.innerHTML = '<div class="judul-bag"><h2>Kabar baru</h2></div><div class="kartu adm-grup">' +
+        (nB ? '<button class="adm-baris" data-kabar="t"><span class="adm-kotak" style="background:var(--aksen-muda);color:var(--aksen-tua)">' + ik('bintang') + '</span><span class="adm-baris-isi"><b>' + nB + ' testimoni baru</b><small>Pilih yang tampil di landing page</small></span>' + ik('kanan', 'mini') + '</button>' : '') +
+        (nD ? '<button class="adm-baris" data-kabar="i"><span class="adm-kotak">' + ik('kartu') + '</span><span class="adm-baris-isi"><b>' + nD + ' konfirmasi infak pekan ini</b><small>Cocokkan dengan mutasi rekening</small></span>' + ik('kanan', 'mini') + '</button>' : '') + '</div>';
+      $$('[data-kabar]', box).forEach(function (b) { b.onclick = function () { S.tabTesti = b.dataset.kabar === 'i' ? 'infak' : 'baru'; buka('testimoni'); }; });
+    }, function () {});
   });
 }
 (function () {
@@ -249,7 +259,9 @@ function isiDetailPeserta(p, d, tesList) {
   };
   return '<div class="adm-det-kepala"><span class="avatar ' + (p.jk === 'P' ? '' : 'm') + '" style="width:54px;height:54px;font-size:19px">' + h(inisial(p.nama)) + '</span><div style="min-width:0">' +
       '<div class="hint">' + (p.jk === 'P' ? 'Akhawat' : 'Ikhwan') + (p.kota ? ' · ' + h(p.kota) : '') + '</div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + chipStatus(p.status) + '<span class="chip">Percobaan ke-' + p.percobaanKe + '</span></div></div></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + chipStatus(p.status) + '<span class="chip">Percobaan ke-' + p.percobaanKe + '</span>' +
+        (p.fase === 'aktif' && !p.tesHarian ? '<span class="chip oranye">Belum tes harian (percobaan)</span>' : '') + (p.adaUlasan ? '<span class="chip aksen">' + ik('bintang', 'mini') + 'Testimoni</span>' : '') + '</div>' +
+        (p.waGrup ? '<div class="hint" style="margin-top:4px">Nomor di grup: <b>' + h(fWa(p.waGrup)) + '</b></div>' : '') + '</div></div>' +
     '<div class="adm-det-aksi"><button class="btn btn-utama" data-aksi="wa">' + ik('pesan', 'mini') + 'Kirim WA' + (p.saran ? ' (pengingat)' : '') + '</button>' +
       (p.email ? '<a class="btn btn-garis" href="' + h(linkEmailWa(p)) + '">' + ik('surat', 'mini') + 'Kirim email</a>' : '') +
       (p.status === 'lulus' ? '<button class="btn btn-aksen" data-aksi="sert">' + ik('piagam', 'mini') + 'Sertifikat</button>' : '') + '</div>' +

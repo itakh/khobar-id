@@ -265,7 +265,7 @@ function render() {
   }
   BOOT_ULANG = 0;
   var b = S.boot, menu = menuSaya(), saya = b.saya;
-  var judul = S.view === 'angkatan' ? 'Dashboard angkatan' : S.view === 'saya' && isAdmin() ? 'Akun Saya' : (menu.filter(function (m) { return m.id === S.view; })[0] || {}).t || '';
+  var judul = S.view === 'angkatan' ? 'Angkatan' : S.view === 'saya' && isAdmin() ? 'Akun Saya' : (menu.filter(function (m) { return m.id === S.view; })[0] || {}).t || '';
   var menuOn = S.view === 'angkatan' ? 'beranda' : S.view;
   $('#app').innerHTML = '<div class="shell"><aside class="sidebar"><div class="merek"><img src="' + MARK + '" alt=""><div><b>KHOBAR</b><small>Kelas Online</small></div></div><nav class="menu">' +
     menu.map(function (m) { return '<button data-v="' + m.id + '" class="' + (menuOn === m.id ? 'on' : '') + '">' + ik(m.i) + h(m.t) + '</button>'; }).join('') +

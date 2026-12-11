@@ -1,3 +1,5 @@
+# CATATAN 11 Des 2026: desain ini sudah DIGANTI oleh tampilan admin v2 (lihat STATUS.md dan kanvas https://claude.ai/artifact/6GpkLGfJ5H14W8KBnkVnZB).
+
 # Desain baru tampilan admin (disetujui Ustadz, 6 Des 2026)
 
 Hanya **tampilan**. Sistem, data, dan `apps-script/Kode.gs` tidak diubah. Kerjakan bertahap; setiap tahap boleh rilis sendiri.

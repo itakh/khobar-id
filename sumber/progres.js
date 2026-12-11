@@ -4,12 +4,15 @@
 function lembarProgresBab(a, d) {
   lembar({ judul: 'Progres per bab', lebar: true, tanpaFokus: true, isi: '<div class="memuat" style="min-height:24vh"><div><div class="spin"></div>Menghitung progres…</div></div>',
     kaki: '<button class="btn btn-utama btn-blok" data-batal>Tutup</button>',
-    pasang: function (l) {
+    pasang: function (l) { isiProgresBab(l.$('.lembar-isi'), a, d, function (N) { l.$('.lembar-kepala h3').textContent = 'Progres per bab · ' + N + ' peserta'; }); } });
+}
+/** Isi progres per bab ke sebuah wadah (dipakai lembar lama dan tab "Progres" di halaman angkatan). */
+function isiProgresBab(box, a, d, judul) {
       call('adminProgresBab', { id: a.id }).then(function (r) {
         var N = r.jumlah || 0, pct = function (n) { return N ? Math.round(n * 100 / N) : 0; };
         var angka = function (lbl, n) { return '<span class="pg-a"><small>' + lbl + '</small><b>' + n + '</b></span>'; };
-        l.$('.lembar-kepala h3').textContent = 'Progres per bab · ' + N + ' peserta';
-        l.$('.lembar-isi').innerHTML = '<p class="hint" style="margin:0 2px 12px">Simak = materi ditandai selesai. Tes = tes sudah dikerjakan minimal sekali. Rata-rata memakai nilai tertinggi tiap peserta. Ketuk baris untuk melihat siapa yang belum.</p>' +
+        if (judul) judul(N);
+        box.innerHTML = '<p class="hint" style="margin:0 2px 12px">Simak = materi ditandai selesai. Tes = tes sudah dikerjakan minimal sekali. Rata-rata memakai nilai tertinggi tiap peserta. Ketuk baris untuk melihat siapa yang belum.</p>' +
           '<div class="pg-daftar">' + r.baris.map(function (b, i) {
             var tes = b.tes || { n: 0, rata: null, belum: [] }, mat = b.materi;
             if (!b.terbuka) return '<div class="pg-baris pg-tutup"><div class="pg-kepala"><b>' + h(b.nama) + '</b><span class="hint">' + (b.buka ? 'terbuka ' + h(b.buka.replace(/ WIB$/, '')) : 'belum terbuka') + '</span></div></div>';
@@ -19,9 +22,8 @@ function lembarProgresBab(a, d) {
               '<div class="pg-bar">' + (mat ? '<i class="s" style="width:' + pct(mat.n) + '%"></i>' : '') + '<i class="t" style="width:' + pct(tes.n) + '%"></i></div></button>';
           }).join('') + '</div>' +
           '<div class="pg-ket"><span><i class="s"></i>simak</span><span><i class="t"></i>tes</span></div>';
-        l.$$('[data-i]').forEach(function (btn) { btn.onclick = function () { lembarBelumBab(a, d, r.baris[+btn.dataset.i]); }; });
-      }, function (e) { l.$('.lembar-isi').innerHTML = '<div class="info">' + ik('awas') + '<span>' + h(e.message) + '</span></div>'; });
-    } });
+        $$('[data-i]', box).forEach(function (btn) { btn.onclick = function () { lembarBelumBab(a, d, r.baris[+btn.dataset.i]); }; });
+      }, function (e) { box.innerHTML = '<div class="info">' + ik('awas') + '<span>' + h(e.message) + '</span></div>'; });
 }
 function lembarBelumBab(a, d, b) {
   var peta = {}; d.peserta.forEach(function (p) { peta[p.pid] = p; });

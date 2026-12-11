@@ -173,23 +173,9 @@ VIEW.angkatan = function (el) {
     }
     var terfilter = S.filterPeserta !== 'semua' || aktif.length > 0 || !!cari;
 
-    el.innerHTML = '<button class="btn btn-teks btn-kecil" id="b-kembali-ak" style="margin-bottom:6px">' + ik('kiri', 'mini') + 'Semua angkatan</button>' +
-      '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:16px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + chipFase(a.fase) + '</div>' +
-      '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) + ' · toleransi s.d. ' + h(a.tolLabel) : '') + '</div></div>' +
-      '<div class="adm-ringkas">' +
-        '<div class="adm-r-item"><b>' + d.peserta.length + '</b><small>' + nL + ' ikhwan · ' + nP + ' akhawat</small></div>' +
-        (adaGrup ? '<button class="adm-r-item ketuk" id="r-hadir"><b>' + nGrup + '/' + d.peserta.length + '</b><small>hadir di grup (' + (d.peserta.length ? Math.round(nGrup * 100 / d.peserta.length) : 0) + '%)</small></button>' :
-          '<div class="adm-r-item"><b>' + (sudahMulai ? d.peserta.filter(function (p) { return p.babSelesai > 0; }).length : 0) + '</b><small>sudah mulai belajar</small></div>') +
-        '<div class="adm-r-item"><b>' + (sudahMulai ? nLulus : '—') + '</b><small>' + (sudahMulai ? 'peserta lulus' : 'belum dimulai') + '</small></div>' +
-        '<button class="adm-r-item ketuk' + (nPerhatian ? ' awas' : '') + '" id="r-perhatian"><b>' + nPerhatian + '</b><small>perlu perhatian</small></button>' +
-      '</div>' +
-      '<div class="adm-pil-aksi">' +
-        (adaGrup ? '<button id="b-hadir">' + ik('centang', 'mini') + 'Presensi grup <span class="angka">' + nGrup + '/' + d.peserta.length + '</span></button>' : '') +
-        '<button id="b-pengingat">' + ik('pesan', 'mini') + 'Pengingat WA' + (nSaran ? ' <span class="angka">' + nSaran + '</span>' : '') + '</button>' +
-        (a.fase === 'menunggu' || a.fase === 'draf' ? '' : '<button id="b-progres">' + ik('daftar', 'mini') + 'Progres bab</button>') +
-        '<button id="b-peringkat">' + ik('piala', 'mini') + 'Peringkat</button>' +
-        '<button id="b-lainnya">' + ik('lain', 'mini') + 'Lainnya</button>' +
-      '</div>' +
+    var tab = S.tabAk || 'peserta';
+    el.innerHTML = kepalaAngkatanV2(a, d) +
+      (tab !== 'peserta' ? '<div id="tab-ak-isi"></div>' : '') + (tab !== 'peserta' ? '' : '<div class="hint" style="margin:-2px 2px 10px">' + d.peserta.length + ' peserta · ' + nL + ' ikhwan · ' + nP + ' akhawat' + (adaGrup ? ' · ' + nGrup + ' hadir di grup' : '') + '</div>' +
       (filterTampil.length > 1 ? '<div class="filter" style="margin-bottom:10px">' + filterTampil.map(function (f) { return '<button data-fp="' + f.v + '" class="' + (S.filterPeserta === f.v ? 'on' : '') + '">' + h(f.t) + ' (' + hitung(f.v) + ')</button>'; }).join('') + '</div>' : '') +
       '<div class="adm-baris-cari"><input class="input" id="cari-peserta" placeholder="Cari nama, WA, atau kota" value="' + h(cari) + '">' +
         '<button class="btn btn-garis btn-kecil adm-btn-filter' + (fa.buka || aktif.length ? ' on' : '') + '" id="b-filter-ak">' + ik('saring') + '<span class="adm-sr">Filter</span>' + (aktif.length ? '<span class="adm-hitung">' + aktif.length + '</span>' : '') + '</button></div>' +
@@ -208,13 +194,14 @@ VIEW.angkatan = function (el) {
           '<td>' + p.babSelesai + '/' + p.totalBab + (p.tertinggal ? '<br><span style="color:var(--' + (p.tertinggal > 3 ? 'merah' : 'oranye') + ');font-size:12px">tertinggal ' + p.tertinggal + '</span>' : '') + '</td>' +
           '<td>' + p.tesSelesai + '/' + p.totalTes + '</td><td>' + fNilai(p.nilaiAkhir) + '</td><td>' + (p.bayar && p.bayar !== 'terverifikasi' ? chipBayar(p.bayar) : chipStatus(p.status)) + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="hint" style="margin-top:8px">"Tertinggal" = jumlah bab yang sudah terbuka tetapi belum disimak (satu bab per hari aktif). Ketuk baris untuk tindakan.</p>' :
-        kosongHtml('kartu', d.peserta.length ? 'Tidak ada yang cocok' : 'Belum ada peserta', d.peserta.length ? 'Ubah filter atau kata pencarian.' : 'Peserta yang mendaftar akan tampil di sini.'));
+        kosongHtml('kartu', d.peserta.length ? 'Tidak ada yang cocok' : 'Belum ada peserta', d.peserta.length ? 'Ubah filter atau kata pencarian.' : 'Peserta yang mendaftar akan tampil di sini.')));
 
     var ulang = function () { VIEW.angkatan(el); };
+    pasangKepalaAngkatanV2(el, a, d, ulang, { adaLulus: adaLulus, list: list, terfilter: terfilter });
+    if (tab !== 'peserta') return;
     var resetSemua = function () { S.filterPeserta = 'semua'; S.cariPeserta = ''; S.fa = { jk: '', kota: '', grup: '', pengalaman: '', wa: '', urut: 'nama', buka: S.fa.buka }; ulang(); };
-    $('#b-kembali-ak', el).onclick = function () { buka('beranda'); };
     $$('[data-fp]', el).forEach(function (b) { b.onclick = function () { S.filterPeserta = b.dataset.fp; ulang(); }; });
-    $('#b-filter-ak', el).onclick = function () { fa.buka = !fa.buka; ulang(); };
+    if ($('#b-filter-ak', el)) $('#b-filter-ak', el).onclick = function () { fa.buka = !fa.buka; ulang(); };
     if ($('#fa-jk', el)) $('#fa-jk', el).onchange = function () { fa.jk = this.value; ulang(); };
     if ($('#fa-kota', el)) $('#fa-kota', el).onchange = function () { fa.kota = this.value; ulang(); };
     if ($('#fa-grup', el)) $('#fa-grup', el).onchange = function () { fa.grup = this.value; ulang(); };
@@ -235,14 +222,13 @@ VIEW.angkatan = function (el) {
       ulang();
     };
     var ci = $('#cari-peserta', el), tmr;
-    ci.oninput = function () { clearTimeout(tmr); tmr = setTimeout(function () { S.cariPeserta = ci.value; ulang(); setTimeout(function () { var c = $('#cari-peserta', el); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }, 0); }, 350); };
+    if (ci) ci.oninput = function () { clearTimeout(tmr); tmr = setTimeout(function () { S.cariPeserta = ci.value; ulang(); setTimeout(function () { var c = $('#cari-peserta', el); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }, 0); }, 350); };
     if ($('#b-csv', el)) $('#b-csv', el).onclick = function () { unduhRekap(a, list, terfilter); };
     a.kelasKode = (S.adminRingkas && (S.adminRingkas.kelas.filter(function (k) { return k.id === a.kelasId; })[0] || {}).kode) || a.kelasId;
     if ($('#b-hadir', el)) $('#b-hadir', el).onclick = function () { lembarHadir(a, d, function () { delete S.cache; hapusLokal(); ulang(); }); };
     if ($('#b-pengingat', el)) $('#b-pengingat', el).onclick = function () { lembarPengingat(a, d, ulang); };
     if ($('#b-progres', el)) $('#b-progres', el).onclick = function () { lembarProgresBab(a, d); };
-    $('#b-peringkat', el).onclick = function () { lembarPeringkatAdmin(a, d, function () { hapusLokal(); ulang(); }); };
-    $('#b-lainnya', el).onclick = function () {
+    if ($('#b-lainnya', el)) $('#b-lainnya', el).onclick = function () {
       var opsi = S.adminRingkas ? [{ id: 'ubah', t: 'Ubah angkatan', sub: 'Nama, tanggal mulai, kuota, tautan grup' }] : [];
       if (adaLulus) opsi.push({ id: 'sert', t: 'Sertifikat angkatan', sub: 'Cetak sertifikat peserta yang lulus' });
       if (sudahMulai) opsi.push({ id: 'mention', t: 'Mention peserta tertinggal', sub: 'Teks @nomor per grup ikhwan/akhawat, untuk ditempel di grup WA' });
@@ -284,9 +270,9 @@ function lembarPeserta(pid, dash, segarkan) {
         (p.bayarCatatan ? '<p class="hint" style="margin-top:6px">Catatan: ' + h(p.bayarCatatan) + '</p>' : '') + (p.bayar === 'belum' ? '<p class="hint" style="margin-top:6px">Peserta belum mengirim bukti transfer.</p>' : '<div id="bukti-box" style="margin-top:10px"><div class="spin"></div></div>') +
         (p.bayar === 'menunggu' || p.bayar === 'ditolak' ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-utama btn-kecil" data-bayar="terima">' + ik('centang', 'mini') + 'Verifikasi</button><button class="btn btn-garis btn-kecil" data-bayar="tolak" style="color:var(--merah)">' + ik('x', 'mini') + 'Tolak</button></div>' : '') + '</div>' : '') +
         isiDetailPeserta(p, d, tesList),
-      kaki: '<button class="btn btn-utama" data-batal>Tutup</button>',
       saatTutup: function () { if (berubah && segarkan) segarkan(); },
       pasang: function (l) {
+        l.el.classList.add('detail-penuh'); /* tampilan admin v2: halaman penuh */
         var ulang = function (pesan) { berubah = true; l.tutup(true); toast(pesan, 'sukses'); lembarPeserta(pid, dash, segarkan); };
         l.$$('[data-jawab]').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('[data-reset]')) return; lembarJawabanPeserta(pid, r.dataset.jawab, p.nama); }; });
         l.$$('[data-reset]').forEach(function (b) {
@@ -343,25 +329,47 @@ VIEW.kelas = function (el) {
     var at = k.aturan, grup = {}, urut = [];
     k.units.forEach(function (u) { var g = u.pemanasan ? 'pemanasan' : u.tipe === 'ujian' ? 'akhir' : u.pekan || '-'; if (!grup[g]) { grup[g] = []; urut.push(g); } grup[g].push(u); });
     var kurang = k.units.filter(function (u) { return (u.tipe === 'materi' && !u.konten && !u.audio) || (u.tipe !== 'materi' && !u.soal); });
-    el.innerHTML = (list.length > 1 ? tombolPilihKelas(k.nama, list.length) : '') +
-      '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:16px">' + h(k.nama) + '</b><div class="hint">Kode ' + h(k.kode) + ' · ' + labelBiaya(k.biaya) + (k.aktif ? '' : ' · nonaktif') + '</div></div><button class="btn btn-garis btn-kecil" id="b-ubah-kelas">' + ik('pensil', 'mini') + 'Aturan</button></div>' +
-      '<div class="hint" style="margin-top:8px;line-height:1.6">Rilis ' + h(at.jam_rilis.replace(':', '.')) + ' WIB pada hari ' + at.hari_aktif.map(function (x) { return HARI_PENDEK[x]; }).join(', ') + '<br>Masa normal ' + at.masa_normal_bulan + ' bulan + toleransi ' + at.masa_toleransi_bulan + ' bulan · lulus ≥ ' + at.batas_lulus + (at.saat_penuh === 'tutup' ? ' · <b>pendaftaran ditutup bila penuh</b>' : '') +
-      '<br>Bobot: harian ' + at.bobot.tes_harian + '%, pekanan ' + at.bobot.tes_pekanan + '%, ujian ' + at.bobot.ujian + '% · kesempatan ' + at.kesempatan.tes_harian + '/' + at.kesempatan.tes_pekanan + '/' + at.kesempatan.ujian + '<br>Waktu: harian ' + (at.durasi.tes_harian || '∞') + ' mnt, pekanan ' + (at.durasi.tes_pekanan || '∞') + ' mnt, ujian ' + (at.durasi.ujian || '∞') + ' mnt · kuis ' + (at.detik_kuis || '∞') + ' dtk/soal</div>' +
-      barSiapKelas(k.units.length, kurang.length) +
-      '<p class="adm-label" style="margin:16px 0 8px">Promosi</p><div class="adm-promo"><button id="b-landing">' + ik('layar') + '<span>Landing page</span></button><button id="b-bagikan">' + ik('tautan') + '<span>Tautan &amp; QR</span></button><button id="b-flyer">' + ik('gambar') + '<span>Flyer</span></button></div></div>' +
-      (k.units.length ? '' : '<div class="kartu" style="margin-top:12px;text-align:center"><b>Kelas ini belum punya unit</b><p class="hint" style="margin:6px 0 12px">Buat semua bab, tes harian, kuis latihan, tes pekanan, dan ujian akhir sekaligus.</p><button class="btn btn-utama" id="b-susun">' + ik('kilat') + 'Susun otomatis</button></div>') +
-      urut.map(function (g) { return grupUnitAdm(g, grup[g], urut, grup); }).join('') +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn btn-garis btn-kecil" id="b-unit-baru">' + ik('tambah', 'mini') + 'Unit baru</button><button class="btn btn-garis btn-kecil" id="b-kelas-baru">' + ik('tambah', 'mini') + 'Kelas baru</button></div>';
+    var tabK = S.tabKelas || 'unit', siap = k.units.length - kurang.length;
+    var barisAt = function (lbl, isi) { return '<div class="kl-at"><span>' + lbl + '</span><b>' + isi + '</b></div>'; };
+    var barisPr = function (id, ikon, judul, sub) { return '<button class="adm-baris" id="' + id + '"><span class="adm-kotak">' + ik(ikon) + '</span><span class="adm-baris-isi"><b>' + judul + '</b><small>' + sub + '</small></span>' + ik('kanan', 'mini') + '</button>'; };
+    el.innerHTML = '<div class="kartu kl-kepala"><div style="flex:1;min-width:0"><b style="font-size:16px;display:block">' + h(k.nama) + '</b><div class="hint">Kode ' + h(k.kode) + ' · ' + labelBiaya(k.biaya) + (k.aktif ? '' : ' · nonaktif') + ' · konten siap ' + siap + '/' + k.units.length + '</div></div>' +
+        (list.length > 1 ? '<button class="btn btn-garis btn-kecil" data-pilih-kelas>Ganti</button>' : '') + '<button class="btn btn-garis btn-kecil" id="b-kelas-baru">' + ik('tambah', 'mini') + 'Kelas baru</button></div>' +
+      '<div class="tab-seg" style="margin:12px 0 14px">' + [['unit', 'Unit &amp; soal'], ['aturan', 'Aturan'], ['promosi', 'Promosi']].map(function (x) { return '<button data-tab-k="' + x[0] + '" class="' + (tabK === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      (tabK === 'aturan' ? '<div class="kartu kl-aturan">' +
+          barisAt('Rilis', h(at.jam_rilis.replace(':', '.')) + ' WIB · ' + at.hari_aktif.map(function (x) { return HARI_PENDEK[x]; }).join(', ')) +
+          barisAt('Masa belajar', at.masa_normal_bulan + ' bulan + toleransi ' + at.masa_toleransi_bulan + ' bulan') +
+          barisAt('Lulus', 'nilai akhir ≥ ' + at.batas_lulus) +
+          barisAt('Bobot', 'harian ' + at.bobot.tes_harian + '% · pekanan ' + at.bobot.tes_pekanan + '% · ujian ' + at.bobot.ujian + '%') +
+          barisAt('Kesempatan', 'harian ' + at.kesempatan.tes_harian + '× · pekanan ' + at.kesempatan.tes_pekanan + '× · ujian ' + at.kesempatan.ujian + '×') +
+          barisAt('Batas waktu', 'harian ' + (at.durasi.tes_harian || '∞') + ' mnt · pekanan ' + (at.durasi.tes_pekanan || '∞') + ' mnt · ujian ' + (at.durasi.ujian || '∞') + ' mnt · kuis ' + (at.detik_kuis || '∞') + ' dtk/soal') +
+          barisAt('Bila penuh', at.saat_penuh === 'tutup' ? 'pendaftaran ditutup' : 'masuk daftar tunggu') +
+          barisAt('Masa percobaan', 'tanpa tes harian sampai Sabtu pekan 1 → boleh dikeluarkan') + '</div>' +
+          '<button class="btn btn-utama btn-blok" id="b-ubah-kelas" style="margin-top:12px">' + ik('pensil', 'mini') + 'Ubah aturan</button>' :
+       tabK === 'promosi' ? '<p class="adm-label" style="margin:0 2px 8px">Halaman pendaftaran</p><div class="kartu adm-grup">' +
+          barisPr('b-landing', 'layar', 'Landing page', 'Judul, keunggulan, pertanyaan umum') +
+          barisPr('b-testi-lp', 'bintang', 'Testimoni di landing', 'Pilih testimoni peserta yang ditampilkan') +
+          barisPr('b-bagikan', 'tautan', 'Tautan &amp; QR', 'Alamat landing page dan kode QR') + '</div>' +
+          '<p class="adm-label" style="margin:16px 2px 8px">Bahan sebar</p><div class="kartu adm-grup">' +
+          barisPr('b-flyer', 'gambar', 'Flyer angkatan', 'Instagram 4:5 · status WA 9:16') +
+          barisPr('b-sosmed', 'grup', 'Tautan "Ikuti KHOBAR"', 'Instagram, Saluran WA, Facebook, YouTube (tampil di landing &amp; poster)') + '</div>' +
+          '<p class="hint" style="margin:10px 2px 0">Peserta membagikan poster testimoni sendiri (desain A atau B) dari Berandanya, lengkap dengan QR dan tautan landing page.</p>' :
+       barSiapKelas(k.units.length, kurang.length) +
+        (k.units.length ? '' : '<div class="kartu" style="margin-top:12px;text-align:center"><b>Kelas ini belum punya unit</b><p class="hint" style="margin:6px 0 12px">Buat semua bab, tes harian, kuis latihan, tes pekanan, dan ujian akhir sekaligus.</p><button class="btn btn-utama" id="b-susun">' + ik('kilat') + 'Susun otomatis</button></div>') +
+        urut.map(function (g) { return grupUnitAdm(g, grup[g], urut, grup); }).join('') +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn btn-garis btn-kecil" id="b-unit-baru">' + ik('tambah', 'mini') + 'Unit baru</button></div>');
     var segar = function () { VIEW.kelas(el); };
     var pk = $('[data-pilih-kelas]', el); if (pk) pk.onclick = function () { pilihanBawah('Pilih kelas', list.map(function (x) { return { id: x.id, t: x.nama, sub: 'Kode ' + x.kode + (x.biaya ? ' · berbayar' : ' · gratis') + (x.aktif === false ? ' · nonaktif' : '') + ' · ' + x.units.length + ' unit' }; }), k.id, function (id) { S.kelasId = id; segar(); }); };
-    $('#b-ubah-kelas', el).onclick = function () { formKelas(k, segar); };
-    $('#b-landing', el).onclick = function () { editorLanding(k); };
+    $$('[data-tab-k]', el).forEach(function (b) { b.onclick = function () { S.tabKelas = b.dataset.tabK; segar(); }; });
+    if ($('#b-ubah-kelas', el)) $('#b-ubah-kelas', el).onclick = function () { formKelas(k, segar); };
+    if ($('#b-landing', el)) $('#b-landing', el).onclick = function () { editorLanding(k); };
+    if ($('#b-testi-lp', el)) $('#b-testi-lp', el).onclick = function () { buka('testimoni'); };
+    if ($('#b-sosmed', el)) $('#b-sosmed', el).onclick = function () { S.tabAtur = 'bayar'; buka('sertifikat'); };
     if ($('#b-susun', el)) $('#b-susun', el).onclick = function () { lembarSusun(k, segar); };
     if ($('#b-sbg', el)) $('#b-sbg', el).onclick = function () { lembarModePeserta(k); };
-    $('#b-bagikan', el).onclick = function () { lembarBagikan(k); };
-    $('#b-flyer', el).onclick = function () { lembarFlyer(k); };
+    if ($('#b-bagikan', el)) $('#b-bagikan', el).onclick = function () { lembarBagikan(k); };
+    if ($('#b-flyer', el)) $('#b-flyer', el).onclick = function () { lembarFlyer(k); };
     $('#b-kelas-baru', el).onclick = function () { formKelas(null, segar); };
-    $('#b-unit-baru', el).onclick = function () { formUnit(null, k, segar); };
+    if ($('#b-unit-baru', el)) $('#b-unit-baru', el).onclick = function () { formUnit(null, k, segar); };
     $$('[data-u]', el).forEach(function (b) { b.onclick = function () { formUnit(k.units.filter(function (u) { return u.id === b.dataset.u; })[0], k, segar); }; });
   });
 };

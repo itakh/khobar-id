@@ -18,7 +18,7 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'SALAH') + ' ' + m);
   const isi = await pg.textContent('.lembar');
   ok(/Periksa kontak/.test(isi) && /ahmad@contoh\.id/.test(isi) && /812-0000-0001/.test(isi), 'konfirmasi menampilkan WA dan email');
   await pg.screenshot({ path: '/tmp/d1_konfirmasi.png' });
-  await pg.click('.lembar [data-ok]'); await pg.waitForTimeout(4000);
+  await pg.check('.lembar [data-setuju]'); await pg.click('.lembar [data-ok]'); await pg.waitForTimeout(4000);
   const isi2 = await pg.textContent('.lembar').catch(() => '');
   ok(/Satu langkah lagi/.test(isi2) && /deskripsi grup/.test(isi2), 'arahan masuk grup muncul setelah daftar');
   ok(await pg.$eval('.lembar [data-grup]', a => a.href).catch(() => '') === 'https://chat.whatsapp.com/IKHWAN', 'tombol grup ikhwan');
