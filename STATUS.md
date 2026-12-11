@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.40.0**, tampilan `khobar-online-1.49.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.41.0**, tampilan `khobar-online-1.49.1` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 11 Des 2026, Claude (claude.ai) — Peserta & Alumni: label "Sedang belajar" ternyata muncul juga untuk daftar tunggu (status `menunggu` mencakup antre). Server `ringkasAkun_` kini mengirim `keadaan` per riwayat dan per akun: `antre` (belum punya angkatan) / `bayar` (berbayar belum terverifikasi) / `menunggu` (angkatan belum mulai) / `belajar`. Tampilan: chip "Daftar tunggu" / "Belum bayar" / "Menunggu kelas mulai" / "Sedang belajar" (`chipKeadaan`, alumni.js), filter baru "Daftar tunggu"; sebelum Kode.gs baru terpasang chip berbunyi netral "Terdaftar". **Kode.gs 1.41.0**, tampilan `khobar-online-1.49.1`; **Kode.gs perlu dipasang ulang? YA**.
 
 - 11 Des 2026, Claude (claude.ai) — Beranda peserta: kartu **Ikuti KHOBAR** (Instagram, Saluran WA, Facebook, YouTube) di bawah tombol grup WA (`kartuIkutiKami`, landing.js, memakai `tautanSosmed`; ikon baru `IK.kamera`). Server: `bootstrap` kini mengirim `sosmed`, `fbUrl`, `ytUrl`; sebelum Kode.gs 1.40.0 terpasang, kartu memakai tautan bawaan (@khobar.id, FB, YT) + `linkInfo` yang sudah ada. **Kode.gs 1.40.0**, tampilan `khobar-online-1.49.0`; **Kode.gs perlu dipasang ulang? YA** (agar perubahan tautan di Pengaturan ikut tampil di Beranda peserta).
 

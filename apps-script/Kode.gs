@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.40.0';
+var VERSI = '1.41.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -2575,11 +2575,20 @@ adminAksi_('adminAkunUbah', function (d) {
 });
 function ringkasAkun_(a, ps, kelas, ak) {
   var milik = ps.filter(function (p) { return p.akun_id === a.id && STATUS_TUTUP.indexOf(p.status) < 0; });
-  var riw = milik.map(function (p) { var st = statusTerkini_(p); return { kelasId: p.kelas_id, kelas: (kelas[p.kelas_id] || {}).nama || p.kelas_id, kode: (kelas[p.kelas_id] || {}).kode || '', angkatan: (ak[p.angkatan_id] || {}).nama || 'Daftar tunggu', status: st, nilai: +p.nilai_akhir || 0, nomor: p.no_sertifikat || '', pid: p.id, angkatanId: p.angkatan_id, percobaanKe: +p.percobaan_ke || 1, tanggal: +p.tanggal_daftar || 0 }; });
+  var hariIni = tglDariMs_(Date.now());
+  /* keadaan: antre (daftar tunggu, belum punya angkatan) / bayar (kelas berbayar belum terverifikasi) / menunggu (angkatan belum mulai) / belajar */
+  var keadaan = function (p, st) {
+    if (STATUS_IKUT.indexOf(st) < 0) return '';
+    if (!p.angkatan_id || !ak[p.angkatan_id]) return 'antre';
+    if (+(kelas[p.kelas_id] || {}).biaya > 0 && p.bayar_status !== 'terverifikasi') return 'bayar';
+    return tgl_(ak[p.angkatan_id].tanggal_mulai) > hariIni ? 'menunggu' : 'belajar';
+  };
+  var riw = milik.map(function (p) { var st = statusTerkini_(p); return { keadaan: keadaan(p, st), kelasId: p.kelas_id, kelas: (kelas[p.kelas_id] || {}).nama || p.kelas_id, kode: (kelas[p.kelas_id] || {}).kode || '', angkatan: (ak[p.angkatan_id] || {}).nama || 'Daftar tunggu', status: st, nilai: +p.nilai_akhir || 0, nomor: p.no_sertifikat || '', pid: p.id, angkatanId: p.angkatan_id, percobaanKe: +p.percobaan_ke || 1, tanggal: +p.tanggal_daftar || 0 }; });
   var lulus = {}; riw.forEach(function (r) { if (r.status === 'lulus') lulus[r.kelasId] = r.kelas; });
   return { id: a.id, nama: a.nama, namaSertifikat: a.nama_sertifikat || '', email: a.email || '', waTidakAktif: !!a.wa_tidak_aktif, kota: a.kota || '', jk: a.jenis_kelamin, wa: String(a.no_wa || ''), dibuat: +a.dibuat_pada || 0,
     jumlahKelas: Object.keys(riw.reduce(function (m, r) { m[r.kelasId] = 1; return m; }, {})).length, kelasLulus: Object.keys(lulus).map(function (k) { return lulus[k]; }),
-    sedangIkut: riw.some(function (r) { return STATUS_IKUT.indexOf(r.status) >= 0; }), riwayat: riw.sort(function (x, y) { return y.tanggal - x.tanggal; }),
+    sedangIkut: riw.some(function (r) { return STATUS_IKUT.indexOf(r.status) >= 0; }),
+    keadaan: ['belajar', 'menunggu', 'bayar', 'antre'].filter(function (x) { return riw.some(function (r) { return r.keadaan === x; }); })[0] || '', riwayat: riw.sort(function (x, y) { return y.tanggal - x.tanggal; }),
     tahan: daftarTahan_(a, kelas) };
 }
 /* ---------- tahan pendaftaran (skors) ----------

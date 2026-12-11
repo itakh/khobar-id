@@ -3755,7 +3755,7 @@ document.addEventListener('click', function (e) {
 var FP = { f: 'semua', kelas: '', jk: '', kota: '', khusus: '', urut: 'bawaan', cari: '', buka: false };
 function badgeAlumni(a) {
   var n = a.kelasLulus.length;
-  return (a.waTidakAktif ? '<span class="chip merah">WA tidak aktif</span>' : '') + (a.tahan && a.tahan.some(function (t) { return !t.berakhir; }) ? '<span class="chip merah">' + ik('kunci', 'mini') + ' Ditahan</span>' : '') + (a.kembar ? '<span class="chip oranye">Nama sama ×' + a.kembar + '</span>' : '') + (n ? '<span class="chip aksen">' + ik('piagam', 'mini') + ' Alumni' + (n > 1 ? ' ×' + n : '') + '</span>' : '') + (a.jumlahKelas > 1 ? '<span class="chip merek">Ikut ' + a.jumlahKelas + ' kelas</span>' : '') + (a.sedangIkut ? '<span class="chip">Sedang belajar</span>' : '');
+  return (a.waTidakAktif ? '<span class="chip merah">WA tidak aktif</span>' : '') + (a.tahan && a.tahan.some(function (t) { return !t.berakhir; }) ? '<span class="chip merah">' + ik('kunci', 'mini') + ' Ditahan</span>' : '') + (a.kembar ? '<span class="chip oranye">Nama sama ×' + a.kembar + '</span>' : '') + (n ? '<span class="chip aksen">' + ik('piagam', 'mini') + ' Alumni' + (n > 1 ? ' ×' + n : '') + '</span>' : '') + (a.jumlahKelas > 1 ? '<span class="chip merek">Ikut ' + a.jumlahKelas + ' kelas</span>' : '') + chipKeadaan(a);
 }
 VIEW.peserta = function (el) {
   muatSegar(el, 'adminAkun', {}, function (d) {
@@ -3772,7 +3772,8 @@ VIEW.peserta = function (el) {
     var cocok = function (a) {
       if (FP.f === 'alumni' && !a.kelasLulus.length) return false;
       if (FP.f === 'banyak' && a.jumlahKelas < 2) return false;
-      if (FP.f === 'ikut' && !a.sedangIkut) return false;
+      if (FP.f === 'ikut' && !(a.keadaan ? a.keadaan === 'belajar' : a.sedangIkut)) return false;
+      if (FP.f === 'antre' && a.keadaan !== 'antre') return false;
       if (FP.kelas && !a.riwayat.some(function (r) { return r.kelasId === FP.kelas && (FP.f !== 'alumni' || r.status === 'lulus'); })) return false;
       if (FP.jk === 'L' && a.jk === 'P') return false;
       if (FP.jk === 'P' && a.jk !== 'P') return false;
@@ -3799,7 +3800,7 @@ VIEW.peserta = function (el) {
 
     el.innerHTML = '<div class="kartu adm-angka-grid adm-angka-2" style="margin:0 0 14px"><div class="adm-angka"><small>Akun peserta</small><b>' + d.akun.length + '</b><span>' + nL + ' ikhwan · ' + nP + ' akhawat</span></div>' +
       '<div class="adm-angka"><small>Alumni</small><b>' + alumni + '</b><span>lulus minimal 1 kelas</span></div></div>' +
-      '<div class="filter" style="margin:14px 0 10px">' + [['semua', 'Semua'], ['alumni', 'Alumni'], ['banyak', 'Ikut > 1 kelas (' + banyak + ')'], ['ikut', 'Sedang belajar']].map(function (x) { return '<button data-ff="' + x[0] + '" class="' + (FP.f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="filter" style="margin:14px 0 10px">' + [['semua', 'Semua'], ['alumni', 'Alumni'], ['banyak', 'Ikut > 1 kelas (' + banyak + ')'], ['ikut', 'Sedang belajar'], ['antre', 'Daftar tunggu']].map(function (x) { return '<button data-ff="' + x[0] + '" class="' + (FP.f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="adm-baris-cari"><input class="input" id="fp-cari" placeholder="Cari nama, WA, atau kota" value="' + h(FP.cari) + '">' +
         '<button class="btn btn-garis btn-kecil adm-btn-filter' + (FP.buka || aktif.length ? ' on' : '') + '" id="fp-buka-filter">' + ik('saring') + '<span class="adm-sr">Filter</span>' + (aktif.length ? '<span class="adm-hitung">' + aktif.length + '</span>' : '') + '</button></div>' +
       (FP.buka ? '<div class="adm-panel-filter"><div class="grid2">' +
@@ -3906,6 +3907,13 @@ function lembarUbahAkun(a, selesai) {
         proses(this, function () { return call('adminAkunUbah', x); }).then(function () { l.tutup(true); selesai('Data akun tersimpan'); }, function () {});
       };
     } });
+}
+
+/* Keadaan akun saat ini (Kode.gs ≥ 1.41.0): belajar / menunggu mulai / belum bayar / daftar tunggu. Dulu semua disebut "Sedang belajar". */
+var LABEL_KEADAAN = { belajar: ['Sedang belajar', 'hijau'], menunggu: ['Menunggu kelas mulai', ''], bayar: ['Belum bayar', 'oranye'], antre: ['Daftar tunggu', 'oranye'] };
+function chipKeadaan(a) {
+  var k = a.keadaan ? LABEL_KEADAAN[a.keadaan] : (a.sedangIkut ? ['Terdaftar', ''] : null);
+  return k ? '<span class="chip' + (k[1] ? ' ' + k[1] : '') + '">' + k[0] + '</span>' : '';
 }
 
 /* ================= pengingat WhatsApp (admin) ================= */
