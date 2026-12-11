@@ -305,11 +305,20 @@ function kuotaJkJadwal(q) {
 /** Tautan "Ikuti KHOBAR" (landing): Instagram, Saluran WhatsApp, Facebook, YouTube — dari Pengaturan → Kontak & tautan. */
 function tautanSosmed(d) {
   var ig = d && d.sosmed && /^@?[\w.]+$/.test(String(d.sosmed).trim()) ? 'https://instagram.com/' + String(d.sosmed).trim().replace(/^@/, '') : '';
-  return [ig ? { id: 'ig', t: 'Instagram', s: String(d.sosmed).trim(), u: ig, i: 'gambar' } : null,
+  return [ig ? { id: 'ig', t: 'Instagram', s: String(d.sosmed).trim(), u: ig, i: 'kamera' } : null,
     d && d.linkInfo ? { id: 'wa', t: 'Saluran WhatsApp', s: 'KHOBAR', u: d.linkInfo, i: 'pesan' } : null,
-    d && d.fbUrl ? { id: 'fb', t: 'Facebook', s: 'Halaman KHOBAR', u: d.fbUrl, i: 'grup' } : null,
+    d && d.fbUrl ? { id: 'fb', t: 'Facebook', s: 'fp.khobar', u: d.fbUrl, i: 'grup' } : null,
     d && d.ytUrl ? { id: 'yt', t: 'YouTube', s: 'Segera hadir', u: d.ytUrl, i: 'putar' } : null].filter(Boolean);
 }
+IK.kamera = IK.kamera || '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>';
+/** Beranda peserta: kartu "Ikuti KHOBAR". Data dari bootstrap (Kode.gs ≥ 1.40.0); sebelum itu memakai tautan bawaan. */
+function kartuIkutiKami() {
+  var b = S.boot || {}, d = { sosmed: b.sosmed !== undefined ? b.sosmed : '@khobar.id', linkInfo: b.linkInfo || '', fbUrl: b.fbUrl !== undefined ? b.fbUrl : 'https://web.facebook.com/fp.khobar', ytUrl: b.ytUrl !== undefined ? b.ytUrl : 'https://youtube.com/@khobar_channel' };
+  var t = tautanSosmed(d); if (!t.length) return '';
+  return '<div class="kartu kartu-ikuti"><b style="display:block;font-size:15px">Ikuti KHOBAR</b><p class="hint" style="margin:2px 0 12px">Kabar angkatan baru, fawaid bahasa Arab, dan kelas berikutnya.</p><div class="lp-ikuti">' +
+    t.map(function (x) { return '<a href="' + h(x.u) + '" target="_blank" rel="noopener">' + ik(x.i) + '<span><b>' + h(x.t) + '</b><small>' + h(x.s) + '</small></span></a>'; }).join('') + '</div></div>';
+}
+(function () { var s = document.createElement('style'); s.textContent = '.kartu-ikuti{margin-top:12px}.kartu-ikuti .lp-ikuti{grid-template-columns:repeat(2,minmax(0,1fr))!important}.kartu-ikuti .lp-ikuti a{background:var(--bg,#F5F7FB);border-color:transparent}'; document.head.appendChild(s); })();
 function htmlIkutiKami(d) {
   var t = tautanSosmed(d); if (!t.length) return '';
   return '<div class="lp-bag"><h2>Ikuti KHOBAR</h2><p class="sub-lp">Kabar angkatan baru, fawaid bahasa Arab, dan kelas berikutnya.</p><div class="lp-ikuti">' +

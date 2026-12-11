@@ -402,7 +402,7 @@ VIEW.beranda = function (el) {
       '<div class="uj-progres" style="margin-top:8px;border-radius:9px;height:8px"><i style="width:' + (pr.totalMateri ? pr.materi / pr.totalMateri * 100 : 0) + '%"></i></div>' +
       '<p class="hint" style="margin-top:8px">Lulus bila semua tes wajib dikerjakan dan nilai akhir minimal ' + d.aturan.batasLulus + '.</p></div>' + kartuLencana(d) + kartuTestimoni(d) + kartuInfak(d) +
       (d.angkatan && d.angkatan.grup ? '<a class="btn btn-wa btn-blok" style="margin-top:12px" href="' + h(d.angkatan.grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Grup WhatsApp ' + h(d.angkatan.nama) + (saya.jk === 'P' ? ' (akhawat)' : ' (ikhwan)') + '</a>' + tautanWaGrup(d) : '') +
-      kartuDaftarKelas(pendaftaranIkut().length || S.beranda ? 'Kelas lain yang dibuka' : '');
+      kartuIkutiKami() + kartuDaftarKelas(pendaftaranIkut().length || S.beranda ? 'Kelas lain yang dibuka' : '');
     pasangPemilihKelas(el, function () { VIEW.beranda(el); });
     pasangKartuBayar(el, d, function () { VIEW.beranda(el); });
     pasangDaftarKelas(el);
