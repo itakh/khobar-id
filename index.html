@@ -6047,27 +6047,28 @@ function lembarBelumBab(a, d, b) {
   document.head.appendChild(st);
 })();
 /* ================= mention peserta tertinggal (admin) =================
-   Dashboard angkatan → Lainnya → "Mention peserta tertinggal". Menyusun teks @nomor
-   per grup (ikhwan / akhawat) untuk ditempel di grup WA, sebagai ganti japri satu per satu.
+   Halaman angkatan → Tindak lanjut → "Mention di grup". Menyusun teks @<awalan> <nama lengkap>
+   per grup, mis. "@PIS1I Abdullah Hakim" (ikhwan) / "@PIS1A Siti Aminah" (akhawat) — keputusan Ustadz 11 Des 2026.
+   @nomor yang ditempel tidak menjadi mention sungguhan di WhatsApp; admin mengecek satu per satu mentionnya.
    Data dari adminAngkatan (p.tertinggal = bab terbuka − bab yang materinya sudah disimak). */
 function lembarMention(a, d) {
   var o = { jk: 'L', min: 3 };
   var daftar = function () {
-    return d.peserta.filter(function (p) { return (o.jk === 'P' ? p.jk === 'P' : p.jk !== 'P') && (p.tertinggal || 0) >= o.min && wa62(p.waGrup || p.wa).length >= 10; })
+    return d.peserta.filter(function (p) { return (o.jk === 'P' ? p.jk === 'P' : p.jk !== 'P') && (p.tertinggal || 0) >= o.min; })
       .sort(function (x, y) { return (y.tertinggal || 0) - (x.tertinggal || 0) || (x.nama < y.nama ? -1 : 1); });
   };
-  var teks = function (list) { return list.map(function (p) { return '@' + wa62(p.waGrup || p.wa); }).join(' '); };
+  var teks = function (list) { return list.map(function (p) { return teksMention(a, p); }).join('\n'); };
   var gambar = function (l) {
     var list = daftar(), nL = 0, nP = 0;
-    d.peserta.forEach(function (p) { if ((p.tertinggal || 0) >= o.min && wa62(p.waGrup || p.wa).length >= 10) { if (p.jk === 'P') nP++; else nL++; } });
+    d.peserta.forEach(function (p) { if ((p.tertinggal || 0) >= o.min) { if (p.jk === 'P') nP++; else nL++; } });
     l.$('.lembar-isi').innerHTML =
-      '<p class="hint" style="margin:0 2px 10px">Salin, lalu tempel di grup WA setelah pesan peringatan. Tertinggal = jumlah bab yang sudah terbuka tetapi materinya belum disimak.</p>' +
+      '<p class="hint" style="margin:0 2px 10px">Salin, lalu tempel di grup WA setelah pesan peringatan. Cek satu per satu bahwa tiap nama sudah menjadi mention (biru). Tertinggal = jumlah bab yang sudah terbuka tetapi materinya belum disimak.</p>' +
       '<div class="filter" style="margin-bottom:8px">' +
         '<button data-jk="L" class="' + (o.jk === 'L' ? 'on' : '') + '">Grup ikhwan (' + nL + ')</button>' +
         '<button data-jk="P" class="' + (o.jk === 'P' ? 'on' : '') + '">Grup akhawat (' + nP + ')</button></div>' +
       '<div class="filter" style="margin-bottom:12px">' + [2, 3, 4, 5].map(function (n) { return '<button data-min="' + n + '" class="' + (o.min === n ? 'on' : '') + '">≥ ' + n + ' bab</button>'; }).join('') + '</div>' +
       (list.length ?
-        '<textarea class="input" readonly rows="4" style="font-size:13px;margin-bottom:12px">' + h(teks(list)) + '</textarea>' +
+        '<textarea class="input" readonly rows="6" style="font-size:13px;margin-bottom:12px">' + h(teks(list)) + '</textarea>' +
         '<p class="adm-label" style="margin:0 2px 6px">' + list.length + ' peserta</p>' +
         '<div class="kartu adm-grup">' + list.map(function (p) {
           return '<div class="pg-orang"><span><b>' + h(p.nama) + '</b><small>tertinggal ' + p.tertinggal + ' bab · ' + (p.babTerakhir ? 'sampai Bab ' + p.babTerakhir : 'belum mulai') + (p.grupPada ? '' : ' · belum tercatat di grup') + '</small></span></div>';
@@ -6093,6 +6094,14 @@ function lembarMention(a, d) {
     } });
   function pilihTeks(l) { var ta = l.$('textarea'); if (!ta) return; ta.removeAttribute('readonly'); ta.select(); try { document.execCommand('copy'); toast('Disalin', 'sukses'); } catch (e) { toast('Tekan lama teks di atas lalu Salin', 'galat'); } ta.setAttribute('readonly', ''); }
 }
+
+/** Awalan mention per grup: kode kelas + nomor angkatan + I (ikhwan) / A (akhawat), mis. PIS1I, PIS1A. */
+function awalanMention(a, jk) {
+  var n = (String(a.nama || '').match(/\d+/) || String(a.id || '').match(/A0*(\d+)\s*$/) || [])[0] || '';
+  n = String(n).replace(/^A0*/, '').replace(/^0+(?=\d)/, '');
+  return String(a.kelasKode || a.kelasId || '').toUpperCase() + n + (jk === 'P' ? 'A' : 'I');
+}
+function teksMention(a, p) { return '@' + awalanMention(a, p.jk) + ' ' + String(p.nama || '').trim(); }
 /* ================= masa percobaan pekan pertama (admin) =================
    Aturan (Ustadz, 11 Des 2026): peserta yang sampai Sabtu pekan 1 pukul 23.59 belum mengerjakan
    satu pun tes harian boleh dikeluarkan; ditahan 1 atau 2 angkatan berikutnya di semua kelas.
@@ -6143,7 +6152,7 @@ function lembarPercobaan(a, d, selesai) {
         (lewat ? '<div class="kartu" style="padding:14px 16px;margin-top:12px"><b style="display:block;font-size:13.5px;margin-bottom:8px">Tahan pendaftaran berikutnya</b>' +
           '<div class="pc-pilih"><button data-n="1" class="' + (o.n === 1 ? 'on' : '') + '">1 angkatan</button><button data-n="2" class="' + (o.n === 2 ? 'on' : '') + '">2 angkatan</button></div>' +
           '<p class="hint" style="margin:8px 0 0">Berlaku untuk semua kelas KHOBAR. Bisa dicabut satu per satu di detail akun (Peserta).</p></div>' :
-          '<p class="hint" style="margin:10px 2px 0">Ingin mengingatkan dulu? Salin mention per grup lalu tempel di grup WA.</p>')
+          '<p class="hint" style="margin:10px 2px 0">Ingin mengingatkan dulu? Salin mention per grup (format @PIS1I/@PIS1A + nama), tempel di grup WA, lalu cek satu per satu.</p>')
         : '<p class="hint" style="margin:6px 2px">Semua peserta sudah mengerjakan tes harian. Alhamdulillah.</p>');
     var kaki = l.$('.lembar-kaki');
     kaki.innerHTML = '<button class="btn btn-garis" data-batal>Tutup</button>' + (!semua.length ? '' : lewat ?
@@ -6161,8 +6170,8 @@ function lembarPercobaan(a, d, selesai) {
     });
     if (l.$('[data-mention]')) l.$('[data-mention]').onclick = function () {
       var jk = o.jk === 'P' ? 'P' : 'L';
-      var t = semua.filter(function (p) { return (jk === 'P' ? p.jk === 'P' : p.jk !== 'P') && waMention(p).length >= 10; }).map(function (p) { return '@' + waMention(p); }).join(' ');
-      if (!t) return toast('Tidak ada nomor ' + (jk === 'P' ? 'akhawat' : 'ikhwan') + ' untuk di-mention.', 'galat');
+      var t = semua.filter(function (p) { return jk === 'P' ? p.jk === 'P' : p.jk !== 'P'; }).map(function (p) { return teksMention(a, p); }).join('\n');
+      if (!t) return toast('Tidak ada peserta ' + (jk === 'P' ? 'akhawat' : 'ikhwan') + ' untuk di-mention.', 'galat');
       salin(t);
     };
     if (l.$('[data-keluar]')) l.$('[data-keluar]').onclick = function () {
@@ -6551,7 +6560,7 @@ function isiTindakLanjut(box, a, d, segar) {
       '<p class="hint" style="margin:0">' + (jp.lewat ? 'Sudah berakhir ' + h(jp.batasLabel) + '. Tinjau lalu keluarkan; pilih tahan 1 atau 2 angkatan.' : 'Dinilai setelah ' + h(jp.batasLabel) + '. Sebelum itu hanya pantauan; peserta melihat peringatan di Berandanya sejak Kamis.') + '</p>' +
       (calon.length ? '<button class="btn btn-utama btn-blok" style="margin-top:12px" data-alat="percobaan">' + (jp.lewat ? 'Tinjau & keluarkan' : 'Lihat ' + calon.length + ' peserta') + '</button>' : '') + '</div>' : '') +
     (sudahMulai ? '<p class="adm-label">Ingatkan</p><div class="kartu adm-grup">' +
-      barisAlat('mention', 'pesan', tert ? 'oranye' : '', 'Mention di grup', 'Teks @nomor per grup, pilih ambang tertinggal', tert) +
+      barisAlat('mention', 'pesan', tert ? 'oranye' : '', 'Mention di grup', 'Teks @' + h(awalanMention(a, 'L')) + ' / @' + h(awalanMention(a, 'P')) + ' + nama, pilih ambang tertinggal', tert) +
       barisAlat('pengingat', 'pesan', '', 'Pengingat WA pribadi', 'Sesuai progres; kirim seperlunya agar nomor tidak dibatasi', nSaran) +
       barisAlat('progres', 'daftar', '', 'Progres per bab', 'Siapa yang belum menyimak / belum tes tiap bab', 0) + '</div>' : '') +
     (adaGrup ? '<p class="adm-label">Grup WhatsApp</p><div class="kartu adm-grup">' +

@@ -48,7 +48,7 @@ function lembarPercobaan(a, d, selesai) {
         (lewat ? '<div class="kartu" style="padding:14px 16px;margin-top:12px"><b style="display:block;font-size:13.5px;margin-bottom:8px">Tahan pendaftaran berikutnya</b>' +
           '<div class="pc-pilih"><button data-n="1" class="' + (o.n === 1 ? 'on' : '') + '">1 angkatan</button><button data-n="2" class="' + (o.n === 2 ? 'on' : '') + '">2 angkatan</button></div>' +
           '<p class="hint" style="margin:8px 0 0">Berlaku untuk semua kelas KHOBAR. Bisa dicabut satu per satu di detail akun (Peserta).</p></div>' :
-          '<p class="hint" style="margin:10px 2px 0">Ingin mengingatkan dulu? Salin mention per grup lalu tempel di grup WA.</p>')
+          '<p class="hint" style="margin:10px 2px 0">Ingin mengingatkan dulu? Salin mention per grup (format @PIS1I/@PIS1A + nama), tempel di grup WA, lalu cek satu per satu.</p>')
         : '<p class="hint" style="margin:6px 2px">Semua peserta sudah mengerjakan tes harian. Alhamdulillah.</p>');
     var kaki = l.$('.lembar-kaki');
     kaki.innerHTML = '<button class="btn btn-garis" data-batal>Tutup</button>' + (!semua.length ? '' : lewat ?
@@ -66,8 +66,8 @@ function lembarPercobaan(a, d, selesai) {
     });
     if (l.$('[data-mention]')) l.$('[data-mention]').onclick = function () {
       var jk = o.jk === 'P' ? 'P' : 'L';
-      var t = semua.filter(function (p) { return (jk === 'P' ? p.jk === 'P' : p.jk !== 'P') && waMention(p).length >= 10; }).map(function (p) { return '@' + waMention(p); }).join(' ');
-      if (!t) return toast('Tidak ada nomor ' + (jk === 'P' ? 'akhawat' : 'ikhwan') + ' untuk di-mention.', 'galat');
+      var t = semua.filter(function (p) { return jk === 'P' ? p.jk === 'P' : p.jk !== 'P'; }).map(function (p) { return teksMention(a, p); }).join('\n');
+      if (!t) return toast('Tidak ada peserta ' + (jk === 'P' ? 'akhawat' : 'ikhwan') + ' untuk di-mention.', 'galat');
       salin(t);
     };
     if (l.$('[data-keluar]')) l.$('[data-keluar]').onclick = function () {

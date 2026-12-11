@@ -1,25 +1,26 @@
 /* ================= mention peserta tertinggal (admin) =================
-   Dashboard angkatan → Lainnya → "Mention peserta tertinggal". Menyusun teks @nomor
-   per grup (ikhwan / akhawat) untuk ditempel di grup WA, sebagai ganti japri satu per satu.
+   Halaman angkatan → Tindak lanjut → "Mention di grup". Menyusun teks @<awalan> <nama lengkap>
+   per grup, mis. "@PIS1I Abdullah Hakim" (ikhwan) / "@PIS1A Siti Aminah" (akhawat) — keputusan Ustadz 11 Des 2026.
+   @nomor yang ditempel tidak menjadi mention sungguhan di WhatsApp; admin mengecek satu per satu mentionnya.
    Data dari adminAngkatan (p.tertinggal = bab terbuka − bab yang materinya sudah disimak). */
 function lembarMention(a, d) {
   var o = { jk: 'L', min: 3 };
   var daftar = function () {
-    return d.peserta.filter(function (p) { return (o.jk === 'P' ? p.jk === 'P' : p.jk !== 'P') && (p.tertinggal || 0) >= o.min && wa62(p.waGrup || p.wa).length >= 10; })
+    return d.peserta.filter(function (p) { return (o.jk === 'P' ? p.jk === 'P' : p.jk !== 'P') && (p.tertinggal || 0) >= o.min; })
       .sort(function (x, y) { return (y.tertinggal || 0) - (x.tertinggal || 0) || (x.nama < y.nama ? -1 : 1); });
   };
-  var teks = function (list) { return list.map(function (p) { return '@' + wa62(p.waGrup || p.wa); }).join(' '); };
+  var teks = function (list) { return list.map(function (p) { return teksMention(a, p); }).join('\n'); };
   var gambar = function (l) {
     var list = daftar(), nL = 0, nP = 0;
-    d.peserta.forEach(function (p) { if ((p.tertinggal || 0) >= o.min && wa62(p.waGrup || p.wa).length >= 10) { if (p.jk === 'P') nP++; else nL++; } });
+    d.peserta.forEach(function (p) { if ((p.tertinggal || 0) >= o.min) { if (p.jk === 'P') nP++; else nL++; } });
     l.$('.lembar-isi').innerHTML =
-      '<p class="hint" style="margin:0 2px 10px">Salin, lalu tempel di grup WA setelah pesan peringatan. Tertinggal = jumlah bab yang sudah terbuka tetapi materinya belum disimak.</p>' +
+      '<p class="hint" style="margin:0 2px 10px">Salin, lalu tempel di grup WA setelah pesan peringatan. Cek satu per satu bahwa tiap nama sudah menjadi mention (biru). Tertinggal = jumlah bab yang sudah terbuka tetapi materinya belum disimak.</p>' +
       '<div class="filter" style="margin-bottom:8px">' +
         '<button data-jk="L" class="' + (o.jk === 'L' ? 'on' : '') + '">Grup ikhwan (' + nL + ')</button>' +
         '<button data-jk="P" class="' + (o.jk === 'P' ? 'on' : '') + '">Grup akhawat (' + nP + ')</button></div>' +
       '<div class="filter" style="margin-bottom:12px">' + [2, 3, 4, 5].map(function (n) { return '<button data-min="' + n + '" class="' + (o.min === n ? 'on' : '') + '">≥ ' + n + ' bab</button>'; }).join('') + '</div>' +
       (list.length ?
-        '<textarea class="input" readonly rows="4" style="font-size:13px;margin-bottom:12px">' + h(teks(list)) + '</textarea>' +
+        '<textarea class="input" readonly rows="6" style="font-size:13px;margin-bottom:12px">' + h(teks(list)) + '</textarea>' +
         '<p class="adm-label" style="margin:0 2px 6px">' + list.length + ' peserta</p>' +
         '<div class="kartu adm-grup">' + list.map(function (p) {
           return '<div class="pg-orang"><span><b>' + h(p.nama) + '</b><small>tertinggal ' + p.tertinggal + ' bab · ' + (p.babTerakhir ? 'sampai Bab ' + p.babTerakhir : 'belum mulai') + (p.grupPada ? '' : ' · belum tercatat di grup') + '</small></span></div>';
@@ -45,3 +46,11 @@ function lembarMention(a, d) {
     } });
   function pilihTeks(l) { var ta = l.$('textarea'); if (!ta) return; ta.removeAttribute('readonly'); ta.select(); try { document.execCommand('copy'); toast('Disalin', 'sukses'); } catch (e) { toast('Tekan lama teks di atas lalu Salin', 'galat'); } ta.setAttribute('readonly', ''); }
 }
+
+/** Awalan mention per grup: kode kelas + nomor angkatan + I (ikhwan) / A (akhawat), mis. PIS1I, PIS1A. */
+function awalanMention(a, jk) {
+  var n = (String(a.nama || '').match(/\d+/) || String(a.id || '').match(/A0*(\d+)\s*$/) || [])[0] || '';
+  n = String(n).replace(/^A0*/, '').replace(/^0+(?=\d)/, '');
+  return String(a.kelasKode || a.kelasId || '').toUpperCase() + n + (jk === 'P' ? 'A' : 'I');
+}
+function teksMention(a, p) { return '@' + awalanMention(a, p.jk) + ' ' + String(p.nama || '').trim(); }

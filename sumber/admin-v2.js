@@ -69,7 +69,7 @@ function isiTindakLanjut(box, a, d, segar) {
       '<p class="hint" style="margin:0">' + (jp.lewat ? 'Sudah berakhir ' + h(jp.batasLabel) + '. Tinjau lalu keluarkan; pilih tahan 1 atau 2 angkatan.' : 'Dinilai setelah ' + h(jp.batasLabel) + '. Sebelum itu hanya pantauan; peserta melihat peringatan di Berandanya sejak Kamis.') + '</p>' +
       (calon.length ? '<button class="btn btn-utama btn-blok" style="margin-top:12px" data-alat="percobaan">' + (jp.lewat ? 'Tinjau & keluarkan' : 'Lihat ' + calon.length + ' peserta') + '</button>' : '') + '</div>' : '') +
     (sudahMulai ? '<p class="adm-label">Ingatkan</p><div class="kartu adm-grup">' +
-      barisAlat('mention', 'pesan', tert ? 'oranye' : '', 'Mention di grup', 'Teks @nomor per grup, pilih ambang tertinggal', tert) +
+      barisAlat('mention', 'pesan', tert ? 'oranye' : '', 'Mention di grup', 'Teks @' + h(awalanMention(a, 'L')) + ' / @' + h(awalanMention(a, 'P')) + ' + nama, pilih ambang tertinggal', tert) +
       barisAlat('pengingat', 'pesan', '', 'Pengingat WA pribadi', 'Sesuai progres; kirim seperlunya agar nomor tidak dibatasi', nSaran) +
       barisAlat('progres', 'daftar', '', 'Progres per bab', 'Siapa yang belum menyimak / belum tes tiap bab', 0) + '</div>' : '') +
     (adaGrup ? '<p class="adm-label">Grup WhatsApp</p><div class="kartu adm-grup">' +

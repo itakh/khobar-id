@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.41.0';
+var VERSI = '1.42.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1316,7 +1316,7 @@ function petaAkun_() { var m = {}; baca_('Akun').forEach(function (a) { m[a.id] 
 function angkatanPublik_(ak) {
   var k = baca_('Kelas').filter(function (x) { return x.id === ak.kelas_id; })[0] || {}, at = aturan_(k), mulai = tgl_(ak.tanggal_mulai);
   var per = mulai ? periode_({}, ak, at) : null, pm = jadwalPemanasan_(ak);
-  return { id: ak.id, kelasId: ak.kelas_id, kelas: k.nama || ak.kelas_id, nama: ak.nama, mulai: mulai, mulaiLabel: mulai ? labelTgl_(mulai, true) : 'belum diisi',
+  return { id: ak.id, kelasId: ak.kelas_id, kelasKode: k.kode || ak.kelas_id, kelas: k.nama || ak.kelas_id, nama: ak.nama, mulai: mulai, mulaiLabel: mulai ? labelTgl_(mulai, true) : 'belum diisi',
     batasNormal: tgl_(ak.batas_normal), batasToleransi: tgl_(ak.batas_toleransi), normalLabel: per ? labelTgl_(per.normal, true) : '', tolLabel: per ? labelTgl_(per.tol, true) : '',
     periode: per ? { mulai: per.mulai, mulaiMs: per.mulaiMs, normal: per.normal, normalMs: per.normalMs, tol: per.tol, tolMs: per.tolMs } : null,
     percobaan: (function (jp) { return jp ? { batasMs: jp.batasMs, batasLabel: jp.batasLabel, lewat: jp.lewat, ahadMs: jp.ahadMs, ahadLabel: jp.ahadLabel } : null; })(jadwalPercobaan_(ak)),
