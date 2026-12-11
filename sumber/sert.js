@@ -154,6 +154,8 @@ VIEW.sertifikat = function (el) {
         pilihChip('Halaman donasi (kelas gratis)', 'donasiAktif', p.donasiAktif || 'Y', [{ v: 'Y', t: 'Tampilkan' }, { v: 'N', t: 'Sembunyikan' }], { seg: 1, hint: 'Muncul setelah peserta mengisi penilaian, sebelum mengunduh sertifikat. Selalu bisa dilewati.' }) +
         fld('Pesan donasi', 'donasiPesan', p.donasiPesan, { tipe: 'textarea', ph: 'Kosongkan untuk memakai pesan bawaan: kelas tetap gratis, donasi sukarela, boleh dilewati.' }) +
         '<div class="grid2">' + fld('Akun media sosial', 'sosmed', p.sosmed, { ph: '@khobar.id', hint: 'Tampil di flyer dan landing page.' }) + fld('WA admin (untuk pertanyaan)', 'kontakWa', p.kontakWa, { mode: 'tel', ph: '0812…' }) + '</div>' +
+        fld('Facebook Page', 'fbUrl', p.fbUrl, { ph: 'https://web.facebook.com/…', hint: 'Tampil di landing page (Ikuti KHOBAR).' }) +
+        fld('Kanal YouTube', 'ytUrl', p.ytUrl, { ph: 'https://youtube.com/@…', hint: 'Tampil di landing page dengan keterangan "Segera hadir".' }) +
         fld('Tautan saluran / grup info KHOBAR', 'linkInfo', p.linkInfo, { ph: 'https://whatsapp.com/channel/…', hint: 'Ditawarkan kepada pendaftar di <b>daftar tunggu</b> agar mereka tahu saat angkatan berikutnya dibuka. Paling cocok: Saluran WhatsApp KHOBAR.' }) +
         fld('Tautan buku panduan peserta', 'linkPanduan', p.linkPanduan, { ph: 'kosongkan untuk memakai panduan bawaan', hint: 'Tampil di menu Profil peserta dan di Beranda sebelum kelas dimulai. Bila dikosongkan, aplikasi memakai buku panduan bawaan: <b>' + h(urlPanduanBawaan()) + '</b>' }) +
         '<button type="button" class="btn btn-utama" id="b-simpan-bayar">' + ik('centang') + 'Simpan</button></form>' +

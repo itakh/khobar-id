@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.38.0**, tampilan `khobar-online-1.46.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.39.0**, tampilan `khobar-online-1.47.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -18,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 11 Des 2026, Claude (claude.ai) — Tahap 3: **testimoni & infak sejak Ahad pertama** (keputusan Ustadz). Server: `bukaUlasan_` (lulus, atau sedang ikut dan sudah lewat Ahad pertama = `jadwalPercobaan_().ahadMs`), aksi baru `ulasanSaya`, `ulasanKirim` kini boleh sebelum lulus + kolom Ulasan baru `nama_tampil` (lengkap/depan/inisial, `namaTampil_`), `diubah_pada`, `ditinjau_pada` (testimoni yang diubah peserta muncul lagi di tab "Baru"; `adminUlasanTampil` dengan `tampil: null` = tandai dibaca). Beranda (`ringkas_`) mengirim `testimoni` & `infak`. Landing: nama sesuai pilihan + angkatan, judul "Kata peserta", bagian **Ikuti KHOBAR** (IG dari `sosmed`, Saluran WA dari `linkInfo`, `fbUrl`, `ytUrl` — bawaan sudah diisi tautan dari Ustadz; bisa diubah di Pengaturan → Pembayaran & kontak). Tampilan: `testimoni.js` (kartu Beranda, `lembarTestimoni`, **poster canvas** desain A hijau / B krem, 4:5 & 9:16, QR ke `?info=<kode>`, Bagikan via Web Share + caption bertautan landing (juga disalin), Unduh; `lembarInfak`; `lembarUlasan` lama diganti alur baru sebelum sertifikat). Admin Testimoni: tab Baru/Tampil/Semua/Infak, sakelar tampil (alur.js). Uji `e2e36`. **Kode.gs 1.39.0**, tampilan `khobar-online-1.47.0`; **Kode.gs perlu dipasang ulang? YA**.
 
 - 11 Des 2026, Claude (claude.ai) — Tahap 2: **Bab 0 · Pemanasan dihapus** (permintaan Ustadz). Server: `unitKelas_` dan daftar unit admin mengabaikan unit `hari_ke 0` (baris lama di Sheet dibiarkan, boleh dihapus manual). Tampilan: `pemanasan.js` dikeluarkan dari rakitan (dipindah ke `docs/arsip-pemanasan.js`), kartu peserta, kartu/pil/laporan admin, isian jadwal pemanasan di form angkatan, dan pilihan "Unit Pemanasan" di form unit dihapus; lembar kendala sesudah kuis pemanasan dihapus. Sisa kode `u.pemanasan` di app.js tidak berpengaruh. **Kode.gs 1.38.0**, tampilan `khobar-online-1.46.0`; **Kode.gs perlu dipasang ulang? YA**.
 

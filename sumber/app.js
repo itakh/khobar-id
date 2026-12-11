@@ -396,13 +396,14 @@ VIEW.beranda = function (el) {
       stat('bintang', 'var(--aksen-muda)', 'var(--aksen-tua)', fNilai(ikut && d.nilaiSementara !== undefined ? d.nilaiSementara : d.nilaiAkhir), ikut ? 'nilai sementara' : 'nilai akhir', 'riwayat') + '</div>' +
       '<div class="kartu" style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>Progres materi</b><span class="hint">' + pr.materi + ' dari ' + pr.totalMateri + ' bab</span></div>' +
       '<div class="uj-progres" style="margin-top:8px;border-radius:9px;height:8px"><i style="width:' + (pr.totalMateri ? pr.materi / pr.totalMateri * 100 : 0) + '%"></i></div>' +
-      '<p class="hint" style="margin-top:8px">Lulus bila semua tes wajib dikerjakan dan nilai akhir minimal ' + d.aturan.batasLulus + '.</p></div>' + kartuLencana(d) +
+      '<p class="hint" style="margin-top:8px">Lulus bila semua tes wajib dikerjakan dan nilai akhir minimal ' + d.aturan.batasLulus + '.</p></div>' + kartuLencana(d) + kartuTestimoni(d) + kartuInfak(d) +
       (d.angkatan && d.angkatan.grup ? '<a class="btn btn-wa btn-blok" style="margin-top:12px" href="' + h(d.angkatan.grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Grup WhatsApp ' + h(d.angkatan.nama) + (saya.jk === 'P' ? ' (akhawat)' : ' (ikhwan)') + '</a>' + tautanWaGrup(d) : '') +
       kartuDaftarKelas(pendaftaranIkut().length || S.beranda ? 'Kelas lain yang dibuka' : '');
     pasangPemilihKelas(el, function () { VIEW.beranda(el); });
     pasangKartuBayar(el, d, function () { VIEW.beranda(el); });
     pasangDaftarKelas(el);
     pasangLencana(el, d.lencana);
+    pasangKartuAjak(el, d, function () { VIEW.beranda(el); });
     if ($('#b-wa-grup', el)) $('#b-wa-grup', el).onclick = function () { lembarWaGrup(d, function () { VIEW.beranda(el); }); };
     $$('[data-ke]', el).forEach(function (b) { b.onclick = function () { buka(b.dataset.ke); }; });
     $$('[data-unit]', el).forEach(function (b) { b.onclick = function () { bukaUnit(b.dataset.unit); }; });

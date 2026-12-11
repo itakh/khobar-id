@@ -1,0 +1,58 @@
+// Uji: testimoni & infak sejak Ahad pertama, nama tampil, poster A/B, admin pilih tampil, landing Kata peserta + Ikuti KHOBAR
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const API = 'http://localhost:8800/exec', api = async (aksi, data, token) => (await (await fetch(API, { method: 'POST', body: JSON.stringify({ aksi, data, token }) })).json());
+const ok = (c, m) => console.log((c ? 'OK   ' : 'SALAH') + ' ' + m);
+const jam = (t, j) => fetch('http://localhost:8800/jam?t=' + t + '&j=' + j);
+(async () => {
+  const TA = (await api('login', { wa: '0811111111', password: 'rahasia' })).data.token;
+  await jam('2026-12-01', '10:00');
+  await api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', grupIkhwan: 'https://chat.whatsapp.com/I', grupAkhawat: 'https://chat.whatsapp.com/A' }, TA);
+  await api('adminPengaturanSimpan', { bankNama: 'BSI', rekeningNo: '7000000001', rekeningNama: 'KHOBAR', linkInfo: 'https://whatsapp.com/channel/X' }, TA);
+  const r = await api('daftar', { nama: 'Fatimah Zahra Putri', jk: 'P', wa: '081200000021', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', email: 'f@x.id', kota: 'Bandung' }); const T = r.data.token, P = r.data.pendaftaran.id;
+  await jam('2026-12-12', '20:00');
+  let b = (await api('bootstrap', { beranda: true }, T)).data.beranda; ok(!b.testimoni && !b.infak, 'Sabtu: testimoni & infak belum terbuka');
+  let k = await api('ulasanKirim', { pid: P, rating: 5, testimoni: 'Bagus sekali kelasnya, mudah dipahami.' }, T); ok(!k.ok, 'Sabtu: kirim ditolak: ' + k.error);
+  await jam('2026-12-13', '08:00');
+  b = (await api('bootstrap', { beranda: true }, T)).data.beranda; ok(b.testimoni && !b.testimoni.ada && b.infak && b.infak.rekening.no, 'Ahad: testimoni & infak terbuka');
+  const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const err = [];
+  const pg = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage(); pg.on('pageerror', e => err.push(e.message));
+  await pg.goto('http://localhost:8800/'); await pg.waitForSelector('#f-masuk'); await pg.fill('[name=wa]', '081200000021'); await pg.fill('[name=password]', 'abcdef'); await pg.click('#f-masuk button[type=submit]'); await pg.waitForTimeout(3500);
+  await pg.evaluate(() => document.querySelector('[data-testimoni]').scrollIntoView({ block: 'center' })); await pg.screenshot({ path: '/tmp/t1_kartu.png' });
+  await pg.click('[data-testimoni]'); await pg.waitForSelector('#bintang-ul'); await pg.waitForTimeout(300);
+  await pg.click('#bintang-ul [data-n="5"]'); await pg.fill('.lembar [name=testimoni]', 'Awalnya takut sharaf itu rumit, ternyata audionya santai dan pendek. Tiap hari jadi semangat buka bab baru.');
+  await pg.click('[data-nt="depan"]'); await pg.screenshot({ path: '/tmp/t2_form.png' });
+  await pg.click('.lembar [data-ok]'); await pg.waitForTimeout(4000);
+  ok(/Bagikan poster/.test(await pg.textContent('.lembar')), 'lembar poster muncul');
+  await pg.waitForSelector('.poster-pratinjau img', { timeout: 8000 }); await pg.screenshot({ path: '/tmp/t3_posterA.png' });
+  const srcA = await pg.$eval('.poster-pratinjau img', i => i.src); require('fs').writeFileSync('/tmp/posterA.png', Buffer.from(srcA.split(',')[1], 'base64'));
+  await pg.click('[data-ds="B"]'); await pg.waitForTimeout(1500);
+  const srcB = await pg.$eval('.poster-pratinjau img', i => i.src); require('fs').writeFileSync('/tmp/posterB.png', Buffer.from(srcB.split(',')[1], 'base64'));
+  await pg.click('[data-rs="916"]'); await pg.waitForTimeout(1500);
+  const srcB9 = await pg.$eval('.poster-pratinjau img', i => i.src); require('fs').writeFileSync('/tmp/posterB9.png', Buffer.from(srcB9.split(',')[1], 'base64'));
+  await pg.click('[data-ds="A"]'); await pg.waitForTimeout(1500);
+  const srcA9 = await pg.$eval('.poster-pratinjau img', i => i.src); require('fs').writeFileSync('/tmp/posterA9.png', Buffer.from(srcA9.split(',')[1], 'base64'));
+  ok(/\?info=PIS/.test(await pg.inputValue('.lembar textarea')), 'caption berisi tautan landing');
+  await pg.click('.lembar [data-tutup]'); await pg.waitForTimeout(300);
+  await pg.click('[data-infak]'); await pg.waitForTimeout(500); ok(/7000000001/.test(await pg.textContent('.lembar')), 'lembar infak menampilkan rekening'); await pg.screenshot({ path: '/tmp/t4_infak.png' });
+  await pg.click('.lembar [data-tutup]');
+  // admin
+  const ad = (await api('adminUlasan', {}, TA)).data; const ul = ad.ulasan[0];
+  ok(ul && ul.baru && ul.namaTampil === 'Fatimah Z.', 'admin: testimoni baru, nama tampil ' + (ul && ul.namaTampil));
+  const pa = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage(); pa.on('pageerror', e => err.push(e.message));
+  await pa.goto('http://localhost:8800/'); await pa.waitForSelector('#f-masuk'); await pa.fill('[name=wa]', '0811111111'); await pa.fill('[name=password]', 'rahasia'); await pa.click('#f-masuk button[type=submit]'); await pa.waitForTimeout(3500);
+  await pa.evaluate(() => { S.view = 'testimoni'; buka('testimoni'); }); await pa.waitForTimeout(2500); await pa.screenshot({ path: '/tmp/t5_admin.png', fullPage: true });
+  await pa.click('[data-tampil]'); await pa.waitForTimeout(2500);
+  const ad2 = (await api('adminUlasan', {}, TA)).data.ulasan[0]; ok(ad2.tampil && !ad2.baru, 'tampil + tidak baru lagi');
+  // ubah lagi oleh peserta → baru lagi
+  await jam('2026-12-13', '09:00');
+  await api('ulasanKirim', { pid: P, rating: 4, testimoni: 'Revisi: kelasnya bagus, semoga ada lanjutan.', izin: true, namaTampil: 'inisial' }, T);
+  const ad3 = (await api('adminUlasan', {}, TA)).data.ulasan[0]; ok(ad3.baru && ad3.tampil, 'diubah peserta: muncul di Baru, tetap tampil');
+  const lp = (await api('landing', { kode: 'PIS' })).data; ok(lp.testimoni.length === 1 && lp.testimoni[0].nama === 'F.Z.P.' && lp.fbUrl && lp.ytUrl, 'landing: nama inisial + tautan FB/YT');
+  const pl = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage(); pl.on('pageerror', e => err.push(e.message));
+  await pl.goto('http://localhost:8800/?info=PIS'); await pl.waitForTimeout(3500);
+  const tl = await pl.textContent('body'); ok(/Kata peserta/.test(tl) && /Ikuti KHOBAR/.test(tl) && /YouTube/.test(tl) && /Facebook/.test(tl), 'landing tampil Kata peserta & Ikuti KHOBAR');
+  await pl.evaluate(() => { const x = [...document.querySelectorAll('h2')].find(h => /Kata peserta/.test(h.textContent)); x && x.scrollIntoView(); }); await pl.screenshot({ path: '/tmp/t6_landing.png' });
+  await pl.evaluate(() => { const x = [...document.querySelectorAll('h2')].find(h => /Ikuti KHOBAR/.test(h.textContent)); x && x.scrollIntoView(); }); await pl.screenshot({ path: '/tmp/t7_ikuti.png' });
+  ok(!err.length, 'tanpa galat JS ' + err.join(' | '));
+  await br.close();
+})();

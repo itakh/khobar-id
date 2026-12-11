@@ -85,6 +85,9 @@ var CSS_LP = [
   '.lp-faq p{font-size:14px;line-height:1.65;color:var(--muted);padding:0 0 14px}',
   '.lp-ajak{max-width:980px;margin:30px auto 0;padding:0 18px}.lp-ajak div{background-color:var(--lp-hijau);color:#fff;border-radius:20px;padding:26px 20px;text-align:center}',
   '.lp-ajak b{display:block;font-size:20px;margin-bottom:6px}.lp-ajak p{opacity:.9;font-size:14.5px;line-height:1.6;max-width:560px;margin:0 auto}',
+  '.lp-ikuti{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:720px){.lp-ikuti{grid-template-columns:repeat(4,minmax(0,1fr))}}' +
+  '.lp-ikuti a{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--garis);border-radius:16px;padding:14px;text-decoration:none;color:var(--ink);min-height:44px}' +
+  '.lp-ikuti a>.i{flex:none;width:22px;height:22px;color:var(--merek)}.lp-ikuti b{display:block;font-size:13.5px;font-weight:600}.lp-ikuti small{display:block;font-size:12px;color:var(--muted)}',
   '.lp-saluran{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--garis);border-radius:18px;padding:16px 18px}.lp-saluran>.i{flex:none;width:26px;height:26px;color:#1DA851}.lp-saluran>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.lp-saluran b{font-size:15px}.lp-saluran span{font-size:13.5px;color:var(--muted);line-height:1.5}.lp-saluran .btn{flex:none}',
   '.lp-kaki{text-align:center;color:var(--muted);font-size:12.5px;padding:26px 16px 10px;line-height:1.8}.lp-kaki a{color:var(--lp-hijau)}',
   '.lp-beku{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--garis);box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;justify-content:center}',
@@ -133,11 +136,11 @@ function layarLanding(kode) {
       alur.map(function (a, i) { return '<div><i>' + (i + 1) + '</i><p><b>' + h(a[0]) + '</b><span>' + h(a[1]) + '</span></p></div>'; }).join('') + '</div></div>' +
       '<div class="lp-bag"><h2>Cocok untuk</h2><ul class="lp-untuk">' + L.untuk.map(function (u) { return '<li>' + ik('centang') + '<span>' + h(u) + '</span></li>'; }).join('') + '</ul></div>' +
       (d.pengajar.nama ? '<div class="lp-bag"><h2>Pengajar</h2><div class="lp-guru"><div class="av">' + h(inisial(d.pengajar.nama)) + '</div><div><b>' + h(d.pengajar.nama) + '</b><small>' + h(d.pengajar.jabatan || 'Pengajar') + ' · KHOBAR</small>' + (L.bioPengajar ? '<p>' + h(L.bioPengajar) + '</p>' : '') + '</div></div></div>' : '') +
-      (d.testimoni.length ? '<div class="lp-bag"><h2>Kata alumni</h2>' + (d.rating ? '<p class="sub-lp"><span class="bintang-lp">★</span> ' + String(d.rating.rata).replace('.', ',') + ' dari 5 · ' + d.rating.jumlah + ' penilaian</p>' : '') + '<div class="lp-testi">' +
-        d.testimoni.map(function (t) { return '<div><span class="bintang-lp">' + '★★★★★'.slice(0, t.rating) + '</span><p>“' + h(t.teks) + '”</p><small>' + h(t.nama) + (t.kota ? ' · ' + h(t.kota) : '') + '</small></div>'; }).join('') + '</div></div>' : '') +
+      (d.testimoni.length ? '<div class="lp-bag"><h2>Kata peserta</h2>' + (d.rating ? '<p class="sub-lp"><span class="bintang-lp">★</span> ' + String(d.rating.rata).replace('.', ',') + ' dari 5 · ' + d.rating.jumlah + ' penilaian</p>' : '') + '<div class="lp-testi">' +
+        d.testimoni.map(function (t) { return '<div><span class="bintang-lp">' + '★★★★★'.slice(0, t.rating) + '</span><p>“' + h(t.teks) + '”</p><small><b style="color:var(--ink);font-weight:600">' + h(t.nama) + '</b>' + (t.kota ? ' · ' + h(t.kota) : '') + (t.angkatan ? ' · ' + h(t.angkatan) : '') + '</small></div>'; }).join('') + '</div></div>' : '') +
       '<div class="lp-bag lp-faq"><h2>Pertanyaan yang sering diajukan</h2><div style="margin-top:12px">' + L.faq.map(function (q) { return '<details><summary>' + h(q.t) + '</summary><p>' + h(q.j) + '</p></details>'; }).join('') + '</div></div>' +
       '<div class="lp-ajak"><div style="background-image:' + pola + '"><b>' + h(k.nama) + '</b><p>' + h(L.ajakan) + '</p>' + (bisaDaftar ? '<a class="btn btn-aksen" style="margin-top:16px" href="' + urlDaftar(k.kode) + '">' + ik('daftar') + 'Daftar sekarang</a>' : '') + '</div></div>' +
-      (d.linkInfo ? '<div class="lp-bag"><div class="lp-saluran">' + ik('pesan') + '<div><b>Ikuti saluran WhatsApp KHOBAR</b><span>Kabar angkatan baru, jadwal, dan kelas berikutnya langsung di WhatsApp Anda.</span></div><a class="btn btn-wa" href="' + h(d.linkInfo) + '" target="_blank" rel="noopener">Ikuti</a></div></div>' : '') +
+      htmlIkutiKami(d) +
       '<div class="lp-kaki">KHOBAR · Kelas Halaqoh Bahasa Arab' + (d.sosmed ? ' · ' + h(d.sosmed) : '') + (d.linkInfo ? ' · <a href="' + h(d.linkInfo) + '" target="_blank" rel="noopener">Saluran WhatsApp</a>' : '') + (d.kontakWa ? '<br>Ada pertanyaan? <a href="https://wa.me/' + h(String(d.kontakWa).replace(/\D/g, '').replace(/^0/, '62')) + '" target="_blank" rel="noopener">Chat admin di WhatsApp</a>' : '') +
       (d.kelasLain.length ? '<br>Kelas lain: ' + d.kelasLain.map(function (x) { return '<a href="?info=' + encodeURIComponent(x.kode) + '">' + h(x.nama) + '</a>'; }).join(' · ') : '') + '<br><a href="?kode">Cek keaslian sertifikat</a></div>' +
       (bisaDaftar ? '<div class="lp-beku"><div class="hg"><small>' + (ak ? 'Mulai ' + h(ak.mulaiLabel.replace(/^\w+, /, '')) : 'Daftar tunggu') + '</small><b>' + labelBiaya(k.biaya) + '</b></div><a class="btn btn-utama" href="' + urlDaftar(k.kode) + '">' + ik('daftar') + 'Daftar sekarang</a></div>' : '') + '</div>';
@@ -297,4 +300,18 @@ function kuotaJkJadwal(q) {
     var o = q[x[0]];
     return x[1] + ' ' + (o.penuh ? 'penuh' : !o.kuota ? 'tanpa batas' : o.sisa <= 10 ? 'tersisa ' + o.sisa : o.kuota + ' kursi');
   }).join(' · ');
+}
+
+/** Tautan "Ikuti KHOBAR" (landing): Instagram, Saluran WhatsApp, Facebook, YouTube — dari Pengaturan → Kontak & tautan. */
+function tautanSosmed(d) {
+  var ig = d && d.sosmed && /^@?[\w.]+$/.test(String(d.sosmed).trim()) ? 'https://instagram.com/' + String(d.sosmed).trim().replace(/^@/, '') : '';
+  return [ig ? { id: 'ig', t: 'Instagram', s: String(d.sosmed).trim(), u: ig, i: 'gambar' } : null,
+    d && d.linkInfo ? { id: 'wa', t: 'Saluran WhatsApp', s: 'KHOBAR', u: d.linkInfo, i: 'pesan' } : null,
+    d && d.fbUrl ? { id: 'fb', t: 'Facebook', s: 'Halaman KHOBAR', u: d.fbUrl, i: 'grup' } : null,
+    d && d.ytUrl ? { id: 'yt', t: 'YouTube', s: 'Segera hadir', u: d.ytUrl, i: 'putar' } : null].filter(Boolean);
+}
+function htmlIkutiKami(d) {
+  var t = tautanSosmed(d); if (!t.length) return '';
+  return '<div class="lp-bag"><h2>Ikuti KHOBAR</h2><p class="sub-lp">Kabar angkatan baru, fawaid bahasa Arab, dan kelas berikutnya.</p><div class="lp-ikuti">' +
+    t.map(function (x) { return '<a href="' + h(x.u) + '" target="_blank" rel="noopener">' + ik(x.i) + '<span><b>' + h(x.t) + '</b><small>' + h(x.s) + '</small></span></a>'; }).join('') + '</div></div>';
 }

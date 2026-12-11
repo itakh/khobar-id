@@ -5,7 +5,7 @@
 IK.grup = IK.grup || '<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.6-3 3-5 6-5s5.4 2 6 5"/><path d="M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14.6c1.8.7 3 2.4 3.5 4.9"/>';
 IK.luar = IK.luar || '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>';
 IK.kanan = IK.kanan || '<path d="m9 6 6 6-6 6"/>';
-var SUB_LAINNYA = { sertifikat: 'Pengaturan', testimoni: 'Testimoni & donasi' };
+var SUB_LAINNYA = { sertifikat: 'Pengaturan', testimoni: 'Testimoni & infak' };
 menuSaya = (function (asli) {
   return function () {
     if (!isAdmin()) return asli();
@@ -39,7 +39,7 @@ VIEW.lainnya = function (el) {
   el.innerHTML =
     '<button class="kartu adm-profil" data-ln="akun"><div class="avatar ' + (saya.jk === 'P' ? '' : 'm') + '" style="width:46px;height:46px">' + h(inisial(saya.nama)) + '</div>' +
       '<span class="adm-baris-isi"><b style="font-size:16px">' + h(saya.nama) + '</b><small>Admin · ' + h(fWa(saya.wa || '')) + '</small></span><span class="hint">Akun saya</span>' + ik('kanan', 'mini') + '</button>' +
-    '<p class="adm-label">Umpan balik</p><div class="kartu adm-grup">' + baris('testimoni', 'bintang', 'Testimoni &amp; donasi', 'Penilaian, testimoni, saran, donasi') + '</div>' +
+    '<p class="adm-label">Umpan balik</p><div class="kartu adm-grup">' + baris('testimoni', 'bintang', 'Testimoni &amp; infak', 'Pilih testimoni untuk landing, konfirmasi infak') + '</div>' +
     '<p class="adm-label">Pratinjau</p><div class="kartu adm-grup">' + baris('peserta', 'mata', 'Lihat sebagai peserta', 'Semua materi &amp; tes terbuka; nilainya tidak dihitung') + '</div>' +
     '<p class="adm-label">Pengaturan</p><div class="kartu adm-grup">' +
       baris('sert', 'piagam', 'Sertifikat', 'Lembaga, tanda tangan, stempel') +

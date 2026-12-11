@@ -108,18 +108,39 @@ function lembarDonasi(pid, nama, dn) {
 VIEW.testimoni = function (el) {
   muatSegar(el, 'adminUlasan', {}, function (d) {
     var u = d.ulasan, rata = u.length ? Math.round(u.reduce(function (a, x) { return a + x.rating; }, 0) / u.length * 10) / 10 : 0;
-    var total = d.donasi.reduce(function (a, x) { return a + x.nominal; }, 0);
-    el.innerHTML = '<div class="stat-grid">' + stat('bintang', 'var(--aksen-muda)', 'var(--aksen-tua)', u.length ? String(rata).replace('.', ',') : '-', u.length + ' penilaian') + stat('piala', 'var(--merek-muda)', 'var(--merek)', rupiah(total), d.donasi.length + ' konfirmasi donasi') + '</div>' +
-      '<div class="judul-bag"><h2>Testimoni & saran</h2></div>' +
-      (u.length ? '<div class="daftar">' + u.map(function (x) {
-        return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px"><div><b>' + h(x.nama) + '</b><div class="hint">' + h(x.kelas) + ' · ' + h(x.angkatan) + (x.kota ? ' · ' + h(x.kota) : '') + '</div></div><span class="bintang-lp">' + '★★★★★'.slice(0, x.rating) + '<span style="color:#D5DAE1">' + '★★★★★'.slice(x.rating) + '</span></span></div>' +
+    var total = d.donasi.reduce(function (a, x) { return a + x.nominal; }, 0), tab = S.tabTesti || (u.some(function (x) { return x.baru; }) ? 'baru' : 'semua');
+    var grup = { baru: u.filter(function (x) { return x.baru; }), tampil: u.filter(function (x) { return x.tampil; }), semua: u, infak: [] };
+    var list = grup[tab] || u;
+    var sw = function (x) { return '<button class="sakelar' + (x.tampil ? ' on' : '') + '" role="switch" aria-checked="' + (x.tampil ? 'true' : 'false') + '" aria-label="Tampilkan di landing" data-tampil="' + x.id + '" data-on="' + (x.tampil ? 1 : 0) + '"><i></i></button>'; };
+    el.innerHTML = '<div class="kartu adm-angka-grid testi-angka">' +
+        '<div class="adm-angka"><small>Rata-rata</small><b>' + (u.length ? String(rata).replace('.', ',') : '–') + '</b><span>dari ' + u.length + ' testimoni</span></div>' +
+        '<div class="adm-angka"><small>Tampil di landing</small><b>' + grup.tampil.length + '</b><span>dipilih admin</span></div>' +
+        '<div class="adm-angka"><small>Infak</small><b style="font-size:18px">' + rupiah(total) + '</b><span>' + d.donasi.length + ' konfirmasi</span></div></div>' +
+      '<div class="tab-seg" style="margin:12px 0">' + [['baru', 'Baru ' + grup.baru.length], ['tampil', 'Tampil ' + grup.tampil.length], ['semua', 'Semua ' + u.length], ['infak', 'Infak ' + d.donasi.length]].map(function (t) { return '<button data-tab-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      (tab === 'infak' ? (d.donasi.length ? '<div class="gulir-x"><table class="tabel-mini"><thead><tr><th>Nama</th><th>Nominal</th><th>Catatan</th><th>Tanggal</th></tr></thead><tbody>' +
+          d.donasi.map(function (x) { return '<tr><td>' + h(x.nama) + '</td><td>' + rupiah(x.nominal) + '</td><td>' + h(x.catatan || '') + '</td><td>' + h(tglKecil(x.waktu)) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="hint" style="margin-top:6px">Ini konfirmasi dari peserta. Cocokkan dengan mutasi rekening.</p>' : kosongHtml('kartu', 'Belum ada konfirmasi infak', 'Konfirmasi dari peserta muncul di sini.')) :
+      list.length ? '<div class="daftar">' + list.map(function (x) {
+        return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px"><div><b>' + h(x.nama) + '</b>' + (x.namaTampil && x.namaTampil !== x.nama ? ' <span class="hint">tampil sebagai “' + h(x.namaTampil) + '”</span>' : '') + '<div class="hint">' + h(x.angkatan) + (x.kota ? ' · ' + h(x.kota) : '') + ' · ' + h(tglKecil(x.diubah)) + '</div></div><span class="bintang-lp" style="white-space:nowrap">' + '★★★★★'.slice(0, x.rating) + '<span style="color:#D5DAE1">' + '★★★★★'.slice(x.rating) + '</span></span></div>' +
           '<p style="margin:10px 0 0;line-height:1.6">“' + h(x.testimoni) + '”</p>' + (x.saran ? '<div class="info" style="margin-top:10px">' + ik('pesan') + '<span><b>Saran:</b> ' + h(x.saran) + '</span></div>' : '') +
-          '<div style="margin-top:10px">' + (x.izin ? '<button class="btn btn-kecil ' + (x.tampil ? 'btn-utama' : 'btn-garis') + '" data-tampil="' + x.id + '" data-on="' + (x.tampil ? 1 : 0) + '">' + ik(x.tampil ? 'centang' : 'mata', 'mini') + (x.tampil ? 'Tampil di landing page' : 'Tampilkan di landing page') + '</button>' : '<span class="hint">Peserta tidak mengizinkan testimoni ini ditampilkan.</span>') + '</div></div>';
-      }).join('') + '</div>' : kosongHtml('bintang', 'Belum ada testimoni', 'Penilaian peserta muncul di sini saat mereka mengunduh sertifikat.')) +
-      (d.donasi.length ? '<div class="judul-bag"><h2>Konfirmasi donasi</h2></div><div class="gulir-x"><table class="tabel-mini"><thead><tr><th>Nama</th><th>Nominal</th><th>Catatan</th><th>Tanggal</th></tr></thead><tbody>' +
-        d.donasi.map(function (x) { return '<tr><td>' + h(x.nama) + '</td><td>' + rupiah(x.nominal) + '</td><td>' + h(x.catatan || '') + '</td><td>' + h(tglKecil(x.waktu)) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="hint" style="margin-top:6px">Ini konfirmasi dari peserta. Cocokkan dengan mutasi rekening.</p>' : '');
+          '<div class="testi-kaki">' + (x.baru ? '<span class="chip aksen">' + (x.diubah > x.waktu + 60000 ? 'Diubah' : 'Baru') + '</span><button class="btn-teks-kecil" data-baca="' + x.id + '">Tandai dibaca</button>' : '') + '<span style="flex:1"></span>' +
+          (x.izin ? '<span style="font-size:13px;font-weight:500">Tampil di landing</span>' + sw(x) : '<span class="hint" style="margin:0">Tidak mengizinkan tampil</span>') + '</div></div>';
+      }).join('') + '</div>' : kosongHtml('bintang', tab === 'baru' ? 'Tidak ada testimoni baru' : 'Belum ada testimoni', 'Testimoni dibuka untuk peserta sejak Ahad pertama pembelajaran.'));
+    $$('[data-tab-t]', el).forEach(function (b) { b.onclick = function () { S.tabTesti = b.dataset.tabT; VIEW.testimoni(el); }; });
     $$('[data-tampil]', el).forEach(function (b) {
       b.onclick = function () { proses(b, function () { return call('adminUlasanTampil', { id: b.dataset.tampil, tampil: b.dataset.on !== '1' }); }).then(function () { hapusLokal(); VIEW.testimoni(el); }, function () {}); };
     });
+    $$('[data-baca]', el).forEach(function (b) {
+      b.onclick = function () { proses(b, function () { return call('adminUlasanTampil', { id: b.dataset.baca, tampil: null }); }).then(function () { hapusLokal(); VIEW.testimoni(el); }, function () {}); };
+    });
   });
 };
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.testi-angka{grid-template-columns:repeat(3,minmax(0,1fr))!important}.testi-angka .adm-angka{border-bottom:0!important;border-right:1px solid #EEF1F5}.testi-angka .adm-angka:last-child{border-right:0}' +
+    '.tab-seg{display:flex;gap:2px;background:#ECEFF5;border-radius:11px;padding:3px}.tab-seg button{flex:1;min-width:0;height:36px;border:0;border-radius:9px;background:none;font:inherit;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}' +
+    '.tab-seg button.on{background:#fff;color:var(--merek);font-weight:600;box-shadow:0 1px 2px rgba(30,42,68,.12)}' +
+    '.testi-kaki{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #EEF1F5}.testi-kaki>*{white-space:nowrap}' +
+    '.sakelar{flex:none;width:44px;height:26px;border-radius:99px;border:0;background:#D5DAE1;position:relative;cursor:pointer;padding:0}.sakelar i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}' +
+    '.sakelar.on{background:var(--merek)}.sakelar.on i{left:21px}';
+  document.head.appendChild(st);
+})();

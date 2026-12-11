@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.38.0';
+var VERSI = '1.39.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -26,7 +26,7 @@ var TABEL = {
   KuisSkor: ['id', 'pendaftaran_id', 'unit_id', 'skor', 'benar', 'jumlah', 'dimainkan_pada'],
   Sesi: ['token', 'akun_id', 'dibuat_pada', 'terakhir_pakai'],
   Pengaturan: ['kunci', 'nilai'],
-  Ulasan: ['id', 'pendaftaran_id', 'akun_id', 'kelas_id', 'rating', 'testimoni', 'saran', 'izin_tampil', 'tampil', 'dibuat_pada'],
+  Ulasan: ['id', 'pendaftaran_id', 'akun_id', 'kelas_id', 'rating', 'testimoni', 'saran', 'izin_tampil', 'tampil', 'dibuat_pada', 'nama_tampil', 'diubah_pada', 'ditinjau_pada'],
   Donasi: ['id', 'akun_id', 'pendaftaran_id', 'nominal', 'catatan', 'dibuat_pada'],
   Berkas: ['kunci', 'urut', 'data'],
   PesanGrup: ['kelas_id', 'kunci', 'teks'],
@@ -451,7 +451,7 @@ function akunPublik_(a) {
 AKSI.status = function () {
   var kini = Date.now();
   return {
-    aplikasi: NAMA_APP, versi: VERSI, siap: adaAdmin_(), linkInfo: pengaturan_().linkInfo || '', sosmed: pengaturan_().sosmed || '',
+    aplikasi: NAMA_APP, versi: VERSI, siap: adaAdmin_(), linkInfo: pengaturan_().linkInfo || '', sosmed: pengaturan_().sosmed || '', fbUrl: pengaturan_().fbUrl || '', ytUrl: pengaturan_().ytUrl || '',
     kelas: kelasAktif_().map(function (k) {
       var ak = angkatanTujuan_(k.id, kini);
       return { id: k.id, kode: k.kode, nama: k.nama, deskripsi: k.deskripsi, biaya: +k.biaya || 0, angkatan: ak ? { nama: ak.nama, mulai: tgl_(ak.tanggal_mulai), label: labelTgl_(tgl_(ak.tanggal_mulai), true), sisa: infoKuota_(ak).sisa } : null, buka: adaAngkatanBuka_(k.id), penuh: ak ? '' : ((angkatanPenuh_(k.id, kini) || {}).nama || ''), tutup: tutupDaftar_(k, kini), tutupL: tutupDaftar_(k, kini, 'L'), tutupP: tutupDaftar_(k, kini, 'P') };
@@ -899,7 +899,11 @@ function ringkas_(st, saya) {
   var jp = jadwalPercobaan_(ak), percobaanObj = null;
   if (jp && !pratinjau && !st.p.uji && st.fase === 'aktif' && STATUS_IKUT.indexOf(st.status) >= 0 && kini >= jp.peringatanMs && kini <= jp.batasMs &&
     !units.some(function (x) { return !x.pemanasan && x.tipe === 'tes_harian' && x.dikerjakan > 0; })) percobaanObj = { batasLabel: jp.batasLabel, batasMs: jp.batasMs };
-  return { lencana: st.lencana, lencanaDef: lencanaDef, pemanasan: pemanasanObj, percobaan: percobaanObj,
+  var bukaU = pratinjau || bukaUlasan_(st.p, ak), ulasU = bukaU ? baca_('Ulasan').filter(function (u) { return u.pendaftaran_id === st.p.id; })[0] : null, setU = pengaturan_();
+  var testimoniObj = bukaU ? { ada: !!ulasU, rating: ulasU ? +ulasU.rating || 0 : 0 } : null;
+  var rekU = bukaU && setU.donasiAktif !== 'N' && !(+st.kelas.biaya > 0) ? infoRekening_() : null;
+  var infakObj = rekU && (rekU.no || rekU.qris || rekU.danaNo) ? { pesan: setU.donasiPesan || '', rekening: rekU } : null;
+  return { lencana: st.lencana, lencanaDef: lencanaDef, pemanasan: pemanasanObj, percobaan: percobaanObj, testimoni: testimoniObj, infak: infakObj,
     id: st.p.id, status: st.status, fase: st.fase, percobaanKe: +st.p.percobaan_ke || 1, nilaiAkhir: st.nilaiAkhir, nilaiSementara: nilaiSementara_(st), rinci: st.rinci, semuaTes: st.semuaTes,
     kelas: { id: st.kelas.id, kode: st.kelas.kode, nama: st.kelas.nama },
     aturan: { batasLulus: st.aturan.batas_lulus, bobot: st.aturan.bobot, kesempatan: st.aturan.kesempatan, jamRilis: st.aturan.jam_rilis },
@@ -2161,7 +2165,7 @@ function nomorSertifikat_(k, ak, p) {
 }
 function predikat_(n) { n = +n || 0; return n >= 100 ? "Mumtaz Murtafi'" : n >= 90 ? 'Mumtaz' : n >= 80 ? 'Jayyid Jiddan' : n >= 70 ? 'Jayyid' : n >= 60 ? 'Maqbul' : 'Rasib'; }
 var BAWAAN_SERT = { namaLembaga: 'KHOBAR', subjudul: 'Kelas Halaqoh Bahasa Arab', kota: '', tampilNilai: 'predikat', pengajarNama: '', pengajarJabatan: 'Pengajar', pimpinanNama: '', pimpinanJabatan: '',
-  bankNama: '', rekeningNo: '', rekeningNama: '', danaNo: '', danaNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '', linkPanduan: '', sapaan: 'Ikhwah wa akhawat fillah' };
+  bankNama: '', rekeningNo: '', rekeningNama: '', danaNo: '', danaNama: '', donasiAktif: 'Y', donasiPesan: '', sosmed: '@khobar.id', kontakWa: '', linkInfo: '', linkPanduan: '', fbUrl: 'https://web.facebook.com/fp.khobar', ytUrl: 'https://youtube.com/@khobar_channel', sapaan: 'Ikhwah wa akhawat fillah' };
 var GAMBAR_SERT = ['pengajar', 'pimpinan', 'stempel', 'qris'];
 function pengaturan_() {
   var o = {}; Object.keys(BAWAAN_SERT).forEach(function (k) { o[k] = BAWAAN_SERT[k]; });
@@ -2295,20 +2299,47 @@ adminAksi_('adminBayar', function (d) {
     return true;
   });
 });
+/** Nama di testimoni publik sesuai pilihan peserta: lengkap / depan (nama depan + inisial) / inisial. */
+function namaTampil_(nama, pilih) {
+  var k = String(nama || 'Peserta').trim().split(/\s+/).filter(String);
+  if (pilih === 'inisial') return k.map(function (x) { return x.charAt(0).toUpperCase() + '.'; }).join('');
+  if (pilih === 'depan') return k[0] + (k[1] ? ' ' + k[1].charAt(0).toUpperCase() + '.' : '');
+  return k.join(' ');
+}
+/** Testimoni & infak dibuka sejak Ahad pertama pembelajaran (00.00 WIB) untuk peserta yang sedang ikut, dan tetap untuk yang lulus. */
+function bukaUlasan_(p, ak) {
+  if (!p) return false;
+  if (p.status === 'lulus') return true;
+  if (STATUS_IKUT.indexOf(p.status) < 0 || !ak) return false;
+  var jp = jadwalPercobaan_(ak); return !!jp && Date.now() >= jp.ahadMs;
+}
+function ulasanPublik_(u) {
+  return u ? { rating: +u.rating || 0, testimoni: u.testimoni || '', saran: u.saran || '', izin: u.izin_tampil === 'Y', namaTampil: u.nama_tampil || 'lengkap', diubah: +u.diubah_pada || +u.dibuat_pada || 0 } : null;
+}
+AKSI.ulasanSaya = function (d, saya) {
+  var p = pendaftaranSaya_(saya, d.pid), ak = baca_('Angkatan').filter(function (x) { return x.id === p.angkatan_id; })[0] || null;
+  var k = baca_('Kelas').filter(function (x) { return x.id === p.kelas_id; })[0] || {}, jp = jadwalPercobaan_(ak);
+  var u = baca_('Ulasan').filter(function (x) { return x.pendaftaran_id === p.id; })[0];
+  return { buka: bukaUlasan_(p, ak) || !!p.uji, bukaLabel: jp ? jp.ahadLabel : '', ulasan: ulasanPublik_(u),
+    poster: { nama: saya.nama, kota: saya.kota || '', kelas: k.nama || '', kode: k.kode || k.id, angkatan: ak ? ak.nama : '', sosmed: pengaturan_().sosmed || '' } };
+};
 AKSI.ulasanKirim = function (d, saya) {
   var rating = Math.round(+d.rating || 0), testi = teks_(d.testimoni);
   if (rating < 1 || rating > 5) throw Galat('Pilih rating 1 sampai 5 bintang.');
   if (testi.length < 15) throw Galat('Tulis testimoni minimal satu kalimat.');
   return kunciTulis_(function () {
     var p = pendaftaranSaya_(saya, d.pid);
-    if (p.status !== 'lulus') throw Galat('Penilaian program dibuka setelah lulus.');
+    var akU = baca_('Angkatan').filter(function (x) { return x.id === p.angkatan_id; })[0] || null;
+    if (!p.uji && !bukaUlasan_(p, akU)) throw Galat('Testimoni dibuka mulai Ahad pertama pembelajaran.');
     if (p.uji) { var st0 = pengaturan_(); return { donasi: st0.donasiAktif === 'N' ? null : { pesan: st0.donasiPesan, rekening: infoRekening_() }, uji: true }; }
-    var o = { rating: rating, testimoni: testi.slice(0, 1500), saran: teks_(d.saran).slice(0, 1500), izin_tampil: d.izin ? 'Y' : 'N' };
+    var nt = ['lengkap', 'depan', 'inisial'].indexOf(d.namaTampil) >= 0 ? d.namaTampil : 'lengkap';
+    var o = { rating: rating, testimoni: testi.slice(0, 1500), saran: teks_(d.saran).slice(0, 1500), izin_tampil: d.izin ? 'Y' : 'N', nama_tampil: nt, diubah_pada: Date.now() };
+    if (!d.izin) o.tampil = 'N';
     var ada = baca_('Ulasan').filter(function (u) { return u.pendaftaran_id === p.id; })[0];
     if (ada) ubah_('Ulasan', ada, o);
     else { o.id = idBaru_('U'); o.pendaftaran_id = p.id; o.akun_id = saya.id; o.kelas_id = p.kelas_id; o.tampil = 'N'; o.dibuat_pada = Date.now(); tambah_('Ulasan', o); }
     var set = pengaturan_(), kl = baca_('Kelas').filter(function (x) { return x.id === p.kelas_id; })[0] || {};
-    return { donasi: set.donasiAktif === 'N' || +kl.biaya > 0 ? null : { pesan: set.donasiPesan, rekening: infoRekening_() } };
+    return { ulasan: ulasanPublik_(baca_('Ulasan').filter(function (u) { return u.pendaftaran_id === p.id; })[0]), donasi: set.donasiAktif === 'N' || +kl.biaya > 0 ? null : { pesan: set.donasiPesan, rekening: infoRekening_() } };
   });
 };
 /** Peserta melapor nomor WA lain yang ia pakai di grup (supaya mention admin tetap sampai). Kosong = sama dengan nomor terdaftar. */
@@ -2334,7 +2365,8 @@ adminAksi_('adminUlasan', function () {
   var list = baca_('Ulasan').map(function (u) {
     var a = akun[u.akun_id] || {}, p = ps[u.pendaftaran_id] || {};
     return { id: u.id, nama: a.nama || '', kota: a.kota || '', kelas: (kl[u.kelas_id] || {}).nama || '', angkatan: (ak[p.angkatan_id] || {}).nama || '', rating: +u.rating, testimoni: u.testimoni, saran: u.saran,
-      izin: u.izin_tampil === 'Y', tampil: u.tampil === 'Y', waktu: +u.dibuat_pada || 0 };
+      izin: u.izin_tampil === 'Y', tampil: u.tampil === 'Y', waktu: +u.dibuat_pada || 0, diubah: +u.diubah_pada || +u.dibuat_pada || 0, namaTampil: namaTampil_(a.nama, u.nama_tampil), jk: a.jenis_kelamin || '',
+      baru: !(+u.ditinjau_pada) || (+u.diubah_pada || 0) > +u.ditinjau_pada };
   }).sort(function (a, b) { return b.waktu - a.waktu; });
   var donasi = baca_('Donasi').map(function (x) { var a = akun[x.akun_id] || {}; return { nama: a.nama || '', nominal: +x.nominal, catatan: x.catatan, waktu: +x.dibuat_pada || 0 }; }).sort(function (a, b) { return b.waktu - a.waktu; });
   return { ulasan: list, donasi: donasi };
@@ -2343,8 +2375,9 @@ adminAksi_('adminUlasanTampil', function (d) {
   var r = kunciTulis_(function () {
     var u = baca_('Ulasan').filter(function (x) { return x.id === d.id; })[0];
     if (!u) throw Galat('Ulasan tidak ditemukan.');
-    if (d.tampil && u.izin_tampil !== 'Y') throw Galat('Peserta tidak mengizinkan testimoninya ditampilkan.');
-    ubah_('Ulasan', u, { tampil: d.tampil ? 'Y' : 'N' }); return true;
+    if (d.tampil === true && u.izin_tampil !== 'Y') throw Galat('Peserta tidak mengizinkan testimoninya ditampilkan.');
+    var o = { ditinjau_pada: Date.now() }; if (d.tampil !== undefined && d.tampil !== null) o.tampil = d.tampil ? 'Y' : 'N';
+    ubah_('Ulasan', u, o); return true;
   });
   bersihkanCache(); return r;
 });
@@ -2363,8 +2396,9 @@ AKSI.landing = function (d) {
   var at = aturan_(k), ak = angkatanTujuan_(k.id, kini), set = pengaturan_();
   var units = baca_('Unit').filter(function (u) { return u.kelas_id === k.id; });
   var berjalan = angkatanKelas_(k.id).filter(function (a) { var m = msTgl_(tgl_(a.tanggal_mulai), at.jam_rilis); return kini >= m; }).slice(-1)[0];
-  var akun = petaAkun_(), ulas = baca_('Ulasan').filter(function (u) { return u.kelas_id === k.id; });
-  var tampil = ulas.filter(function (u) { return u.tampil === 'Y' && u.izin_tampil === 'Y'; }).map(function (u) { var a = akun[u.akun_id] || {}; return { nama: a.nama || 'Peserta', kota: a.kota || '', rating: +u.rating, teks: u.testimoni }; });
+  var akun = petaAkun_(), ulas = baca_('Ulasan').filter(function (u) { return u.kelas_id === k.id; }), ps = {}, akNama = {};
+  baca_('Pendaftaran').forEach(function (p) { ps[p.id] = p; }); baca_('Angkatan').forEach(function (a) { akNama[a.id] = a.nama; });
+  var tampil = ulas.filter(function (u) { return u.tampil === 'Y' && u.izin_tampil === 'Y'; }).map(function (u) { var a = akun[u.akun_id] || {}; var p = ps[u.pendaftaran_id] || {}; return { nama: namaTampil_(a.nama, u.nama_tampil), kota: a.kota || '', jk: a.jenis_kelamin || '', angkatan: (akNama[p.angkatan_id] || ''), rating: +u.rating, teks: u.testimoni, w: +u.diubah_pada || +u.dibuat_pada || 0 }; }).sort(function (a, b) { return b.w - a.w; });
   var per = ak ? periode_({}, ak, at) : null;
   return {
     aplikasi: NAMA_APP, kelas: { id: k.id, kode: k.kode, nama: k.nama, deskripsi: k.deskripsi, biaya: +k.biaya || 0 }, landing: landingKelas_(k),
@@ -2373,7 +2407,7 @@ AKSI.landing = function (d) {
     angkatan: ak ? { nama: ak.nama, mulai: per.mulai, mulaiLabel: labelTgl_(per.mulai, true), tutupDaftar: labelTgl_(geser_(per.mulai, -1), true), normalLabel: labelTgl_(per.normal, true), tolLabel: labelTgl_(per.tol, true), sisa: infoKuota_(ak).sisa, kuota: infoKuota_(ak).kuota } : null,
     penuh: ak ? '' : ((angkatanPenuh_(k.id, kini) || {}).nama || ''), kuotaJk: kuotaJkPublik_(k.id, kini),
     berjalan: berjalan ? { nama: berjalan.nama } : null, buka: adaAngkatanBuka_(k.id), tutup: tutupDaftar_(k, kini), tutupPenuh: at.saat_penuh === 'tutup',
-    pengajar: { nama: set.pengajarNama, jabatan: set.pengajarJabatan }, sosmed: set.sosmed, kontakWa: set.kontakWa, linkInfo: set.linkInfo || '',
+    pengajar: { nama: set.pengajarNama, jabatan: set.pengajarJabatan }, sosmed: set.sosmed, kontakWa: set.kontakWa, linkInfo: set.linkInfo || '', fbUrl: set.fbUrl || '', ytUrl: set.ytUrl || '',
     rating: ulas.length ? { rata: Math.round(ulas.reduce(function (a, u) { return a + (+u.rating || 0); }, 0) / ulas.length * 10) / 10, jumlah: ulas.length } : null,
     testimoni: tampil.slice(0, 12), kelasLain: semua.filter(function (x) { return x.id !== k.id; }).map(function (x) { return { kode: x.kode, nama: x.nama }; })
   };
