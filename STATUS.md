@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.39.0**, tampilan `khobar-online-1.48.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.39.0**, tampilan `khobar-online-1.48.1` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 11 Des 2026, Claude (claude.ai) — Beranda peserta: kepala kini tanggal Masehi + Hijriah (`tglHijri`, nama bulan baku nav.js; hari "Ahad") dan sapaan "Assalamu’alaikum, <nama>" (permintaan Ustadz), menggantikan "Selamat pagi/siang/…". Admin tidak berubah. Tampilan `khobar-online-1.48.1`; **Kode.gs perlu dipasang ulang? tidak**.
 
 - 11 Des 2026, Claude (claude.ai) — Tahap 4: **tampilan admin v2**. Halaman angkatan: kepala baru + 4 tab tetap **Peserta · Progres · Peringkat · Tindak lanjut** (`S.tabAk`; `kepalaAngkatanV2`/`pasangKepalaAngkatanV2` di `admin-v2.js`, kepala lama + baris pil di `VIEW.angkatan` admin.js diganti), tombol ⋯ (Ubah angkatan, Sertifikat, Unduh rekap). Tab Progres memakai `isiProgresBab` (progres.js dipecah), Peringkat `isiPeringkatAdm`, **Tindak lanjut** `isiTindakLanjut` (kartu masa percobaan, Mention, Pengingat WA, Progres, Presensi grup, Nomor beda dengan di grup = `lembarNomorGrup`, Ceklis keluar grup, Periksa isian). Detail peserta = lembar layar penuh (`.detail-penuh`) + chip "Belum tes harian (percobaan)", chip Testimoni, nomor di grup. Kelas: tab **Unit & soal · Aturan · Promosi** (`S.tabKelas`). Beranda admin: urutan kartu angkatan → Perlu tindakan → pesan grup → Kabar baru (testimoni baru, infak pekan ini) → angka. Lainnya dikelompokkan ulang; judul halaman "Angkatan". Uji `e2e37` (+ e2e34 disesuaikan dengan centang konfirmasi nomor). Tampilan `khobar-online-1.48.0`; **Kode.gs perlu dipasang ulang? tidak** (cukup 1.39.0 dari tahap 3).
 

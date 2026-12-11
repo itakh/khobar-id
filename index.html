@@ -1969,7 +1969,11 @@ function kartuWaktu(d) {
 VIEW.beranda = function (el) {
   if (isAdmin()) return berandaAdmin(el);
   var saya = S.boot.saya;
-  var kepala = '<div class="sapa"><small>' + sapaan() + '</small><h2>' + h(saya.nama) + '</h2></div>';
+  var kepala = (function () { /* tanggal Masehi + Hijriah (nama bulan baku, nav.js), sapaan salam */
+    var hi = new Date(kini() + 7 * 3600e3), iso = hi.toISOString().slice(0, 10), hj = typeof tglHijri === 'function' ? tglHijri(iso) : '';
+    var tgl = HARI[hi.getUTCDay()] + ', ' + hi.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return '<div class="sapa"><small>' + h(tgl) + (hj ? ' · ' + h(hj) : '') + '</small><h2>Assalamu’alaikum, ' + h(saya.nama) + '</h2></div>';
+  })();
   if (!S.boot.pendaftaran.length) { el.innerHTML = kepala + kartuDaftarKelas(); pasangDaftarKelas(el); return; }
   pilihPendaftaran(el, function (d) {
     if (d.fase === 'bayar') {
