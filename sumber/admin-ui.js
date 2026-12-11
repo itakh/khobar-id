@@ -173,7 +173,11 @@ function berandaAdmin(el) {
     pasangKartuAngkatan(el, d, ulang);
     if (a) muatSegar($('#tindak', el), 'adminAngkatan', { id: a.id }, function (dd) {
       var ps = dd.peserta, n = function (f) { return ps.filter(f).length; };
+      var jp = dd.angkatan.percobaan, nCalon = jp && dd.angkatan.fase === 'aktif' && kini() < jp.batasMs + 9 * 864e5 ? calonPercobaan(dd).length : 0;
+      var nCeklis = (dd.dikeluarkan || []).filter(function (p) { return !p.keluarGrup; }).length;
       var baris = [
+        nCalon ? { id: 'percobaan', ik: 'jam', w: jp.lewat ? 'merah' : 'oranye', n: nCalon, t: ' peserta belum mengerjakan tes harian', s: jp.lewat ? 'Masa percobaan sudah berakhir · tinjau & keluarkan' : 'Masa percobaan berakhir ' + jp.batasLabel } : null,
+        nCeklis ? { id: 'ceklis', ik: 'keluar', w: 'merah', n: nCeklis, t: ' peserta dikeluarkan', s: 'Belum dicentang keluar dari grup WA' } : null,
         { id: 'tertinggal', ik: 'jam', w: 'oranye', n: n(function (p) { return p.tertinggal > 3; }), t: ' peserta tertinggal > 3 hari', s: 'Kirim pengingat WA sesuai progres' },
         adaGrup ? { id: 'grup', ik: 'grup', w: 'oranye', n: n(function (p) { return !p.grupPada; }), t: ' belum hadir di grup WA', s: 'Email BCC, kontak .vcf, atau WA' } : null,
         { id: 'wa', ik: 'awas', w: 'merah', n: n(function (p) { return p.waTidakAktif; }), t: ' nomor WA tidak aktif', s: 'Hubungi lewat email' },
@@ -186,7 +190,9 @@ function berandaAdmin(el) {
       }).join('') + '</div>' : '<div class="kartu" style="display:flex;gap:10px;align-items:center">' + ik('centang') + '<span>Tidak ada yang perlu ditindaklanjuti. Alhamdulillah.</span></div>';
       $$('[data-tindak]', box).forEach(function (b) {
         b.onclick = function () {
-          var id = b.dataset.tindak;
+          var id = b.dataset.tindak, sesudah = function () { delete S.cache; hapusLokal(); ulang(); };
+          if (id === 'percobaan') return lembarPercobaan(dd.angkatan, dd, sesudah);
+          if (id === 'ceklis') return lembarCeklisGrup(dd.angkatan, dd, sesudah);
           S.fa = { jk: '', kota: '', grup: id === 'grup' ? 'belum' : '', pengalaman: '', wa: id === 'wa' ? 'tidak_aktif' : '', urut: 'nama', buka: false };
           S.filterPeserta = id === 'tertinggal' || id === 'bayar' || id === 'lulus' ? id : 'semua'; S.cariPeserta = '';
           S.akId = a.id; buka('angkatan');

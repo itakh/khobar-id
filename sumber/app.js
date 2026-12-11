@@ -175,10 +175,16 @@ function layarDaftar(kelasAwal) {
       lembar({ judul: 'Periksa kontak Anda', tanpaFokus: true,
         isi: '<p style="color:var(--muted)">Admin akan menghubungi Anda (tautan grup, info kelas) lewat dua kontak ini. Mohon periksa sekali lagi:</p>' +
           '<div class="sub-judul">Nomor WhatsApp</div><div class="nomor-cek">' + h(waRapi(x.wa)) + '</div>' +
+          '<div class="nomor-grup">' + ik('grup') + '<div><b>Nomor inilah yang harus masuk grup WhatsApp kelas</b><span>Admin memanggil (mention) dan mencocokkan presensi lewat nomor ini. Bila Anda bergabung dengan nomor lain, panggilan admin tidak akan sampai kepada Anda.</span></div></div>' +
           '<div class="sub-judul">Email</div><div class="nomor-cek" style="font-size:17px;word-break:break-all">' + h(String(x.email).trim()) + '</div>' +
-          '<p style="color:var(--muted)">Pastikan nomor WhatsApp <b>benar dan aktif</b>, dan email <b>benar dan bisa Anda buka</b>. Bila WhatsApp tidak bisa dihubungi, admin memakai email. Keduanya tidak bisa Anda ubah sendiri setelah mendaftar.</p>',
-        kaki: '<button class="btn btn-garis" data-batal>Perbaiki</button><button class="btn btn-utama" data-ok>Keduanya benar, daftar</button>',
-        pasang: function (l) { l.$('[data-ok]').onclick = function () { l.tutup(true); kirimDaftar(); }; } });
+          '<label class="cek-grup"><input type="checkbox" data-setuju> <span>Saya akan masuk grup WhatsApp memakai nomor <b>' + h(waRapi(x.wa)) + '</b>, bukan nomor lain.</span></label>' +
+          '<p style="color:var(--muted)">Pastikan nomor WhatsApp <b>benar dan aktif</b>, dan email <b>benar dan bisa Anda buka</b>. Keduanya tidak bisa Anda ubah sendiri setelah mendaftar.</p>',
+        kaki: '<button class="btn btn-garis" data-batal>Perbaiki</button><button class="btn btn-utama" data-ok disabled>Benar, daftar</button>',
+        pasang: function (l) {
+          var cb = l.$('[data-setuju]'), ok = l.$('[data-ok]');
+          cb.onchange = function () { ok.disabled = !cb.checked; };
+          ok.onclick = function () { if (!cb.checked) return; l.tutup(true); kirimDaftar(); };
+        } });
       var kirimDaftar = function () { proses(tombol, function () { return call('daftar', x); }).then(function (r) {
         store.set('kho_wa', x.wa); simpanToken(r.token); S.pid = r.pendaftaran.id; store.set('kho_pid', S.pid);
         S.sambut = r.pendaftaran; history.replaceState(null, '', location.pathname); muatBoot();
@@ -206,8 +212,9 @@ function lembarMasukGrup(b, baruDaftar) {
   lembar({ judul: baruDaftar ? 'Satu langkah lagi: masuk grup' : 'Masuk grup WhatsApp', tanpaFokus: true, isi:
     (baruDaftar ? '<p style="margin-bottom:6px">Alhamdulillah, Anda terdaftar di <b>' + h(ak.nama) + '</b>' + (b.periode ? ', mulai <b>' + h(b.periode.mulaiLabel) + '</b>' : '') + '.</p>' : '<p style="margin-bottom:6px">Pembayaran Anda sudah terverifikasi. Jazakumullahu khairan.</p>') +
     '<p style="color:var(--muted)">Semua info kelas dibagikan di grup WhatsApp. <b>Wajib</b> lakukan dua hal ini sekarang:</p>' +
-    langkah(1, 'Ketuk tombol hijau di bawah untuk <b>bergabung ke grup ' + h(ak.nama) + ' (' + jk + ')</b>.') +
+    langkah(1, 'Ketuk tombol hijau di bawah untuk <b>bergabung ke grup ' + h(ak.nama) + ' (' + jk + ')</b> memakai WhatsApp nomor <b>' + h(waRapi(S.boot.saya.wa)) + '</b>, nomor yang Anda daftarkan.') +
     langkah(2, 'Di grup, buka <b>deskripsi grup</b> (ketuk nama grup di bagian atas), lalu ketuk <b>tautan presensi</b> di sana agar kehadiran Anda tercatat.') +
+    '<div class="info" style="margin-top:12px">' + ik('awas') + '<span>Admin memanggil (mention) dan mencocokkan presensi lewat nomor itu. Bila Anda masuk grup dengan nomor lain, panggilan admin tidak akan sampai.</span></div>' +
     '<p class="hint" style="margin-top:12px">Setelah itu, tunggu kelas dimulai. Jadwal dan hitung mundurnya tampil di Beranda.</p>',
     kaki: '<button class="btn btn-garis" data-batal>Nanti</button><a class="btn btn-wa" href="' + h(ak.grup) + '" target="_blank" rel="noopener" data-grup>' + ik('pesan') + 'Gabung grup WA</a>',
     pasang: function (l) { l.$('[data-grup]').addEventListener('click', function () { setTimeout(function () { l.tutup(true); }, 300); }); } });
@@ -384,18 +391,19 @@ VIEW.beranda = function (el) {
     var ikut = ['menunggu', 'aktif', 'toleransi'].indexOf(d.status) >= 0, pr = d.progres;
     el.innerHTML = kepala + pemilihKelas() +
       '<div class="hint" style="margin:-8px 2px 12px">' + h(d.kelas.nama) + (d.angkatan ? ' · ' + h(d.angkatan.nama) : '') + (d.percobaanKe > 1 ? ' · percobaan ke-' + d.percobaanKe : '') + ' ' + chipStatus(d.status) + '</div>' +
-      kartuWaktu(d) + kartuPemanasan(d) + kartuBayar(d) + (d.fase === 'bayar' ? '' : barOnline() + kartuHariIni(d)) +
+      kartuWaktu(d) + kartuPercobaan(d) + kartuPemanasan(d) + kartuBayar(d) + (d.fase === 'bayar' ? '' : barOnline() + kartuHariIni(d)) +
       '<div class="stat-grid">' + stat('buku', 'var(--merek-muda)', 'var(--merek)', pr.materi + '/' + pr.totalMateri, 'bab selesai', 'unit') +
       stat('bintang', 'var(--aksen-muda)', 'var(--aksen-tua)', fNilai(ikut && d.nilaiSementara !== undefined ? d.nilaiSementara : d.nilaiAkhir), ikut ? 'nilai sementara' : 'nilai akhir', 'riwayat') + '</div>' +
       '<div class="kartu" style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>Progres materi</b><span class="hint">' + pr.materi + ' dari ' + pr.totalMateri + ' bab</span></div>' +
       '<div class="uj-progres" style="margin-top:8px;border-radius:9px;height:8px"><i style="width:' + (pr.totalMateri ? pr.materi / pr.totalMateri * 100 : 0) + '%"></i></div>' +
       '<p class="hint" style="margin-top:8px">Lulus bila semua tes wajib dikerjakan dan nilai akhir minimal ' + d.aturan.batasLulus + '.</p></div>' + kartuLencana(d) +
-      (d.angkatan && d.angkatan.grup ? '<a class="btn btn-wa btn-blok" style="margin-top:12px" href="' + h(d.angkatan.grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Grup WhatsApp ' + h(d.angkatan.nama) + (saya.jk === 'P' ? ' (akhawat)' : ' (ikhwan)') + '</a>' : '') +
+      (d.angkatan && d.angkatan.grup ? '<a class="btn btn-wa btn-blok" style="margin-top:12px" href="' + h(d.angkatan.grup) + '" target="_blank" rel="noopener">' + ik('pesan') + 'Grup WhatsApp ' + h(d.angkatan.nama) + (saya.jk === 'P' ? ' (akhawat)' : ' (ikhwan)') + '</a>' + tautanWaGrup(d) : '') +
       kartuDaftarKelas(pendaftaranIkut().length || S.beranda ? 'Kelas lain yang dibuka' : '');
     pasangPemilihKelas(el, function () { VIEW.beranda(el); });
     pasangKartuBayar(el, d, function () { VIEW.beranda(el); });
     pasangDaftarKelas(el);
     pasangLencana(el, d.lencana);
+    if ($('#b-wa-grup', el)) $('#b-wa-grup', el).onclick = function () { lembarWaGrup(d, function () { VIEW.beranda(el); }); };
     if ($('#b-kendala-pm', el)) $('#b-kendala-pm', el).onclick = function () { lembarKendala(d, function () { VIEW.beranda(el); }); };
     $$('[data-ke]', el).forEach(function (b) { b.onclick = function () { buka(b.dataset.ke); }; });
     $$('[data-unit]', el).forEach(function (b) { b.onclick = function () { bukaUnit(b.dataset.unit); }; });

@@ -251,7 +251,8 @@ VIEW.angkatan = function (el) {
       var opsi = S.adminRingkas ? [{ id: 'ubah', t: 'Ubah angkatan', sub: 'Nama, tanggal mulai, kuota, tautan grup' }] : [];
       if (adaLulus) opsi.push({ id: 'sert', t: 'Sertifikat angkatan', sub: 'Cetak sertifikat peserta yang lulus' });
       if (sudahMulai) opsi.push({ id: 'mention', t: 'Mention peserta tertinggal', sub: 'Teks @nomor per grup ikhwan/akhawat, untuk ditempel di grup WA' });
-      if (sudahMulai) opsi.push({ id: 'keluar', t: 'Keluarkan peserta tertinggal', sub: 'Tertinggal ' + MIN_KELUAR + ' bab atau lebih · ditahan 1 angkatan berikutnya' });
+      if (sudahMulai && a.percobaan) opsi.push({ id: 'percobaan', t: 'Masa percobaan pekan pertama', sub: calonPercobaan(d).length + ' peserta belum mengerjakan tes harian · batas ' + a.percobaan.batasLabel });
+      if ((d.dikeluarkan || []).length) opsi.push({ id: 'ceklis', t: 'Ceklis keluar grup WA', sub: (d.dikeluarkan.filter(function (p) { return !p.keluarGrup; }).length) + ' belum dicentang dari ' + d.dikeluarkan.length + ' yang dikeluarkan' });
       opsi.push({ id: 'isian', t: 'Periksa jawaban isian', sub: 'Terima jawaban yang bisa ditoleransi, nilai dihitung ulang' });
       if (d.peserta.length) opsi.push({ id: 'csv', t: terfilter ? 'Unduh rekap sesuai filter (' + list.length + ')' : 'Unduh rekap semua peserta (' + d.peserta.length + ')', sub: 'Format CSV untuk Excel / Google Sheet' });
       pilihanBawah('Tindakan angkatan', opsi, '', function (id) {
@@ -259,7 +260,8 @@ VIEW.angkatan = function (el) {
         else if (id === 'sert') lembarPilihCetak(function () { return call('adminSertifikatAngkatan', { id: a.id }); }, 'Sertifikat ' + a.kelas + ' ' + a.nama);
         else if (id === 'csv') unduhRekap(a, list, terfilter);
         else if (id === 'mention') lembarMention(a, d);
-        else if (id === 'keluar') lembarKeluarkan(a, d, function () { delete S.cache; hapusLokal(); ulang(); });
+        else if (id === 'percobaan') lembarPercobaan(a, d, function () { delete S.cache; hapusLokal(); ulang(); });
+        else if (id === 'ceklis') lembarCeklisGrup(a, d, function () { delete S.cache; hapusLokal(); ulang(); });
         else if (id === 'isian') lembarIsianDaftar(a, function () { delete S.cache; hapusLokal(); ulang(); });
       });
     };

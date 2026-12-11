@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.36.0';
+var VERSI = '1.37.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -20,7 +20,7 @@ var TABEL = {
   Unit: ['id', 'kelas_id', 'urutan', 'tipe', 'hari_ke', 'pekan', 'bab', 'judul', 'audio_url', 'konten', 'paket_soal_id', 'wajib'],
   Soal: ['paket_soal_id', 'Tipe', 'Bab', 'Soal', 'A', 'B', 'C', 'D', 'E', 'F', 'Kunci', 'Pembahasan', 'Poin'],
   Angkatan: ['id', 'kelas_id', 'nama', 'tanggal_mulai', 'batas_normal', 'batas_toleransi', 'link_grup_ikhwan', 'link_grup_akhawat', 'status', 'kuota', 'kode_hadir', 'kuota_jk', 'kuota_l', 'kuota_p'],
-  Pendaftaran: ['id', 'akun_id', 'angkatan_id', 'kelas_id', 'percobaan_ke', 'status', 'nilai_akhir', 'tanggal_daftar', 'tanggal_lulus', 'no_sertifikat', 'batas_khusus', 'bayar_status', 'bayar_catatan', 'uji', 'grup_pada'],
+  Pendaftaran: ['id', 'akun_id', 'angkatan_id', 'kelas_id', 'percobaan_ke', 'status', 'nilai_akhir', 'tanggal_daftar', 'tanggal_lulus', 'no_sertifikat', 'batas_khusus', 'bayar_status', 'bayar_catatan', 'uji', 'grup_pada', 'keluar_pada', 'keluar_grup', 'keluar_alasan', 'wa_grup'],
   Progres: ['pendaftaran_id', 'unit_id', 'selesai_pada', 'posisi_audio'],
   Percobaan: ['id', 'pendaftaran_id', 'unit_id', 'ke', 'nilai', 'jawaban_json', 'dikirim_pada', 'mulai_pada', 'durasi'],
   KuisSkor: ['id', 'pendaftaran_id', 'unit_id', 'skor', 'benar', 'jumlah', 'dimainkan_pada'],
@@ -660,6 +660,16 @@ function jadwalPemanasan_(ak) {
     tutupLabel: labelTgl_(tglDariMs_(tutupMs - 59999), true) + ', ' + labelJam_(tutupMs - 59999)
   };
 }
+/** Masa percobaan pekan pertama: batas Sabtu pertama (pada/sesudah tanggal mulai) pukul 23.59 WIB.
+    Peringatan ke peserta mulai Kamis pekan itu 00.00. Ahad pertama = hari sesudahnya (testimoni & infak dibuka). */
+function jadwalPercobaan_(ak) {
+  var mulai = ak ? tgl_(ak.tanggal_mulai) : '';
+  if (!mulai) return null;
+  var sabtu = geser_(mulai, (6 - hariDari_(mulai) + 7) % 7), kamis = geser_(sabtu, -2), ahad = geser_(sabtu, 1);
+  var batasMs = akhirHari_(sabtu);
+  return { batas: sabtu, batasMs: batasMs, batasLabel: labelTgl_(sabtu, true) + ', 23.59 WIB', peringatanMs: msTgl_(kamis < mulai ? mulai : kamis, '00:00'),
+    ahad: ahad, ahadMs: msTgl_(ahad, '00:00'), ahadLabel: labelTgl_(ahad, true), lewat: Date.now() > batasMs };
+}
 function unitKelas_(kelasId) {
   return baca_('Unit').filter(function (u) { return u.kelas_id === kelasId && (FITUR_KUIS || u.tipe !== 'kuis_latihan'); })
     .sort(function (a, b) { return (+a.urutan || 0) - (+b.urutan || 0); });
@@ -885,11 +895,14 @@ function ringkas_(st, saya) {
       kendala: kend ? { pilihan: String(kend.pilihan || ''), isian: String(kend.isian || '') } : null
     };
   }
-  return { lencana: st.lencana, lencanaDef: lencanaDef, pemanasan: pemanasanObj,
+  var jp = jadwalPercobaan_(ak), percobaanObj = null;
+  if (jp && !pratinjau && !st.p.uji && st.fase === 'aktif' && STATUS_IKUT.indexOf(st.status) >= 0 && kini >= jp.peringatanMs && kini <= jp.batasMs &&
+    !units.some(function (x) { return !x.pemanasan && x.tipe === 'tes_harian' && x.dikerjakan > 0; })) percobaanObj = { batasLabel: jp.batasLabel, batasMs: jp.batasMs };
+  return { lencana: st.lencana, lencanaDef: lencanaDef, pemanasan: pemanasanObj, percobaan: percobaanObj,
     id: st.p.id, status: st.status, fase: st.fase, percobaanKe: +st.p.percobaan_ke || 1, nilaiAkhir: st.nilaiAkhir, nilaiSementara: nilaiSementara_(st), rinci: st.rinci, semuaTes: st.semuaTes,
     kelas: { id: st.kelas.id, kode: st.kelas.kode, nama: st.kelas.nama },
     aturan: { batasLulus: st.aturan.batas_lulus, bobot: st.aturan.bobot, kesempatan: st.aturan.kesempatan, jamRilis: st.aturan.jam_rilis },
-    angkatan: ak ? { id: ak.id, nama: ak.nama, grup: st.fase === 'bayar' ? '' : (saya.jenis_kelamin === 'P' ? ak.link_grup_akhawat : ak.link_grup_ikhwan), diGrup: !!st.p.grup_pada } : null,
+    angkatan: ak ? { id: ak.id, nama: ak.nama, grup: st.fase === 'bayar' ? '' : (saya.jenis_kelamin === 'P' ? ak.link_grup_akhawat : ak.link_grup_ikhwan), diGrup: !!st.p.grup_pada, waGrup: String(st.p.wa_grup || '').replace(/\D/g, '') } : null,
     periode: per ? { mulai: per.mulai, mulaiMs: per.mulaiMs, mulaiLabel: labelTgl_(per.mulai, true), normal: per.normal, normalMs: per.normalMs, normalLabel: labelTgl_(per.normal, true),
       tol: per.tol, tolMs: per.tolMs, tolLabel: labelTgl_(per.tol, true) } : null,
     progres: { materi: materi.filter(function (x) { return x.selesai; }).length, totalMateri: materi.length },
@@ -1290,7 +1303,8 @@ function barisPeserta_(p, akun) {
     batasKhusus: tgl_(p.batas_khusus), tanggalDaftar: +p.tanggal_daftar || 0, tanggalLulus: +p.tanggal_lulus || 0,
     bayar: +st.kelas.biaya > 0 ? (p.bayar_status || 'belum') : '', bayarCatatan: p.bayar_catatan || '', saran: saranPengingat_(st, babRilis, babSelesai.length, p), babTerbuka: babRilis,
     tesBerikut: (u.filter(function (x) { return x.wajib && TIPE_TES.indexOf(x.tipe) >= 0 && x.terbuka && !x.dikerjakan; })[0] || {}).nama || '',
-    grupPada: grupPada_(p), grupManual: String(p.grup_pada || '').indexOf('m') === 0,
+    grupPada: grupPada_(p), grupManual: String(p.grup_pada || '').indexOf('m') === 0, waGrup: String(p.wa_grup || '').replace(/\D/g, ''),
+    tesHarian: u.filter(function (x) { return x.tipe === 'tes_harian' && x.dikerjakan > 0; }).length,
     mulaiLabel: st.periode ? labelTgl_(st.periode.mulai, true) : '', tolLabel: st.periode ? labelTgl_(st.periode.tol, true) : '', normalLabel: st.periode ? labelTgl_(st.periode.normal, true) : '', adaUlasan: baca_('Ulasan').some(function (u) { return u.pendaftaran_id === p.id; }) };
 }
 function petaAkun_() { var m = {}; baca_('Akun').forEach(function (a) { m[a.id] = a; }); return m; }
@@ -1300,6 +1314,7 @@ function angkatanPublik_(ak) {
   return { id: ak.id, kelasId: ak.kelas_id, kelas: k.nama || ak.kelas_id, nama: ak.nama, mulai: mulai, mulaiLabel: mulai ? labelTgl_(mulai, true) : 'belum diisi',
     batasNormal: tgl_(ak.batas_normal), batasToleransi: tgl_(ak.batas_toleransi), normalLabel: per ? labelTgl_(per.normal, true) : '', tolLabel: per ? labelTgl_(per.tol, true) : '',
     periode: per ? { mulai: per.mulai, mulaiMs: per.mulaiMs, normal: per.normal, normalMs: per.normalMs, tol: per.tol, tolMs: per.tolMs } : null,
+    percobaan: (function (jp) { return jp ? { batasMs: jp.batasMs, batasLabel: jp.batasLabel, lewat: jp.lewat, ahadMs: jp.ahadMs, ahadLabel: jp.ahadLabel } : null; })(jadwalPercobaan_(ak)),
     pemanasanBuka: pm.buka, pemanasanTutup: pm.tutup, pemanasanBukaLabel: pm.bukaLabel, pemanasanTutupLabel: pm.tutupLabel,
     grupIkhwan: ak.link_grup_ikhwan || '', grupAkhawat: ak.link_grup_akhawat || '', status: String(ak.status || 'draf').toLowerCase(), kuota: kuota_(ak), terisi: isiAngkatan_(ak), kuotaJk: kuotaDipisah_(ak), kuotaL: angkaKuota_(ak.kuota_l), kuotaP: angkaKuota_(ak.kuota_p), info: infoKuota_(ak),
     fase: !per ? 'draf' : Date.now() < per.mulaiMs ? 'menunggu' : Date.now() <= per.normalMs ? 'aktif' : Date.now() <= per.tolMs ? 'toleransi' : 'selesai' };
@@ -1329,7 +1344,12 @@ adminAksi_('adminAngkatan', function (d) {
   var lain = baca_('Angkatan').filter(function (x) { return x.kelas_id === ak.kelas_id && x.id !== ak.id; }).map(function (x) { return { id: x.id, nama: x.nama, mulai: tgl_(x.tanggal_mulai) }; });
   var tpl = {}, set = pengaturan_(); Object.keys(set).forEach(function (k) { if (k.indexOf('tpl_') === 0) tpl[k.slice(4)] = set[k]; });
   var adaPemanasan = baca_('Unit').some(function (u) { return u.kelas_id === ak.kelas_id && isPemanasan_(u); });
-  return { angkatan: angkatanPublik_(ak), peserta: peserta.sort(function (a, b) { return a.nama < b.nama ? -1 : 1; }), angkatanLain: lain, template: tpl, kodeHadir: kodeHadir_(ak), adaPemanasan: adaPemanasan };
+  var keluar = pendNyata_().filter(function (p) { return p.angkatan_id === ak.id && p.keluar_pada; }).map(function (p) {
+    var a = akun[p.akun_id] || {}, t = tahanAkun_(a)['*'] || {};
+    return { pid: p.id, akunId: a.id, nama: a.nama || '(akun terhapus)', jk: a.jenis_kelamin, kota: a.kota || '', wa: String(a.no_wa || ''), waGrup: String(p.wa_grup || '').replace(/\D/g, ''),
+      keluarPada: +p.keluar_pada || 0, keluarGrup: +p.keluar_grup || 0, alasan: p.keluar_alasan || '', tahan: +t.n || 0 };
+  }).sort(function (a, b) { return a.nama < b.nama ? -1 : 1; });
+  return { angkatan: angkatanPublik_(ak), peserta: peserta.sort(function (a, b) { return a.nama < b.nama ? -1 : 1; }), angkatanLain: lain, template: tpl, kodeHadir: kodeHadir_(ak), adaPemanasan: adaPemanasan, dikeluarkan: keluar };
 });
 /* ---------- progres per bab (admin): berapa yang sudah menyimak & mengerjakan tes, dan siapa yang belum ---------- */
 adminAksi_('adminProgresBab', function (d) {
@@ -1673,24 +1693,26 @@ adminAksi_('adminTahan', function (d) {
   if (r.batal) aturAntrean_(d.kelasId);
   return r;
 });
-/** Keluarkan peserta yang tertinggal >= min bab dari satu angkatan: pendaftaran → batal,
-    lalu pendaftaran ditahan untuk 1 angkatan berikutnya di SEMUA kelas (kunci '*' di tahan_json).
-    Server menghitung ulang ketertinggalan tiap peserta; yang tidak memenuhi syarat dilewati. */
-adminAksi_('adminKeluarkanTertinggal', function (d) {
-  var min = Math.max(1, Math.round(+d.min || 5)), n = Math.max(1, Math.min(20, Math.round(+d.n || 1)));
+/** Masa percobaan: keluarkan peserta yang sampai batas (Sabtu pekan 1, 23.59) belum mengerjakan satu pun tes harian.
+    Pendaftaran → batal (keluar_pada dicatat), lalu ditahan n (1/2) angkatan berikutnya di SEMUA kelas (kunci '*').
+    Server menghitung ulang syaratnya; yang sudah mengerjakan tes harian dilewati. */
+adminAksi_('adminKeluarkanPercobaan', function (d) {
+  var n = Math.max(1, Math.min(2, Math.round(+d.n || 1)));
   var ak = baca_('Angkatan').filter(function (x) { return x.id === d.id; })[0];
   if (!ak) throw Galat('Angkatan tidak ditemukan.');
+  var jp = jadwalPercobaan_(ak);
+  if (!jp || !jp.lewat) throw Galat('Masa percobaan belum berakhir. Peserta bisa dikeluarkan setelah ' + (jp ? jp.batasLabel : 'pekan pertama') + '.');
   var mau = {}; (d.pids || []).forEach(function (id) { mau[id] = 1; });
-  var akun = {}; baca_('Akun').forEach(function (a) { akun[a.id] = a; });
+  var akun = petaAkun_();
   var calon = pendNyata_().filter(function (p) { return mau[p.id] && p.angkatan_id === ak.id && STATUS_IKUT.indexOf(p.status) >= 0; })
-    .filter(function (p) { return (barisPeserta_(p, akun).tertinggal || 0) >= min; });
-  var alasan = 'Dikeluarkan dari ' + ak.nama + ': tertinggal ' + min + ' bab atau lebih';
+    .filter(function (p) { return (barisPeserta_(p, akun).tesHarian || 0) === 0; });
+  var alasan = 'Masa percobaan ' + ak.nama + ': tidak mengerjakan tes harian di pekan pertama';
   var r = kunciTulis_(function () {
     var kini = Date.now(), jml = 0;
     calon.forEach(function (p) {
       var b = baca_('Pendaftaran').filter(function (x) { return x.id === p.id; })[0];
       if (!b || STATUS_IKUT.indexOf(b.status) < 0) return;
-      ubah_('Pendaftaran', b, { status: 'batal' });
+      ubah_('Pendaftaran', b, { status: 'batal', keluar_pada: kini, keluar_grup: '', keluar_alasan: alasan });
       var a = baca_('Akun').filter(function (x) { return x.id === p.akun_id; })[0];
       if (a && !isAdmin_(a)) { var t = tahanAkun_(a); t['*'] = { n: n, sejak: kini, alasan: alasan }; ubah_('Akun', a, { tahan_json: JSON.stringify(t) }); }
       jml++;
@@ -1699,6 +1721,16 @@ adminAksi_('adminKeluarkanTertinggal', function (d) {
   });
   if (r.keluar) { aturAntrean_(ak.kelas_id); bersihkanCache(); }
   return r;
+});
+/** Ceklis "sudah dikeluarkan juga dari grup WA" untuk peserta yang dikeluarkan. */
+adminAksi_('adminKeluarGrup', function (d) {
+  return kunciTulis_(function () {
+    var b = baca_('Pendaftaran').filter(function (x) { return x.id === d.pid; })[0];
+    if (!b || !b.keluar_pada) throw Galat('Peserta ini tidak ada di daftar yang dikeluarkan.');
+    var v = d.sudah ? Date.now() : '';
+    ubah_('Pendaftaran', b, { keluar_grup: v });
+    return { keluarGrup: +v || 0 };
+  });
 });
 /** Hapus akun beserta seluruh datanya (pendaftaran, progres, nilai, skor kuis, sesi, ulasan, donasi). Tidak bisa dibatalkan. */
 adminAksi_('adminAkunHapus', function (d) {
@@ -2276,6 +2308,18 @@ AKSI.ulasanKirim = function (d, saya) {
     else { o.id = idBaru_('U'); o.pendaftaran_id = p.id; o.akun_id = saya.id; o.kelas_id = p.kelas_id; o.tampil = 'N'; o.dibuat_pada = Date.now(); tambah_('Ulasan', o); }
     var set = pengaturan_(), kl = baca_('Kelas').filter(function (x) { return x.id === p.kelas_id; })[0] || {};
     return { donasi: set.donasiAktif === 'N' || +kl.biaya > 0 ? null : { pesan: set.donasiPesan, rekening: infoRekening_() } };
+  });
+};
+/** Peserta melapor nomor WA lain yang ia pakai di grup (supaya mention admin tetap sampai). Kosong = sama dengan nomor terdaftar. */
+AKSI.waGrupSimpan = function (d, saya) {
+  var wa = String(d.wa || '').replace(/\D/g, '');
+  if (wa.indexOf('0') === 0) wa = '62' + wa.slice(1); else if (wa.indexOf('8') === 0) wa = '62' + wa;
+  if (wa && (wa.length < 10 || wa.length > 15)) throw Galat('Nomor WhatsApp tidak valid.');
+  return kunciTulis_(function () {
+    var p = pendaftaranSaya_(saya, d.pid);
+    if (wa && wa === normalWa_(saya.no_wa)) wa = '';
+    ubah_('Pendaftaran', p, { wa_grup: wa ? "'" + wa : '' }); /* apostrof: tetap teks di Sheet */
+    return { waGrup: wa };
   });
 };
 AKSI.donasiKirim = function (d, saya) {

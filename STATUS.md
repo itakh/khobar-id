@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.36.0**, tampilan `khobar-online-1.44.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.37.0**, tampilan `khobar-online-1.45.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -18,6 +18,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 11 Des 2026, Claude (claude.ai) — Tahap 1 rencana "admin v2 + aturan baru" (dokumen proyek `rencana-admin-v2-dan-aturan-baru`, kanvas https://claude.ai/artifact/6GpkLGfJ5H14W8KBnkVnZB). **Masa percobaan** (keputusan Ustadz): batas Sabtu pertama ≥ tanggal mulai 23.59 WIB (`jadwalPercobaan_`); peserta tanpa satu pun tes harian dapat kartu peringatan di Beranda Kamis–Sabtu (`ringkas_().percobaan`, `kartuPercobaan`); setelah batas admin mengeluarkan lewat `adminKeluarkanPercobaan` (pilih tahan 1/2 angkatan, kunci `'*'` semua kelas; kolom Pendaftaran baru `keluar_pada`, `keluar_grup`, `keluar_alasan`), lalu **ceklis keluar grup WA** (`adminKeluarGrup`, `lembarCeklisGrup`). Menu & aksi lama "Keluarkan tertinggal ≥ 5 bab" (`adminKeluarkanTertinggal`, `lembarKeluarkan`) DIHAPUS. **Konfirmasi daftar**: kotak "Nomor inilah yang harus masuk grup" + centang wajib; lembar masuk grup ikut menegaskan nomor. **Nomor di grup** (disetujui Ustadz): peserta bisa melapor nomor lain (`waGrupSimpan`, kolom `wa_grup` disimpan dengan apostrof), mention & ceklis memakai nomor itu. Sementara (sebelum tab Tindak lanjut tahap 4) masuk lewat Beranda admin "Perlu ditindaklanjuti" dan Dashboard angkatan → Lainnya. File baru `sumber/percobaan.js`. Uji `e2e35`. **Kode.gs 1.37.0**, tampilan `khobar-online-1.45.0`; **Kode.gs perlu dipasang ulang? YA**.
 
 - 11 Des 2026, Claude (claude.ai) — Peserta online (pilihan Ustadz: angka + tingkat, di Beranda di atas kartu Hari ini; admin bisa melihat siapa saja). Server: `tandaiOnline_` di `jalankan_` (CacheService `on_<akunId>`, 5 menit, admin tidak dihitung), `dataOnline_` (ringkasan disimpan 30 dtk), aksi `online` (daftar nama hanya untuk admin). Ambang: sedang ≥ 50, ramai ≥ 100 (`ONLINE_SEDANG`, `ONLINE_RAMAI`). Tampilan: `online.js` (`barOnline`, `isiOnline` maks sekali/menit, `lembarOnline`), dipasang di Beranda peserta (app.js) dan admin (admin-ui.js). **Kode.gs 1.36.0**, tampilan `khobar-online-1.44.0`; **Kode.gs perlu dipasang ulang? YA**.
 
