@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.42.0**, tampilan `khobar-online-1.50.1` (12 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.43.0**, tampilan `khobar-online-1.50.1` (12 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 12 Des 2026, Claude (claude.ai) — **Kuis latihan diacak** (permintaan Ustadz): `kuisMulai` kini mengirim soal lewat `acakKuis_(soal, token)` — urutan soal dan urutan pilihan PG/PGB diacak tiap kali main (benih = token percobaan). Pilihan tidak diacak bila ada teks yang merujuk pilihan lain (`POLA_OPSI_TETAP`: semua/tidak ada/di atas/"A dan B" …). Penilaian tetap memakai id pilihan, huruf yang tampil mengikuti posisi baru (catatan: pembahasan yang menyebut huruf "jawaban B" bisa tidak cocok). Tes harian/pekanan/ujian BELUM diacak. **Kode.gs 1.43.0**; tampilan tetap; **Kode.gs perlu dipasang ulang? YA**.
 
 - 12 Des 2026, Claude (claude.ai) — Keluhan peserta: mengetuk kuis latihan tidak ada tanda memproses, bisa diketuk berkali-kali dan lembarnya terbuka berkali-kali. Perbaikan: `lembarMemuat(pesan)` (app.js) langsung membuka lembar "memuat" yang menutupi layar; dipakai di `lembarKuis` ("Membuka kuis latihan…"), `lihatPapan` (ditimpa di peringkat.js), `cetakSertifikatSaya`, `lembarUlasan`. `bukaUnit` mengabaikan ketukan ulang unit yang sama < 1,5 detik (`KETUK_UNIT`); `mulaiTes` menolak bila layar tes sudah ada dan kini menulis "Membuka <nama tes>…". Materi sudah punya "Membuka materi…" sejak sebelumnya. Uji `e2e38` (server diperlambat 1,5 dtk). Tampilan `khobar-online-1.50.1`; **Kode.gs perlu dipasang ulang? tidak**.
 

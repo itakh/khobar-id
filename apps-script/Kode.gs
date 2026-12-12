@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.42.0';
+var VERSI = '1.43.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1012,6 +1012,18 @@ function paket_(pid) {
       opsi.forEach(function (o, i) { var b = o.teks.split('='); if (b.length < 2) return; kiri.push({ id: 'L' + i, teks: b[0].trim() }); kanan.push({ id: 'R' + i, teks: b.slice(1).join('=').trim() }); kc['L' + i] = 'R' + i; });
       s.opsi = { kiri: kiri, kanan: acak_(kanan, id) }; s.kunci = kc;
     } else s.tipe = 'uraian';
+    return s;
+  });
+}
+/** Kuis latihan: urutan soal dan pilihan diacak setiap kali main (benih = token percobaan).
+    Pilihan TIDAK diacak bila ada pilihan yang merujuk posisi/pilihan lain ("semua benar", "A dan B", "di atas", …).
+    Jawaban memakai id pilihan (A–F), jadi penilaian tidak berubah; huruf yang tampil mengikuti urutan baru. */
+var POLA_OPSI_TETAP = /(semua|tidak ada|bukan salah satu|di atas|di bawah)\b|\b[A-F]\s*(,|dan|&|\+|atau)\s*[A-F]\b/i;
+function acakKuis_(soal, benih) {
+  return acak_(soal, benih).map(function (s) {
+    if ((s.tipe === 'pg' || s.tipe === 'pgb') && Array.isArray(s.opsi) && s.opsi.length > 2 && !s.opsi.some(function (o) { return POLA_OPSI_TETAP.test(o.teks); })) {
+      var c = {}; for (var x in s) c[x] = s[x]; c.opsi = acak_(s.opsi, benih + s.id); return c;
+    }
     return s;
   });
 }
@@ -2513,7 +2525,7 @@ AKSI.kuisMulai = function (d, saya) {
   CacheService.getScriptCache().put('kz_' + token, JSON.stringify({ id: d.id, akun: saya.id, mulai: Date.now() }), 21600);
   return { percobaanId: token, ke: ke, kuis: { judul: t.x.judul || t.x.nama, waktuSoal: +t.st.aturan.detik_kuis || 0, petunjuk: '' },
     /* kuis latihan tidak dinilai, jadi kunci dikirim agar umpan balik langsung tampil; skor tetap dihitung ulang di server */
-    soal: soal.map(function (s) { return { id: s.id, tipe: s.tipe, teks: s.teks, opsi: s.opsi || null, kunci: s.kunci, pembahasan: s.pembahasan, poin: s.poin }; }) };
+    soal: acakKuis_(soal, token).map(function (s) { return { id: s.id, tipe: s.tipe, teks: s.teks, opsi: s.opsi || null, kunci: s.kunci, pembahasan: s.pembahasan, poin: s.poin }; }) };
 };
 AKSI.kuisKirim = function (d, saya) {
   var c = CacheService.getScriptCache(), raw = c.get('kz_' + d.percobaanId);
