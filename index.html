@@ -2054,9 +2054,18 @@ function barisUnit(u) {
 function jamKecil(ms) { var d = new Date(ms + 7 * 3600e3); return ('0' + d.getUTCHours()).slice(-2) + '.' + ('0' + d.getUTCMinutes()).slice(-2) + ' WIB'; }
 function fWa(w) { w = String(w || ''); if (w.indexOf('62') === 0) w = '0' + w.slice(2); return w.replace(/(\d{4})(\d{4})(\d+)/, '$1 $2 $3'); }
 function tglKecil(ms) { var d = new Date(ms + 7 * 3600e3); return HARI[d.getUTCDay()].slice(0, 3) + ', ' + d.getUTCDate() + ' ' + BULAN[d.getUTCMonth()].slice(0, 3); }
+/** Lembar "memuat" yang langsung tampil saat tombol diketuk, supaya peserta tahu sedang diproses dan
+    tidak mengetuk berulang (lembar menutupi layar). Kembalikan fungsi penutup. */
+function lembarMemuat(pesan) {
+  var l = lembar({ judul: '', tanpaFokus: true, isi: '<div class="memuat" style="min-height:22vh"><div><div class="spin"></div>' + h(pesan || 'Memuat…') + '</div></div>' });
+  return function () { try { l.tutup(true); } catch (e) {} };
+}
+var KETUK_UNIT = {};
 function bukaUnit(id) {
   var d = S.beranda, u = d && d.units.filter(function (x) { return x.id === id; })[0];
   if (!u) return;
+  if (KETUK_UNIT[id] && Date.now() - KETUK_UNIT[id] < 1500) return; /* cegah ketukan ganda */
+  KETUK_UNIT[id] = Date.now();
   if (!u.terbuka) {
     if (u.selesai || u.dikerjakan) return lembarHasilUnit(u);
     return toast(u.pesan || 'Belum terbuka.', 'info');
@@ -2200,7 +2209,8 @@ function fDurasi2(dtk) { dtk = Math.max(0, Math.round(+dtk || 0)); var m = Math.
 function fJam(dtk) { dtk = Math.max(0, Math.ceil(dtk)); var m = Math.floor(dtk / 60), d = dtk % 60; return (m < 10 ? '0' : '') + m + ':' + (d < 10 ? '0' : '') + d; }
 function mulaiTes(u) {
   var pid = S.pid;
-  var w = document.createElement('div'); w.id = 'ujian'; w.innerHTML = '<div class="layar-tengah"><div class="spin" style="width:34px;height:34px;border-color:rgba(9,82,73,.15);border-top-color:var(--merek)"></div></div>';
+  if ($('#ujian')) return; /* sudah sedang dibuka */
+  var w = document.createElement('div'); w.id = 'ujian'; w.innerHTML = '<div class="layar-tengah"><div style="text-align:center;color:var(--muted);font-size:14px"><div class="spin" style="width:34px;height:34px;margin:0 auto 12px;border-color:rgba(9,82,73,.15);border-top-color:var(--merek)"></div>Membuka ' + h(judulUnit(u)) + '…</div></div>';
   document.body.appendChild(w);
   call('tesInfo', { pid: pid, unitId: u.id }).then(function (t) {
     UJ = { pid: pid, unit: u, ke: t.ke, maks: t.maks, soal: [], i: 0, jawaban: {}, nama: t.nama, info: true };
@@ -3578,9 +3588,9 @@ function pasangKartuBayar(el, d, ulang) {
 
 /* ---------- unduh sertifikat: penilaian (wajib) → donasi (opsional) → cetak ---------- */
 function cetakSertifikatSaya(pid, nama) {
-  var judul = 'Sertifikat ' + nama;
-  call('sertifikatSaya', { pid: pid }).then(function (d) { lembarPilihCetak(function () { return Promise.resolve(d); }, judul); },
-    function (e) { if (e.kode === 'ULASAN') lembarUlasan(pid, nama); else toast(e.message, 'galat'); });
+  var judul = 'Sertifikat ' + nama, tutupMuat = lembarMemuat('Menyiapkan sertifikat…');
+  call('sertifikatSaya', { pid: pid }).then(function (d) { tutupMuat(); lembarPilihCetak(function () { return Promise.resolve(d); }, judul); },
+    function (e) { tutupMuat(); if (e.kode === 'ULASAN') lembarUlasan(pid, nama); else toast(e.message, 'galat'); });
 }
 function lembarUlasan(pid, nama) {
   var rating = 0;
@@ -3666,8 +3676,9 @@ VIEW.testimoni = function (el) {
 /* ================= kuis latihan (layar permainan dari KHOBAR) & peringkat ================= */
 function htmlGambarSoal() { return ''; }
 function lembarKuis(u) {
-  var id = S.pid + '|' + u.id;
+  var id = S.pid + '|' + u.id, tutupMuat = lembarMemuat('Membuka kuis latihan…');
   call('kuisInfo', { id: id }).then(function (x) {
+    tutupMuat();
     lembar({ judul: x.judul, tanpaFokus: true, isi: '<div style="display:flex;gap:12px;align-items:center"><span class="kz-ikon">' + ik('kilat') + '</span><div><b>Kuis latihan</b><div class="hint">' + x.jumlahSoal + ' soal · ' + labelWaktuSoal(x.waktuSoal) + '</div></div></div>' +
       '<p class="hint" style="margin:12px 0">Opsional dan tidak memengaruhi nilai. Jawab benar dan cepat untuk skor tertinggi (600–1000 poin per soal). Boleh diulang sesering mungkin.</p>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (x.rekor !== null ? '<span class="chip aksen">' + ik('piala', 'mini') + 'Rekor ' + angkaRibu(x.rekor) + '</span><span class="chip">Peringkat ' + x.peringkat + ' dari ' + x.pemain + '</span><span class="chip">' + x.percobaan + '× main</span>' :
@@ -3677,8 +3688,16 @@ function lembarKuis(u) {
         if (l.$('[data-papan]')) l.$('[data-papan]').onclick = function () { lihatPapan(id); };
         l.$('[data-main]').onclick = function () { l.tutup(true); mainKuis(id, function () { hapusLokal(); render(); }); };
       } });
-  }, function (e) { toast(e.message, 'galat'); });
+  }, function (e) { tutupMuat(); toast(e.message, 'galat'); });
 }
+/* papan peringkat kuis: tampilkan "memuat" lebih dulu (versi dasar tanpa tanda) */
+lihatPapan = function (id) {
+  var tutupMuat = lembarMemuat('Memuat papan peringkat…');
+  call('kuisPapan', { id: id }).then(function (r) {
+    tutupMuat();
+    lembar({ judul: 'Papan peringkat', tanpaFokus: true, isi: '<p class="hint" style="margin:-6px 0 10px">' + h(r.judul) + ' · skor terbaik tiap peserta; bila sama, yang lebih dulu mencapainya di atas.</p>' + htmlPapan(r.papan), kaki: '<button class="btn btn-utama" data-batal>Tutup</button>' });
+  }, function (e) { tutupMuat(); toast(e.message, 'galat'); });
+};
 function htmlPeringkat(r, admin) {
   simpanDefLencana(r.lencanaDef);
   if (!r.daftar.length) return kosongHtml('piala', r.mulai ? 'Belum ada peserta' : 'Peringkat belum dibuka', r.mulai ? '' : 'Peringkat tampil mulai ' + r.mulaiLabel + ', saat tes harian pertama dibuka.');
@@ -6475,12 +6494,14 @@ function lembarInfak(d) {
 
 /* ---------- alur sertifikat: testimoni wajib (memakai lembar baru) → infak (opsional) → cetak ---------- */
 function lembarUlasan(pid, nama) {
+  var tutupMuat = lembarMemuat('Memuat…');
   call('ulasanSaya', { pid: pid }).then(function (r) {
+    tutupMuat();
     formTestimoni(pid, r, { lanjut: function (res) {
       var dn = res && res.donasi;
       if (dn && dn.rekening && (dn.rekening.no || dn.rekening.qris || dn.rekening.danaNo)) lembarDonasi(pid, nama, dn); else cetakSertifikatSaya(pid, nama);
     } });
-  }, function (e) { toast(e.message, 'galat'); });
+  }, function (e) { tutupMuat(); toast(e.message, 'galat'); });
 }
 (function () {
   var st = document.createElement('style');

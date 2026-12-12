@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.42.0**, tampilan `khobar-online-1.50.0` (11 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.42.0**, tampilan `khobar-online-1.50.1` (12 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 12 Des 2026, Claude (claude.ai) — Keluhan peserta: mengetuk kuis latihan tidak ada tanda memproses, bisa diketuk berkali-kali dan lembarnya terbuka berkali-kali. Perbaikan: `lembarMemuat(pesan)` (app.js) langsung membuka lembar "memuat" yang menutupi layar; dipakai di `lembarKuis` ("Membuka kuis latihan…"), `lihatPapan` (ditimpa di peringkat.js), `cetakSertifikatSaya`, `lembarUlasan`. `bukaUnit` mengabaikan ketukan ulang unit yang sama < 1,5 detik (`KETUK_UNIT`); `mulaiTes` menolak bila layar tes sudah ada dan kini menulis "Membuka <nama tes>…". Materi sudah punya "Membuka materi…" sejak sebelumnya. Uji `e2e38` (server diperlambat 1,5 dtk). Tampilan `khobar-online-1.50.1`; **Kode.gs perlu dipasang ulang? tidak**.
 
 - 11 Des 2026, Claude (claude.ai) — **Mention diganti format nama** (keputusan Ustadz): `@nomor` yang ditempel ternyata tidak menjadi mention sungguhan di WhatsApp (hanya nomor yang bisa diklik). Kini teks mention per baris `@<kode kelas><no. angkatan><I|A> <nama lengkap>`, mis. `@PIS1I Abdullah Hakim` (ikhwan) / `@PIS1A Siti Aminah` (akhawat); admin mengecek satu per satu. Fungsi `awalanMention`/`teksMention` (mention.js), dipakai juga di lembar masa percobaan. Server: `angkatanPublik_` mengirim `kelasKode` (sebelumnya klien memakai `kelasId`). Nomor angkatan diambil dari angka di nama angkatan, cadangan dari id `…-A01`. **Kode.gs 1.42.0**, tampilan `khobar-online-1.50.0`; **Kode.gs perlu dipasang ulang? YA** (tanpa itu tetap jalan memakai id kelas).
 

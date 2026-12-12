@@ -202,12 +202,14 @@ function lembarInfak(d) {
 
 /* ---------- alur sertifikat: testimoni wajib (memakai lembar baru) → infak (opsional) → cetak ---------- */
 function lembarUlasan(pid, nama) {
+  var tutupMuat = lembarMemuat('Memuat…');
   call('ulasanSaya', { pid: pid }).then(function (r) {
+    tutupMuat();
     formTestimoni(pid, r, { lanjut: function (res) {
       var dn = res && res.donasi;
       if (dn && dn.rekening && (dn.rekening.no || dn.rekening.qris || dn.rekening.danaNo)) lembarDonasi(pid, nama, dn); else cetakSertifikatSaya(pid, nama);
     } });
-  }, function (e) { toast(e.message, 'galat'); });
+  }, function (e) { tutupMuat(); toast(e.message, 'galat'); });
 }
 (function () {
   var st = document.createElement('style');

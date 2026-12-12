@@ -463,9 +463,18 @@ function barisUnit(u) {
 function jamKecil(ms) { var d = new Date(ms + 7 * 3600e3); return ('0' + d.getUTCHours()).slice(-2) + '.' + ('0' + d.getUTCMinutes()).slice(-2) + ' WIB'; }
 function fWa(w) { w = String(w || ''); if (w.indexOf('62') === 0) w = '0' + w.slice(2); return w.replace(/(\d{4})(\d{4})(\d+)/, '$1 $2 $3'); }
 function tglKecil(ms) { var d = new Date(ms + 7 * 3600e3); return HARI[d.getUTCDay()].slice(0, 3) + ', ' + d.getUTCDate() + ' ' + BULAN[d.getUTCMonth()].slice(0, 3); }
+/** Lembar "memuat" yang langsung tampil saat tombol diketuk, supaya peserta tahu sedang diproses dan
+    tidak mengetuk berulang (lembar menutupi layar). Kembalikan fungsi penutup. */
+function lembarMemuat(pesan) {
+  var l = lembar({ judul: '', tanpaFokus: true, isi: '<div class="memuat" style="min-height:22vh"><div><div class="spin"></div>' + h(pesan || 'Memuat…') + '</div></div>' });
+  return function () { try { l.tutup(true); } catch (e) {} };
+}
+var KETUK_UNIT = {};
 function bukaUnit(id) {
   var d = S.beranda, u = d && d.units.filter(function (x) { return x.id === id; })[0];
   if (!u) return;
+  if (KETUK_UNIT[id] && Date.now() - KETUK_UNIT[id] < 1500) return; /* cegah ketukan ganda */
+  KETUK_UNIT[id] = Date.now();
   if (!u.terbuka) {
     if (u.selesai || u.dikerjakan) return lembarHasilUnit(u);
     return toast(u.pesan || 'Belum terbuka.', 'info');
@@ -609,7 +618,8 @@ function fDurasi2(dtk) { dtk = Math.max(0, Math.round(+dtk || 0)); var m = Math.
 function fJam(dtk) { dtk = Math.max(0, Math.ceil(dtk)); var m = Math.floor(dtk / 60), d = dtk % 60; return (m < 10 ? '0' : '') + m + ':' + (d < 10 ? '0' : '') + d; }
 function mulaiTes(u) {
   var pid = S.pid;
-  var w = document.createElement('div'); w.id = 'ujian'; w.innerHTML = '<div class="layar-tengah"><div class="spin" style="width:34px;height:34px;border-color:rgba(9,82,73,.15);border-top-color:var(--merek)"></div></div>';
+  if ($('#ujian')) return; /* sudah sedang dibuka */
+  var w = document.createElement('div'); w.id = 'ujian'; w.innerHTML = '<div class="layar-tengah"><div style="text-align:center;color:var(--muted);font-size:14px"><div class="spin" style="width:34px;height:34px;margin:0 auto 12px;border-color:rgba(9,82,73,.15);border-top-color:var(--merek)"></div>Membuka ' + h(judulUnit(u)) + '…</div></div>';
   document.body.appendChild(w);
   call('tesInfo', { pid: pid, unitId: u.id }).then(function (t) {
     UJ = { pid: pid, unit: u, ke: t.ke, maks: t.maks, soal: [], i: 0, jawaban: {}, nama: t.nama, info: true };

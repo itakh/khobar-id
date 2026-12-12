@@ -60,9 +60,9 @@ function pasangKartuBayar(el, d, ulang) {
 
 /* ---------- unduh sertifikat: penilaian (wajib) → donasi (opsional) → cetak ---------- */
 function cetakSertifikatSaya(pid, nama) {
-  var judul = 'Sertifikat ' + nama;
-  call('sertifikatSaya', { pid: pid }).then(function (d) { lembarPilihCetak(function () { return Promise.resolve(d); }, judul); },
-    function (e) { if (e.kode === 'ULASAN') lembarUlasan(pid, nama); else toast(e.message, 'galat'); });
+  var judul = 'Sertifikat ' + nama, tutupMuat = lembarMemuat('Menyiapkan sertifikat…');
+  call('sertifikatSaya', { pid: pid }).then(function (d) { tutupMuat(); lembarPilihCetak(function () { return Promise.resolve(d); }, judul); },
+    function (e) { tutupMuat(); if (e.kode === 'ULASAN') lembarUlasan(pid, nama); else toast(e.message, 'galat'); });
 }
 function lembarUlasan(pid, nama) {
   var rating = 0;

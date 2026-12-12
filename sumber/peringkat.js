@@ -2,8 +2,9 @@
 /* ================= kuis latihan (layar permainan dari KHOBAR) & peringkat ================= */
 function htmlGambarSoal() { return ''; }
 function lembarKuis(u) {
-  var id = S.pid + '|' + u.id;
+  var id = S.pid + '|' + u.id, tutupMuat = lembarMemuat('Membuka kuis latihan…');
   call('kuisInfo', { id: id }).then(function (x) {
+    tutupMuat();
     lembar({ judul: x.judul, tanpaFokus: true, isi: '<div style="display:flex;gap:12px;align-items:center"><span class="kz-ikon">' + ik('kilat') + '</span><div><b>Kuis latihan</b><div class="hint">' + x.jumlahSoal + ' soal · ' + labelWaktuSoal(x.waktuSoal) + '</div></div></div>' +
       '<p class="hint" style="margin:12px 0">Opsional dan tidak memengaruhi nilai. Jawab benar dan cepat untuk skor tertinggi (600–1000 poin per soal). Boleh diulang sesering mungkin.</p>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (x.rekor !== null ? '<span class="chip aksen">' + ik('piala', 'mini') + 'Rekor ' + angkaRibu(x.rekor) + '</span><span class="chip">Peringkat ' + x.peringkat + ' dari ' + x.pemain + '</span><span class="chip">' + x.percobaan + '× main</span>' :
@@ -13,8 +14,16 @@ function lembarKuis(u) {
         if (l.$('[data-papan]')) l.$('[data-papan]').onclick = function () { lihatPapan(id); };
         l.$('[data-main]').onclick = function () { l.tutup(true); mainKuis(id, function () { hapusLokal(); render(); }); };
       } });
-  }, function (e) { toast(e.message, 'galat'); });
+  }, function (e) { tutupMuat(); toast(e.message, 'galat'); });
 }
+/* papan peringkat kuis: tampilkan "memuat" lebih dulu (versi dasar tanpa tanda) */
+lihatPapan = function (id) {
+  var tutupMuat = lembarMemuat('Memuat papan peringkat…');
+  call('kuisPapan', { id: id }).then(function (r) {
+    tutupMuat();
+    lembar({ judul: 'Papan peringkat', tanpaFokus: true, isi: '<p class="hint" style="margin:-6px 0 10px">' + h(r.judul) + ' · skor terbaik tiap peserta; bila sama, yang lebih dulu mencapainya di atas.</p>' + htmlPapan(r.papan), kaki: '<button class="btn btn-utama" data-batal>Tutup</button>' });
+  }, function (e) { tutupMuat(); toast(e.message, 'galat'); });
+};
 function htmlPeringkat(r, admin) {
   simpanDefLencana(r.lencanaDef);
   if (!r.daftar.length) return kosongHtml('piala', r.mulai ? 'Belum ada peserta' : 'Peringkat belum dibuka', r.mulai ? '' : 'Peringkat tampil mulai ' + r.mulaiLabel + ', saat tes harian pertama dibuka.');
