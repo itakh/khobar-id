@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.44.0';
+var VERSI = '1.44.1';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -2406,7 +2406,8 @@ AKSI.landing = function (d) {
   var k = semua.filter(function (x) { return String(x.kode).toUpperCase() === String(d.kode || '').toUpperCase() || x.id === d.kode; })[0] || semua.filter(function (x) { return adaAngkatanBuka_(x.id); })[0] || semua[0];
   if (!k) throw Galat('Belum ada kelas.');
   var at = aturan_(k), ak = angkatanTujuan_(k.id, kini), set = pengaturan_();
-  var units = baca_('Unit').filter(function (u) { return u.kelas_id === k.id; });
+  /* unit Bab 0 · Pemanasan (fitur dihapus 11 Des) tidak dihitung, walau barisnya masih ada di Sheet */
+  var units = baca_('Unit').filter(function (u) { return u.kelas_id === k.id && !isPemanasan_(u); });
   var berjalan = angkatanKelas_(k.id).filter(function (a) { var m = msTgl_(tgl_(a.tanggal_mulai), at.jam_rilis); return kini >= m; }).slice(-1)[0];
   var akun = petaAkun_(), ulas = baca_('Ulasan').filter(function (u) { return u.kelas_id === k.id; }), ps = {}, akNama = {};
   baca_('Pendaftaran').forEach(function (p) { ps[p.id] = p; }); baca_('Angkatan').forEach(function (a) { akNama[a.id] = a.nama; });
