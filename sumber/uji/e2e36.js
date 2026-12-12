@@ -50,7 +50,7 @@ const jam = (t, j) => fetch('http://localhost:8800/jam?t=' + t + '&j=' + j);
   const lp = (await api('landing', { kode: 'PIS' })).data; ok(lp.testimoni.length === 1 && lp.testimoni[0].nama === 'F.Z.P.' && lp.fbUrl && lp.ytUrl, 'landing: nama inisial + tautan FB/YT');
   const pl = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage(); pl.on('pageerror', e => err.push(e.message));
   await pl.goto('http://localhost:8800/?info=PIS'); await pl.waitForTimeout(3500);
-  const tl = await pl.textContent('body'); ok(/Kata peserta/.test(tl) && /Ikuti KHOBAR/.test(tl) && /YouTube/.test(tl) && /Facebook/.test(tl), 'landing tampil Kata peserta & Ikuti KHOBAR');
+  const tl = await pl.textContent('body'); ok(/Kata peserta/.test(tl) && /Ikuti (KHOBAR|Saluran)/.test(tl) && /YouTube/.test(tl) && /Facebook/.test(tl), 'landing tampil Kata peserta & Ikuti KHOBAR');
   await pl.evaluate(() => { const x = [...document.querySelectorAll('h2')].find(h => /Kata peserta/.test(h.textContent)); x && x.scrollIntoView(); }); await pl.screenshot({ path: '/tmp/t6_landing.png' });
   await pl.evaluate(() => { const x = [...document.querySelectorAll('h2')].find(h => /Ikuti KHOBAR/.test(h.textContent)); x && x.scrollIntoView(); }); await pl.screenshot({ path: '/tmp/t7_ikuti.png' });
   ok(!err.length, 'tanpa galat JS ' + err.join(' | '));

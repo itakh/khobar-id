@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.43.0';
+var VERSI = '1.44.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -2421,6 +2421,7 @@ AKSI.landing = function (d) {
     berjalan: berjalan ? { nama: berjalan.nama } : null, buka: adaAngkatanBuka_(k.id), tutup: tutupDaftar_(k, kini), tutupPenuh: at.saat_penuh === 'tutup',
     pengajar: { nama: set.pengajarNama, jabatan: set.pengajarJabatan }, sosmed: set.sosmed, kontakWa: set.kontakWa, linkInfo: set.linkInfo || '', fbUrl: set.fbUrl || '', ytUrl: set.ytUrl || '',
     rating: ulas.length ? { rata: Math.round(ulas.reduce(function (a, u) { return a + (+u.rating || 0); }, 0) / ulas.length * 10) / 10, jumlah: ulas.length } : null,
+    silabus: units.filter(function (u) { return u.tipe === 'materi' && !isPemanasan_(u); }).sort(function (a, b) { return (+a.urutan || 0) - (+b.urutan || 0); }).map(function (u) { return { bab: String(u.bab || ''), pekan: +u.pekan || 0, judul: String(u.judul || '') }; }),
     testimoni: tampil.slice(0, 12), kelasLain: semua.filter(function (x) { return x.id !== k.id; }).map(function (x) { return { kode: x.kode, nama: x.nama }; })
   };
 };
