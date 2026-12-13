@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.44.1**, tampilan `khobar-online-1.51.1` (12 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.45.0**, tampilan `khobar-online-1.52.0` (14 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 14 Des 2026, Claude (claude.ai) — **Pulihkan peserta yang dikeluarkan** (permintaan Ustadz): tombol **Pulihkan** per baris di lembar Ceklis keluar grup WA (`lembarCeklisGrup`, percobaan.js; Tindak lanjut → Ceklis keluar grup WA). Server `adminPulihkan`: hanya untuk pendaftaran `batal` yang punya `keluar_pada`; ditolak bila akun itu sudah punya pendaftaran lain yang masih ikut di kelas yang sama. Status → `aktif` (lalu `hitung_`), `keluar_pada/keluar_grup/keluar_alasan` dikosongkan, progres & nilai lama tetap; penahanan `tahan_json['*']` dicabut bila alasannya sama dengan alasan pengeluaran itu. Uji `e2e39`. **Kode.gs 1.45.0**, tampilan `khobar-online-1.52.0`; **Kode.gs perlu dipasang ulang? YA** (tanpa itu tombol muncul tapi galat "aksi tidak dikenal").
 
 - 12 Des 2026, Claude (claude.ai) — PERBAIKAN: landing menulis "21 bab" karena baris unit lama Bab 0 · Pemanasan (hari_ke 0) masih ada di Sheet dan ikut dihitung di aksi `landing`. Kini `units` di `AKSI.landing` menyaring `!isPemanasan_(u)` (jumlah bab, pekan, silabus). **Kode.gs 1.44.1**, tampilan tetap (CACHE `khobar-online-1.51.1`); **Kode.gs perlu dipasang ulang? YA**.
 

@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.44.1';
+var VERSI = '1.45.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1748,6 +1748,24 @@ adminAksi_('adminKeluarGrup', function (d) {
     ubah_('Pendaftaran', b, { keluar_grup: v });
     return { keluarGrup: +v || 0 };
   });
+});
+/** Pulihkan peserta yang dikeluarkan (masa percobaan) ke angkatan yang sama: pendaftaran → aktif lagi, progres & nilai lamanya tetap,
+    penanda keluar dikosongkan, dan penahanan "semua kelas" yang dibuat oleh pengeluaran itu dicabut. */
+adminAksi_('adminPulihkan', function (d) {
+  var r = kunciTulis_(function () {
+    var p = pendaftaranAdmin_(d.pid);
+    if (!p.keluar_pada || p.status !== 'batal') throw Galat('Peserta ini tidak sedang berstatus dikeluarkan.');
+    var lain = baca_('Pendaftaran').filter(function (x) { return x.id !== p.id && x.akun_id === p.akun_id && x.kelas_id === p.kelas_id && STATUS_IKUT.indexOf(x.status) >= 0; })[0];
+    if (lain) { var akl = baca_('Angkatan').filter(function (x) { return x.id === lain.angkatan_id; })[0]; throw Galat('Peserta ini sudah terdaftar lagi' + (akl ? ' di ' + akl.nama : ' (daftar tunggu)') + '. Batalkan pendaftaran itu dulu bila ingin memulihkannya ke sini.'); }
+    var alasan = p.keluar_alasan;
+    ubah_('Pendaftaran', p, { status: 'aktif', keluar_pada: '', keluar_grup: '', keluar_alasan: '' });
+    var a = baca_('Akun').filter(function (x) { return x.id === p.akun_id; })[0], cabut = false;
+    if (a) { var t = tahanAkun_(a); if (t['*'] && (!t['*'].alasan || t['*'].alasan === alasan)) { delete t['*']; cabut = true; ubah_('Akun', a, { tahan_json: Object.keys(t).length ? JSON.stringify(t) : '' }); } }
+    return { cabut: cabut };
+  });
+  bersihkanCache();
+  try { hitung_(pendaftaranAdmin_(d.pid)); } catch (e) {}
+  return { tahanDicabut: r.cabut };
 });
 /** Hapus akun beserta seluruh datanya (pendaftaran, progres, nilai, skor kuis, sesi, ulasan, donasi). Tidak bisa dibatalkan. */
 adminAksi_('adminAkunHapus', function (d) {

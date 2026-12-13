@@ -93,7 +93,7 @@ function lembarCeklisGrup(a, d, selesai) {
     var hit = function (jk) { var g = list.filter(function (p) { return jk === 'P' ? p.jk === 'P' : p.jk !== 'P'; }); return g.filter(function (p) { return p.keluarGrup; }).length + '/' + g.length; };
     var sudah = grup.filter(function (p) { return p.keluarGrup; }).length;
     l.$('.lembar-isi').innerHTML =
-      '<p class="hint" style="margin:0 2px 12px">Peserta ini sudah dikeluarkan dari kelas di aplikasi. Keluarkan juga dari grup WhatsApp, lalu centang. Centang tersimpan di server, jadi bisa dilanjutkan dari HP lain.</p>' +
+      '<p class="hint" style="margin:0 2px 12px">Peserta ini sudah dikeluarkan dari kelas di aplikasi. Keluarkan juga dari grup WhatsApp, lalu centang. Centang tersimpan di server, jadi bisa dilanjutkan dari HP lain. Ketuk <b>Pulihkan</b> untuk mengembalikan peserta ke angkatan ini.</p>' +
       (list.length ?
         '<div class="filter" style="margin-bottom:10px"><button data-jk="L" class="' + (o.jk === 'L' ? 'on' : '') + '">Ikhwan · ' + hit('L') + '</button><button data-jk="P" class="' + (o.jk === 'P' ? 'on' : '') + '">Akhawat · ' + hit('P') + '</button></div>' +
         '<div class="kartu" style="padding:12px 14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px"><b>Grup ' + (o.jk === 'P' ? 'akhawat' : 'ikhwan') + '</b><span class="hint" style="margin:0">' + sudah + ' dari ' + grup.length + ' sudah</span></div><div class="pc-bilah"><i style="width:' + (grup.length ? Math.round(sudah / grup.length * 100) : 0) + '%"></i></div></div>' +
@@ -101,11 +101,24 @@ function lembarCeklisGrup(a, d, selesai) {
           var nomor = p.waGrup || p.wa;
           return '<div class="pc-baris' + (p.keluarGrup ? ' sudah' : '') + '" style="cursor:default"><button class="btn-ikon" data-cek="' + h(p.pid) + '" aria-label="Tandai sudah dikeluarkan dari grup" style="padding:0;width:32px;height:32px">' + cbHtml(!!p.keluarGrup) + '</button>' +
             '<span><b>' + h(p.nama) + '</b><small>' + h(fWa(nomor)) + (p.waGrup ? ' (nomor di grup)' : '') + (p.tahan ? ' · ditahan ' + p.tahan + ' angkatan' : '') + '</small></span>' +
-            '<button class="btn-ikon" data-salin-no="' + h(nomor) + '" aria-label="Salin nomor">' + ik('salin') + '</button></div>';
+            '<button class="btn-ikon" data-salin-no="' + h(nomor) + '" aria-label="Salin nomor">' + ik('salin') + '</button>' +
+            '<button class="btn btn-garis btn-kecil" data-pulih="' + h(p.pid) + '" style="flex:none">Pulihkan</button></div>';
         }).join('') + '</div>' : '<p class="hint" style="margin:6px 2px">Tidak ada peserta ' + (o.jk === 'P' ? 'akhawat' : 'ikhwan') + ' yang dikeluarkan.</p>')
         : '<p class="hint" style="margin:6px 2px">Belum ada peserta yang dikeluarkan dari angkatan ini.</p>');
     l.$$('[data-jk]').forEach(function (b) { b.onclick = function () { o.jk = b.dataset.jk; gambar(l); }; });
     l.$$('[data-salin-no]').forEach(function (b) { b.onclick = function () { salin(fWa(b.dataset.salinNo)); }; });
+    l.$$('[data-pulih]').forEach(function (b) {
+      b.onclick = function () {
+        var p = list.filter(function (x) { return x.pid === b.dataset.pulih; })[0]; if (!p) return;
+        konfirmasi({ judul: 'Pulihkan ' + h(p.nama) + '?', pesan: 'Ia kembali aktif di ' + h(a.nama) + ' dan melanjutkan dari progres terakhirnya. Penahanan pendaftarannya ikut dicabut. Setelah ini, masukkan lagi ke grup WhatsApp.', ya: 'Pulihkan' }).then(function (y) {
+          if (!y) return;
+          proses(b, function () { return call('adminPulihkan', { pid: p.pid }); }).then(function () {
+            list = list.filter(function (x) { return x.pid !== p.pid; }); berubah = true; gambar(l);
+            toast(p.nama + ' dipulihkan ke ' + a.nama, 'sukses');
+          }, function (e) { toast(e.message, 'galat'); });
+        });
+      };
+    });
     l.$$('[data-cek]').forEach(function (b) {
       b.onclick = function () {
         var p = list.filter(function (x) { return x.pid === b.dataset.cek; })[0]; if (!p) return;
