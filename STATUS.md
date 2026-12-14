@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.46.0**, tampilan `khobar-online-1.52.0` (14 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.47.0**, tampilan `khobar-online-1.53.0` (14 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 14 Des 2026, Claude (claude.ai) — **Masa pendaftaran otomatis** per angkatan: kolom baru Angkatan `daftar_buka`, `daftar_tutup` (opsional, ditambahkan otomatis ke Sheet). `masaDaftar_(a, kini)` → belum (sebelum 00.00 tanggal buka) / buka / lewat (sesudah 23.59 tanggal tutup); dipakai di `adaAngkatanBuka_`, `angkatanTujuan_`, `angkatanPenuh_` (jadi daftar, antrean, landing ikut). Validasi: tutup ≥ buka, keduanya sebelum tanggal mulai. Pesan tolak sebelum buka: "Pendaftaran Angkatan 2 … dibuka Selasa, 15 Desember 2026 pukul 00.00 WIB". Landing: `akanBuka` ("Pendaftaran segera dibuka" + tanggal) dan "Pendaftaran sampai" memakai `daftar_tutup` bila diisi. Admin: dua isian tanggal di form angkatan, label status (`teksStatusDaftar`) menunjukkan "dibuka 15 Des" / "s.d. 31 Des" / "masa daftar lewat". `.grid2` kini minmax(0,1fr) agar kolom tanggal tidak meluber. Uji `uji/uji16.js` (14 OK), e2e25 OK. Rencana Ustadz: Angkatan 2 PIS mulai Senin 4 Jan 2027, daftar 15–31 Des 2026, kuota dipisah. **Kode.gs 1.47.0**, tampilan `khobar-online-1.53.0`; **Kode.gs perlu dipasang ulang? YA**.
 
 - 14 Des 2026, Claude (claude.ai) — **Halaman pemesanan buku** `buku/sharaf/` (https://itakh.github.io/khobar-id/buku/sharaf/) untuk *Pengantar Ilmu Sharaf · Edisi Lengkap* (164 hlm, A5 softcover). Halaman berdiri sendiri (tidak dirakit `bangun.py`): mockup buku 3D CSS, harga PO Rp79.000 (normal Rp89.000; ubah di objek `BUKU` di atas halaman, `hargaPO: 0` = PO selesai), formulir → pesan WA ke 6281320984388, cara bayar. Rekening diambil dari aksi publik baru **`rekening`** (BSI, DANA, QRIS dari Pengaturan); bila gagal, halaman menulis bahwa rekening dikirim admin lewat WA. Poster feed/story memakai QR ke alamat ini. **Kode.gs 1.46.0**; **Kode.gs perlu dipasang ulang? YA** (tanpa itu rekening tidak tampil di halaman buku).
 

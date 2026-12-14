@@ -147,8 +147,8 @@ function layarLanding(kode) {
       return (waSal ? '<a class="lp-btn emas" href="' + h(waSal.u) + '" target="_blank" rel="noopener">' + ikLp('wa') + 'Ikuti Saluran WhatsApp</a>' : '') +
         (sosLain.length ? '<div class="lp-sos3">' + sosLain.map(function (x) { return '<a href="' + h(x.u) + '" target="_blank" rel="noopener">' + ikLp(sosLp[x.id]) + h(x.t) + '</a>'; }).join('') + '</div>' : '');
     };
-    var alasanTutup = d.penuh ? 'Kuota ' + h(namaAngkatan(d.penuh)) + ' sudah penuh.' : d.tutup ? h(d.tutup.replace(/ Ikuti kabar.*$/, '')) : d.berjalan ? h(namaAngkatan(d.berjalan.nama)) + ' sedang berjalan.' : 'Pendaftaran angkatan berikutnya belum dibuka.';
-    alasanTutup += L.perkiraanBuka ? ' Angkatan berikutnya diperkirakan dibuka <b style="color:#fff">' + h(L.perkiraanBuka) + '</b>.' : ' Kabar pembukaan angkatan berikutnya diumumkan lebih dulu di saluran KHOBAR.';
+    var alasanTutup = d.akanBuka ? 'Pendaftaran ' + h(namaAngkatan(d.akanBuka.nama)) + ' dibuka <strong style="color:#fff">' + h(d.akanBuka.bukaLabel) + '</strong>, kelas mulai ' + h(d.akanBuka.mulaiLabel) + '.' : d.penuh ? 'Kuota ' + h(namaAngkatan(d.penuh)) + ' sudah penuh.' : d.tutup ? h(d.tutup.replace(/ Ikuti kabar.*$/, '')) : d.berjalan ? h(namaAngkatan(d.berjalan.nama)) + ' sedang berjalan.' : 'Pendaftaran angkatan berikutnya belum dibuka.';
+    if (!d.akanBuka) alasanTutup += L.perkiraanBuka ? ' Angkatan berikutnya diperkirakan dibuka <strong style="color:#fff">' + h(L.perkiraanBuka) + '</strong>.' : ' Kabar pembukaan angkatan berikutnya diumumkan lebih dulu di saluran KHOBAR.';
 
     /* --- hero --- */
     var hero = '<section class="lp-hero"><div class="lp-w"><div class="lp-teks">' +
@@ -157,7 +157,7 @@ function layarLanding(kode) {
       '<div class="lp-fakta">' + (buka ? '<span>' + ik('jam') + h(ak.mulaiLabel) + '</span>' : '') + '<span>' + ik('buku') + f.bab + ' bab · ' + (f.pekan || 4) + ' pekan</span><span>' + ik('putar') + 'Audio ' + h(durasi) + ' per bab</span><span>' + ik('piagam') + 'Sertifikat</span></div>' +
       (buka ? '<div class="lp-aksi" id="lp-aksi-atas">' + btnDaftar() + '<div class="lp-ket">' + (sisaTeks ? sisaTeks + ' · ' : '') + 'daftar ±2 menit</div></div>' +
         (sos.length ? '<div class="lp-sos" id="ikuti"><span>Ikuti kabar KHOBAR:</span>' + sos.map(function (x) { return '<a href="' + h(x.u) + '" target="_blank" rel="noopener" aria-label="' + h(x.t) + '">' + ikLp(sosLp[x.id]) + '</a>'; }).join('') + '</div>' : '')
-        : '<div class="lp-status"><b>' + ikLp('lonceng') + 'Pendaftaran sedang ditutup</b><p>' + alasanTutup + '</p></div>' +
+        : '<div class="lp-status"><b>' + ikLp('lonceng') + (d.akanBuka ? 'Pendaftaran segera dibuka' : 'Pendaftaran sedang ditutup') + '</b><p>' + alasanTutup + '</p></div>' +
         '<div class="lp-aksi" id="ikuti" style="max-width:520px"><p style="font-size:15px;line-height:1.6;font-weight:500">Jangan sampai terlewat. Ikuti kabar pembukaannya di:</p>' + tombolIkuti() + '</div>') +
       '</div><div class="lp-hero-hp">' + hpLp('beranda', 'Beranda peserta di aplikasi KHOBAR', 250) + hpLp('materi', 'Halaman materi: audio dan ringkasan', 220) + '</div></div></section>';
 
@@ -196,7 +196,7 @@ function layarLanding(kode) {
 
     var ajak = '<section class="lp-ajak" id="lp-ajak"><div class="lp-w">' + (L.judulArab ? '<div class="lp-ar">' + h(L.judulArab) + '</div>' : '') +
       (buka ? '<h2>Mulai ' + h(ak.mulaiLabel) + '</h2><p>' + (sisaTeks ? sisaTeks.replace(/<\/?b>/g, '') + '. ' : '') + h(L.ajakan) + '</p>' + btnDaftar() :
-        '<h2>Ingin ikut angkatan berikutnya?</h2><p>' + (L.perkiraanBuka ? 'Perkiraan dibuka ' + h(L.perkiraanBuka) + '. ' : '') + 'Ikuti saluran KHOBAR agar tidak terlewat kabar pembukaannya.</p>' + tombolIkuti()) + '</div></section>';
+        '<h2>Ingin ikut angkatan berikutnya?</h2><p>' + (d.akanBuka ? 'Pendaftaran dibuka ' + h(d.akanBuka.bukaLabel) + '. ' : L.perkiraanBuka ? 'Perkiraan dibuka ' + h(L.perkiraanBuka) + '. ' : '') + 'Ikuti saluran KHOBAR agar tidak terlewat kabar pembukaannya.</p>' + tombolIkuti()) + '</div></section>';
 
     var ikuti = buka && sos.length ? '<section class="lp-bag"><div class="lp-w"><h2>Ikuti KHOBAR</h2><p class="lp-sub">Kabar angkatan baru, fawaid bahasa Arab, dan kelas berikutnya.</p><div class="lp-ikuti">' +
       sos.map(function (x) { return '<a href="' + h(x.u) + '" target="_blank" rel="noopener">' + ikLp(sosLp[x.id]) + '<span><b>' + h(x.t) + '</b><small>' + h(x.s) + '</small></span></a>'; }).join('') + '</div></div></section>' : '';

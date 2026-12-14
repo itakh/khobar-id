@@ -55,7 +55,7 @@ function berandaAdmin(el) {
       '<div class="judul-bag"><h2>Angkatan</h2><button class="btn btn-utama btn-kecil" id="b-ak-baru">' + ik('tambah', 'mini') + 'Angkatan baru</button></div>' +
       (d.angkatan.length ? '<div class="daftar">' + d.angkatan.map(function (a) {
         var penuh = penuhKuota(a.info), pct = persenKuota(a.info);
-        var teksDaftar = a.fase === 'selesai' ? 'Angkatan ditutup' : (a.status === 'buka' ? (a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' : 'Pendaftar baru → antre') : a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf');
+        var teksDaftar = teksStatusDaftar(a);
         var warnaTitik = a.fase !== 'selesai' && a.status === 'buka' ? 'hijau' : (penuh ? 'oranye' : '');
         return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + chipFase(a.fase) + '</div>' +
           '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>' +
@@ -90,7 +90,10 @@ function formAngkatan(a, ringkas, selesai) {
     '<p class="hint" style="margin:-6px 0 14px">Bila penuh, pendaftar berikutnya otomatis masuk angkatan selanjutnya yang dibuka (atau daftar tunggu sampai angkatan itu dibuat). Kuota dipisah: kursi ikhwan dan akhawat dihitung sendiri-sendiri, jadi akhawat tetap bisa masuk walau kursi ikhwan penuh. Isi 0 untuk tanpa batas.</p>' +
     fld('Tautan grup WA ikhwan', 'grupIkhwan', a.grupIkhwan || '', { ph: 'https://chat.whatsapp.com/…' }) + fld('Tautan grup WA akhawat', 'grupAkhawat', a.grupAkhawat || '', { ph: 'https://chat.whatsapp.com/…' }) +
 
-    pilihChip('Pendaftaran', 'status', a.status, [{ v: 'draf', t: 'Draf' }, { v: 'buka', t: 'Dibuka' }, { v: 'tutup', t: 'Ditutup' }], { seg: 1, hint: '"Dibuka": calon peserta bisa mendaftar sampai tanggal mulai. Pendaftar sesudahnya masuk daftar tunggu angkatan berikutnya.' }) + '</form>',
+    pilihChip('Pendaftaran', 'status', a.status, [{ v: 'draf', t: 'Draf' }, { v: 'buka', t: 'Dibuka' }, { v: 'tutup', t: 'Ditutup' }], { seg: 1, hint: '"Dibuka": calon peserta bisa mendaftar sampai tanggal mulai, atau sesuai masa pendaftaran di bawah bila diisi.' }) +
+    '<div class="grid2">' + fld('Pendaftaran dibuka', 'daftarBuka', a.daftarBuka || '', { tipe: 'date', hint: 'Mulai 00.00 WIB. Kosongkan: langsung saat status "Dibuka".' }) +
+    fld('Pendaftaran ditutup', 'daftarTutup', a.daftarTutup || '', { tipe: 'date', hint: 'Sampai 23.59 WIB. Kosongkan: saat kelas dimulai.' }) + '</div>' +
+    '<p class="hint" style="margin:-6px 0 14px">Masa pendaftaran hanya berlaku bila status "Dibuka". Pendaftaran juga otomatis tutup saat kuota penuh.</p></form>',
     kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-simpan>Simpan</button>',
     pasang: function (l) {
       pasangPilih(l.el, function (n) {
@@ -103,6 +106,17 @@ function formAngkatan(a, ringkas, selesai) {
       };
     } });
 }
+/** Label status pendaftaran angkatan di admin, memperhitungkan masa pendaftaran (Kode.gs ≥ 1.47.0). */
+function teksStatusDaftar(a) {
+  if (a.fase === 'selesai') return 'Angkatan ditutup';
+  if (a.status === 'buka') {
+    if (a.masaDaftar === 'belum') return 'Pendaftaran dibuka ' + tglPendek(a.daftarBuka);
+    if (a.masaDaftar === 'lewat') return 'Pendaftaran ditutup (masa daftar lewat)';
+    return a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' + (a.daftarTutup ? ' s.d. ' + tglPendek(a.daftarTutup) : '') : 'Pendaftar baru → antre';
+  }
+  return a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf';
+}
+function tglPendek(t) { var b = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], x = String(t || '').split('-'); return x.length === 3 ? +x[2] + ' ' + b[+x[1] - 1] : ''; }
 var FILTER_PESERTA = [{ v: 'semua', t: 'Semua' }, { v: 'bayar', t: 'Menunggu verifikasi' }, { v: 'tertinggal', t: 'Tertinggal > 3 hari' }, { v: 'ujian', t: 'Tinggal ujian' }, { v: 'lulus', t: 'Lulus' }, { v: 'belum', t: 'Belum lulus / tidak selesai' }];
 VIEW.angkatan = function (el) {
   if (!S.akId) return buka('beranda');

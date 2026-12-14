@@ -74,7 +74,7 @@ textarea.input.mono{font-size:13px;font-family:ui-monospace,Menlo,monospace;min-
 .input:focus{border-color:var(--merek);box-shadow:0 0 0 4px rgba(9,82,73,.12)}
 .input.ar{font-size:calc(var(--skala-arab) * 14.5px)}
 .hint{font-size:12px;color:var(--muted)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}.grid2 input{min-width:0;width:100%}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
 @media (max-width:520px){.grid3.jam{grid-template-columns:1fr 1fr}.grid3.jam>.field:last-child{grid-column:1/-1}}
 .seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;gap:4px}

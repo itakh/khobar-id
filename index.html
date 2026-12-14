@@ -74,7 +74,7 @@ textarea.input.mono{font-size:13px;font-family:ui-monospace,Menlo,monospace;min-
 .input:focus{border-color:var(--merek);box-shadow:0 0 0 4px rgba(9,82,73,.12)}
 .input.ar{font-size:calc(var(--skala-arab) * 14.5px)}
 .hint{font-size:12px;color:var(--muted)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}.grid2 input{min-width:0;width:100%}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
 @media (max-width:520px){.grid3.jam{grid-template-columns:1fr 1fr}.grid3.jam>.field:last-child{grid-column:1/-1}}
 .seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;gap:4px}
@@ -2447,7 +2447,7 @@ function berandaAdmin(el) {
       '<div class="judul-bag"><h2>Angkatan</h2><button class="btn btn-utama btn-kecil" id="b-ak-baru">' + ik('tambah', 'mini') + 'Angkatan baru</button></div>' +
       (d.angkatan.length ? '<div class="daftar">' + d.angkatan.map(function (a) {
         var penuh = penuhKuota(a.info), pct = persenKuota(a.info);
-        var teksDaftar = a.fase === 'selesai' ? 'Angkatan ditutup' : (a.status === 'buka' ? (a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' : 'Pendaftar baru → antre') : a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf');
+        var teksDaftar = teksStatusDaftar(a);
         var warnaTitik = a.fase !== 'selesai' && a.status === 'buka' ? 'hijau' : (penuh ? 'oranye' : '');
         return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + chipFase(a.fase) + '</div>' +
           '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>' +
@@ -2482,7 +2482,10 @@ function formAngkatan(a, ringkas, selesai) {
     '<p class="hint" style="margin:-6px 0 14px">Bila penuh, pendaftar berikutnya otomatis masuk angkatan selanjutnya yang dibuka (atau daftar tunggu sampai angkatan itu dibuat). Kuota dipisah: kursi ikhwan dan akhawat dihitung sendiri-sendiri, jadi akhawat tetap bisa masuk walau kursi ikhwan penuh. Isi 0 untuk tanpa batas.</p>' +
     fld('Tautan grup WA ikhwan', 'grupIkhwan', a.grupIkhwan || '', { ph: 'https://chat.whatsapp.com/…' }) + fld('Tautan grup WA akhawat', 'grupAkhawat', a.grupAkhawat || '', { ph: 'https://chat.whatsapp.com/…' }) +
 
-    pilihChip('Pendaftaran', 'status', a.status, [{ v: 'draf', t: 'Draf' }, { v: 'buka', t: 'Dibuka' }, { v: 'tutup', t: 'Ditutup' }], { seg: 1, hint: '"Dibuka": calon peserta bisa mendaftar sampai tanggal mulai. Pendaftar sesudahnya masuk daftar tunggu angkatan berikutnya.' }) + '</form>',
+    pilihChip('Pendaftaran', 'status', a.status, [{ v: 'draf', t: 'Draf' }, { v: 'buka', t: 'Dibuka' }, { v: 'tutup', t: 'Ditutup' }], { seg: 1, hint: '"Dibuka": calon peserta bisa mendaftar sampai tanggal mulai, atau sesuai masa pendaftaran di bawah bila diisi.' }) +
+    '<div class="grid2">' + fld('Pendaftaran dibuka', 'daftarBuka', a.daftarBuka || '', { tipe: 'date', hint: 'Mulai 00.00 WIB. Kosongkan: langsung saat status "Dibuka".' }) +
+    fld('Pendaftaran ditutup', 'daftarTutup', a.daftarTutup || '', { tipe: 'date', hint: 'Sampai 23.59 WIB. Kosongkan: saat kelas dimulai.' }) + '</div>' +
+    '<p class="hint" style="margin:-6px 0 14px">Masa pendaftaran hanya berlaku bila status "Dibuka". Pendaftaran juga otomatis tutup saat kuota penuh.</p></form>',
     kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-simpan>Simpan</button>',
     pasang: function (l) {
       pasangPilih(l.el, function (n) {
@@ -2495,6 +2498,17 @@ function formAngkatan(a, ringkas, selesai) {
       };
     } });
 }
+/** Label status pendaftaran angkatan di admin, memperhitungkan masa pendaftaran (Kode.gs ≥ 1.47.0). */
+function teksStatusDaftar(a) {
+  if (a.fase === 'selesai') return 'Angkatan ditutup';
+  if (a.status === 'buka') {
+    if (a.masaDaftar === 'belum') return 'Pendaftaran dibuka ' + tglPendek(a.daftarBuka);
+    if (a.masaDaftar === 'lewat') return 'Pendaftaran ditutup (masa daftar lewat)';
+    return a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' + (a.daftarTutup ? ' s.d. ' + tglPendek(a.daftarTutup) : '') : 'Pendaftar baru → antre';
+  }
+  return a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf';
+}
+function tglPendek(t) { var b = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], x = String(t || '').split('-'); return x.length === 3 ? +x[2] + ' ' + b[+x[1] - 1] : ''; }
 var FILTER_PESERTA = [{ v: 'semua', t: 'Semua' }, { v: 'bayar', t: 'Menunggu verifikasi' }, { v: 'tertinggal', t: 'Tertinggal > 3 hari' }, { v: 'ujian', t: 'Tinggal ujian' }, { v: 'lulus', t: 'Lulus' }, { v: 'belum', t: 'Belum lulus / tidak selesai' }];
 VIEW.angkatan = function (el) {
   if (!S.akId) return buka('beranda');
@@ -3349,8 +3363,8 @@ function layarLanding(kode) {
       return (waSal ? '<a class="lp-btn emas" href="' + h(waSal.u) + '" target="_blank" rel="noopener">' + ikLp('wa') + 'Ikuti Saluran WhatsApp</a>' : '') +
         (sosLain.length ? '<div class="lp-sos3">' + sosLain.map(function (x) { return '<a href="' + h(x.u) + '" target="_blank" rel="noopener">' + ikLp(sosLp[x.id]) + h(x.t) + '</a>'; }).join('') + '</div>' : '');
     };
-    var alasanTutup = d.penuh ? 'Kuota ' + h(namaAngkatan(d.penuh)) + ' sudah penuh.' : d.tutup ? h(d.tutup.replace(/ Ikuti kabar.*$/, '')) : d.berjalan ? h(namaAngkatan(d.berjalan.nama)) + ' sedang berjalan.' : 'Pendaftaran angkatan berikutnya belum dibuka.';
-    alasanTutup += L.perkiraanBuka ? ' Angkatan berikutnya diperkirakan dibuka <b style="color:#fff">' + h(L.perkiraanBuka) + '</b>.' : ' Kabar pembukaan angkatan berikutnya diumumkan lebih dulu di saluran KHOBAR.';
+    var alasanTutup = d.akanBuka ? 'Pendaftaran ' + h(namaAngkatan(d.akanBuka.nama)) + ' dibuka <strong style="color:#fff">' + h(d.akanBuka.bukaLabel) + '</strong>, kelas mulai ' + h(d.akanBuka.mulaiLabel) + '.' : d.penuh ? 'Kuota ' + h(namaAngkatan(d.penuh)) + ' sudah penuh.' : d.tutup ? h(d.tutup.replace(/ Ikuti kabar.*$/, '')) : d.berjalan ? h(namaAngkatan(d.berjalan.nama)) + ' sedang berjalan.' : 'Pendaftaran angkatan berikutnya belum dibuka.';
+    if (!d.akanBuka) alasanTutup += L.perkiraanBuka ? ' Angkatan berikutnya diperkirakan dibuka <strong style="color:#fff">' + h(L.perkiraanBuka) + '</strong>.' : ' Kabar pembukaan angkatan berikutnya diumumkan lebih dulu di saluran KHOBAR.';
 
     /* --- hero --- */
     var hero = '<section class="lp-hero"><div class="lp-w"><div class="lp-teks">' +
@@ -3359,7 +3373,7 @@ function layarLanding(kode) {
       '<div class="lp-fakta">' + (buka ? '<span>' + ik('jam') + h(ak.mulaiLabel) + '</span>' : '') + '<span>' + ik('buku') + f.bab + ' bab · ' + (f.pekan || 4) + ' pekan</span><span>' + ik('putar') + 'Audio ' + h(durasi) + ' per bab</span><span>' + ik('piagam') + 'Sertifikat</span></div>' +
       (buka ? '<div class="lp-aksi" id="lp-aksi-atas">' + btnDaftar() + '<div class="lp-ket">' + (sisaTeks ? sisaTeks + ' · ' : '') + 'daftar ±2 menit</div></div>' +
         (sos.length ? '<div class="lp-sos" id="ikuti"><span>Ikuti kabar KHOBAR:</span>' + sos.map(function (x) { return '<a href="' + h(x.u) + '" target="_blank" rel="noopener" aria-label="' + h(x.t) + '">' + ikLp(sosLp[x.id]) + '</a>'; }).join('') + '</div>' : '')
-        : '<div class="lp-status"><b>' + ikLp('lonceng') + 'Pendaftaran sedang ditutup</b><p>' + alasanTutup + '</p></div>' +
+        : '<div class="lp-status"><b>' + ikLp('lonceng') + (d.akanBuka ? 'Pendaftaran segera dibuka' : 'Pendaftaran sedang ditutup') + '</b><p>' + alasanTutup + '</p></div>' +
         '<div class="lp-aksi" id="ikuti" style="max-width:520px"><p style="font-size:15px;line-height:1.6;font-weight:500">Jangan sampai terlewat. Ikuti kabar pembukaannya di:</p>' + tombolIkuti() + '</div>') +
       '</div><div class="lp-hero-hp">' + hpLp('beranda', 'Beranda peserta di aplikasi KHOBAR', 250) + hpLp('materi', 'Halaman materi: audio dan ringkasan', 220) + '</div></div></section>';
 
@@ -3398,7 +3412,7 @@ function layarLanding(kode) {
 
     var ajak = '<section class="lp-ajak" id="lp-ajak"><div class="lp-w">' + (L.judulArab ? '<div class="lp-ar">' + h(L.judulArab) + '</div>' : '') +
       (buka ? '<h2>Mulai ' + h(ak.mulaiLabel) + '</h2><p>' + (sisaTeks ? sisaTeks.replace(/<\/?b>/g, '') + '. ' : '') + h(L.ajakan) + '</p>' + btnDaftar() :
-        '<h2>Ingin ikut angkatan berikutnya?</h2><p>' + (L.perkiraanBuka ? 'Perkiraan dibuka ' + h(L.perkiraanBuka) + '. ' : '') + 'Ikuti saluran KHOBAR agar tidak terlewat kabar pembukaannya.</p>' + tombolIkuti()) + '</div></section>';
+        '<h2>Ingin ikut angkatan berikutnya?</h2><p>' + (d.akanBuka ? 'Pendaftaran dibuka ' + h(d.akanBuka.bukaLabel) + '. ' : L.perkiraanBuka ? 'Perkiraan dibuka ' + h(L.perkiraanBuka) + '. ' : '') + 'Ikuti saluran KHOBAR agar tidak terlewat kabar pembukaannya.</p>' + tombolIkuti()) + '</div></section>';
 
     var ikuti = buka && sos.length ? '<section class="lp-bag"><div class="lp-w"><h2>Ikuti KHOBAR</h2><p class="lp-sub">Kabar angkatan baru, fawaid bahasa Arab, dan kelas berikutnya.</p><div class="lp-ikuti">' +
       sos.map(function (x) { return '<a href="' + h(x.u) + '" target="_blank" rel="noopener">' + ikLp(sosLp[x.id]) + '<span><b>' + h(x.t) + '</b><small>' + h(x.s) + '</small></span></a>'; }).join('') + '</div></div></section>' : '';
@@ -5490,7 +5504,7 @@ render = (function (asli) {
 })(render);
 function kartuAngkatanAdm(a, d) {
   var penuh = penuhKuota(a.info), pct = persenKuota(a.info);
-  var teksDaftar = a.fase === 'selesai' ? 'Angkatan ditutup' : (a.status === 'buka' ? (a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' : 'Pendaftar baru → antre') : a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf');
+  var teksDaftar = teksStatusDaftar(a);
   var warnaTitik = a.fase !== 'selesai' && a.status === 'buka' ? 'hijau' : (penuh ? 'oranye' : '');
   return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + (a.status === 'arsip' ? '<span class="chip">Diarsipkan</span>' : chipFase(a.fase)) + '</div>' +
     (a.periode && a.status !== 'arsip' && a.fase !== 'selesai' ? '<div style="margin-top:14px">' + garisWaktu(a.periode) + '</div>' : '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>') +

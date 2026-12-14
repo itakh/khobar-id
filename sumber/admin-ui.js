@@ -90,7 +90,7 @@ render = (function (asli) {
 })(render);
 function kartuAngkatanAdm(a, d) {
   var penuh = penuhKuota(a.info), pct = persenKuota(a.info);
-  var teksDaftar = a.fase === 'selesai' ? 'Angkatan ditutup' : (a.status === 'buka' ? (a.fase === 'menunggu' || a.fase === 'draf' ? 'Pendaftaran dibuka' : 'Pendaftar baru → antre') : a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf');
+  var teksDaftar = teksStatusDaftar(a);
   var warnaTitik = a.fase !== 'selesai' && a.status === 'buka' ? 'hijau' : (penuh ? 'oranye' : '');
   return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + (a.status === 'arsip' ? '<span class="chip">Diarsipkan</span>' : chipFase(a.fase)) + '</div>' +
     (a.periode && a.status !== 'arsip' && a.fase !== 'selesai' ? '<div style="margin-top:14px">' + garisWaktu(a.periode) + '</div>' : '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>') +
