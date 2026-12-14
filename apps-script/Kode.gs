@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.45.0';
+var VERSI = '1.46.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -149,7 +149,7 @@ function pulihkanNoWaMenu() {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function Galat(pesan, kode) { var e = new Error(pesan); e.galat = true; e.kode = kode || ''; return e; }
 
-var PUBLIK = { status: 1, setup: 1, daftar: 1, login: 1, sertifikatCek: 1, landing: 1, logKirim: 1 };
+var PUBLIK = { status: 1, setup: 1, daftar: 1, login: 1, sertifikatCek: 1, landing: 1, logKirim: 1, rekening: 1 };
 var AKSI = {};
 function jalankan_(aksi, d, token) {
   var f = AKSI[aksi];
@@ -2295,6 +2295,11 @@ function infoRekening_() {
   var p = pengaturan_();
   return { bank: p.bankNama, no: p.rekeningNo, nama: p.rekeningNama, qris: gambar_('qris'), kontakWa: p.kontakWa, danaNo: p.danaNo, danaNama: p.danaNama };
 }
+/** Publik: rekening pembayaran untuk halaman pemesanan buku (buku/sharaf/). Hanya data yang memang ditampilkan ke pembeli. */
+AKSI.rekening = function () {
+  var r = infoRekening_();
+  return { bank: r.bank, no: r.no, nama: r.nama, qris: r.qris, danaNo: r.danaNo, danaNama: r.danaNama };
+};
 /** Berkas (bukti transfer) disimpan di tab Berkas, dipecah per 40.000 karakter. */
 function simpanBerkas_(kunci, data) {
   hapusBaris_('Berkas', baca_('Berkas').filter(function (r) { return r.kunci === kunci; }));
