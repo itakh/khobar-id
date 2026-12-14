@@ -16,14 +16,16 @@
 /* ===== Ubah di sini bila harga/nomor berubah ===== */
 var BUKU = {
   judul: 'Pengantar Ilmu Sharaf · Edisi Lengkap',
-  hargaNormal: 89000,
-  hargaPO: 79000,       // isi 0 bila masa pre-order sudah selesai (harga kembali normal)
+  hargaNormal: 89000,   // cadangan; harga, tanggal PO, dan rekening diambil dari server (admin: Lainnya → Pesanan buku → Atur)
+  hargaPO: 79000,
   wa: '6281320984388',  // nomor admin pemesanan
   api: 'https://script.google.com/macros/s/AKfycbwh_vSq5Nq_M7Vu6DSsccxxdM6ow7V3NXmf_AUpLFc919io_JXWOwyaDGQSW1TF1sYsTA/exec'
 };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) BUKU.api = location.origin + '/exec'; /* uji lokal */
 </script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
 :root{--hijau:#095249;--tua:#06362F;--emas:#C8A24A;--emas2:#E8CC80;--krem:#F6EFDD;--teks:#1E2A28;--abu:#5E6B68;--garis:#E4E0D4;--latar:#FBF8F1}
 html{scroll-behavior:smooth}
 body{font-family:Poppins,system-ui,sans-serif;color:var(--teks);background:var(--latar);-webkit-font-smoothing:antialiased}
@@ -131,6 +133,16 @@ footer img{height:44px;display:block;margin:0 auto 8px}
 .melayang .tombol{padding:11px 16px;background:linear-gradient(180deg,#EBD08A,#C8A24A);color:var(--tua)}
 .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-150%);background:var(--tua);color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;z-index:9;transition:transform .25s}
 .toast.tampil{transform:translate(-50%,0)}
+.contoh-isi{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px -20px 0;padding:4px 20px 14px}
+.contoh-isi button{flex:0 0 58%;max-width:240px;scroll-snap-align:start;border:0;background:none;padding:0;cursor:zoom-in;text-align:left;font:500 12px Poppins,sans-serif;color:var(--abu)}
+.contoh-isi img{display:block;width:100%;aspect-ratio:760/1077;border-radius:3px;box-shadow:0 6px 18px rgba(30,42,40,.16);margin-bottom:8px;background:#fff}
+.lb .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:24px;cursor:pointer}
+.lb .nav.kiri{left:8px}.lb .nav.kanan{right:8px}.lb .ket-lb{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font-size:13px}
+.status-po{display:inline-block;margin-top:12px;font-size:12.5px;font-weight:500;color:#F3EBD6;border:1px solid rgba(232,204,128,.5);border-radius:30px;padding:6px 14px;background:rgba(6,54,47,.35)}
+.tutup-po{background:#FFF7E8;border:1px solid #F0DDB5;border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.55;color:#6B4E12;margin-top:16px}
+.sukses{text-align:center;padding:8px 4px}.sukses .ceklis{width:56px;height:56px;border-radius:50%;background:#E6F1EF;color:var(--hijau);display:grid;place-items:center;margin:0 auto 10px}
+.sukses h3{font-family:'Crimson Text',Georgia,serif;font-size:26px;color:var(--tua)}.sukses .no{display:inline-block;margin:8px 0 4px;font-weight:600;font-size:18px;letter-spacing:1px;color:var(--tua);background:#F4F0E6;border-radius:10px;padding:6px 14px}
+.sukses p{font-size:14px;color:var(--abu);line-height:1.6;margin-top:8px}
 .lb{position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:8;display:none;align-items:center;justify-content:center;padding:16px}
 .lb.tampil{display:flex}.lb img{max-width:100%;max-height:100%;border-radius:4px}
 @media (min-width:760px){.melayang{left:auto;right:24px;width:360px}}
@@ -146,6 +158,7 @@ footer img{height:44px;display:block;margin:0 auto 8px}
     <div class="eyebrow">BUKU BARU KHOBAR</div>
     <h1>Pengantar Ilmu Sharaf</h1>
     <div class="sub"><b>Edisi Lengkap</b> · Jilid 1 &amp; 2 dalam satu kitab</div>
+    <div class="status-po" id="statusPO" hidden></div>
     <div class="panggung" id="panggung"></div>
   </div>
   <div class="harga-hero"><div class="dalam">
@@ -191,9 +204,17 @@ footer img{height:44px;display:block;margin:0 auto 8px}
     </div>
   </section>
 
+  <section>
+    <h2>Intip isinya</h2>
+    <p class="ket">Beberapa halaman contoh. Ketuk untuk memperbesar, geser untuk melihat yang lain.</p>
+    <div class="contoh-isi" id="contohIsi"></div>
+  </section>
+
   <section id="pesan">
     <h2>Pesan bukunya</h2>
-    <p class="ket">Isi data di bawah, lalu ketuk tombol hijau. Pesanan Anda terkirim ke admin lewat WhatsApp.</p>
+    <p class="ket" id="ketPesan">Isi data di bawah, lalu ketuk tombol hijau. Admin akan mengirim invoice (harga buku + ongkir) ke WhatsApp Anda.</p>
+    <div class="tutup-po" id="tutupPO" hidden></div>
+    <div class="kartu" id="sukses" hidden></div>
     <form class="kartu" id="form" novalidate>
       <label for="nama">Nama penerima</label>
       <input id="nama" autocomplete="name" placeholder="Nama lengkap">
@@ -211,17 +232,18 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       <label for="cat">Catatan <small>(boleh kosong)</small></label>
       <input id="cat" placeholder="Mis. dikirim ke kantor">
       <div class="total"><span id="rinci">1 × Rp79.000</span><b id="total">Rp79.000</b></div>
-      <p class="catatan">Belum termasuk ongkos kirim. Admin akan membalas dengan total akhir (harga buku + ongkir) sebelum Anda membayar.</p>
-      <button class="tombol hijau penuh" type="submit" id="kirim"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3Z"/></svg>Pesan lewat WhatsApp</button>
+      <p class="catatan" id="catPacking">Belum termasuk ongkos kirim (J&amp;T) dan packing. Totalnya tertulis di invoice yang dikirim admin lewat WhatsApp.</p>
+      <button class="tombol hijau penuh" type="submit" id="kirim"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Kirim pesanan</button>
     </form>
   </section>
 
   <section id="bayar">
-    <h2>Cara pembayaran</h2>
+    <h2>Alur pemesanan</h2>
     <ol class="langkah">
       <li>Kirim pesanan lewat formulir di atas.</li>
-      <li>Admin membalas dengan total akhir termasuk ongkir.</li>
-      <li>Transfer ke salah satu rekening di bawah, lalu kirim bukti transfer ke WhatsApp admin.</li>
+      <li>Admin mengirim invoice ke WhatsApp Anda: harga buku, ongkir J&amp;T, dan packing.</li>
+      <li>Transfer sesuai invoice ke salah satu rekening di bawah, lalu kirim bukti transfernya di chat WhatsApp tersebut.</li>
+      <li>Setelah pembayaran diterima, Anda mendapat invoice lunas. Buku dikirim setelah masa cetak selesai<span id="estimasi"></span>; admin mengabari saat buku siap dikirim.</li>
     </ol>
     <div class="kartu" id="rekening"><p class="catatan" style="margin:0">Memuat nomor rekening…</p></div>
   </section>
@@ -242,20 +264,49 @@ footer img{height:44px;display:block;margin:0 auto 8px}
 
 <div class="melayang" id="melayang"><div><small id="mlLabel">Harga pre-order</small><b id="mlHarga"></b></div><a class="tombol" href="#pesan">Pesan sekarang</a></div>
 <div class="toast" id="toast"></div>
-<div class="lb" id="lb"><img alt=""></div>
+<div class="lb" id="lb"><img alt=""><button class="nav kiri" type="button" aria-label="Sebelumnya">‹</button><button class="nav kanan" type="button" aria-label="Berikutnya">›</button><div class="ket-lb"></div></div>
 
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var rp = function (n) { return 'Rp' + n.toLocaleString('id-ID'); };
-  var po = BUKU.hargaPO > 0, harga = po ? BUKU.hargaPO : BUKU.hargaNormal;
+  var rp = function (n) { return 'Rp' + Math.round(+n || 0).toLocaleString('id-ID'); };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var waUrl = function (teks) { return 'https://wa.me/' + BUKU.wa + (teks ? '?text=' + encodeURIComponent(teks) : ''); };
+  var api = function (aksi, data) {
+    return fetch(BUKU.api, { method: 'POST', body: JSON.stringify({ aksi: aksi, data: data || {} }), redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); });
+  };
+  /* keadaan: diisi dari server (bukuInfo); sebelum datang memakai cadangan BUKU */
+  var I = { judul: BUKU.judul, harga: BUKU.hargaNormal, hargaPO: BUKU.hargaPO, hargaBerlaku: BUKU.hargaPO || BUKU.hargaNormal, fase: 'buka', packing: 3000 };
+  var harga = I.hargaBerlaku, qty = 1;
 
-  /* harga */
-  $('hargaHero').innerHTML = '<small>' + (po ? 'HARGA PRE-ORDER' : 'HARGA') + '</small><div class="besar"><sup>Rp</sup>' + harga.toLocaleString('id-ID') + '</div>' +
-    (po ? '<div class="coret">Harga normal <s>' + rp(BUKU.hargaNormal) + '</s></div>' : '');
-  $('mlHarga').textContent = rp(harga); $('mlLabel').textContent = po ? 'Harga pre-order' : 'Harga';
-  if (!po) $('chipPO').style.display = 'none';
+  function tampilHarga() {
+    var po = I.fase === 'buka' && I.hargaPO > 0 && I.hargaPO < I.harga;
+    harga = I.hargaBerlaku;
+    $('hargaHero').innerHTML = '<small>' + (po ? 'HARGA PRE-ORDER' : 'HARGA') + '</small><div class="besar"><sup>Rp</sup>' + harga.toLocaleString('id-ID') + '</div>' +
+      (po ? '<div class="coret">Harga normal <s>' + rp(I.harga) + '</s></div>' : '');
+    $('mlHarga').textContent = rp(harga); $('mlLabel').textContent = po ? 'Harga pre-order' : 'Harga';
+    $('chipPO').style.display = I.fase === 'lewat' ? 'none' : '';
+    hitung();
+  }
+  function tampilFase() {
+    var st = $('statusPO'), tp = $('tutupPO'), f = $('form');
+    st.hidden = false;
+    if (I.fase === 'buka') {
+      var sisa = Math.ceil((I.poTutupMs - Date.now()) / 864e5);
+      st.textContent = I.poTutupMs ? (sisa <= 1 ? 'Hari terakhir pre-order · sampai pukul 23.59 WIB' : 'Pre-order sampai ' + I.poTutupLabel) : 'Pre-order dibuka';
+      tp.hidden = true; f.hidden = false;
+    } else if (I.fase === 'belum') {
+      st.textContent = 'Pre-order dibuka ' + I.poBukaLabel;
+      tp.hidden = false; tp.innerHTML = '<b>Pre-order dibuka ' + esc(I.poBukaLabel) + ' pukul 00.00 WIB.</b> Formulir pemesanan bisa diisi mulai saat itu.';
+      f.hidden = true;
+    } else {
+      st.textContent = 'Masa pre-order sudah berakhir';
+      tp.hidden = false; tp.innerHTML = '<b>Masa pre-order sudah berakhir.</b> Untuk menanyakan ketersediaan buku, silakan <a href="' + waUrl('Assalamu’alaikum, saya ingin bertanya tentang buku ' + I.judul + '.') + '" style="color:inherit;font-weight:600">hubungi admin KHOBAR lewat WhatsApp</a>.';
+      f.hidden = true; $('ketPesan').hidden = true;
+    }
+    $('estimasi').textContent = I.estimasi ? ' (perkiraan: ' + I.estimasi + ')' : '';
+    $('catPacking').innerHTML = 'Belum termasuk ongkos kirim (J&amp;T) dan packing ' + rp(I.packing) + '. Totalnya tertulis di invoice yang dikirim admin lewat WhatsApp.';
+  }
   $('waTeks').href = waUrl('Assalamu’alaikum, saya ingin bertanya tentang buku ' + BUKU.judul + '.');
 
   /* mockup buku 3D */
@@ -274,48 +325,69 @@ footer img{height:44px;display:block;margin:0 auto 8px}
   }
   gambarBuku(); addEventListener('resize', function () { clearTimeout(gambarBuku.t); gambarBuku.t = setTimeout(gambarBuku, 150); });
 
-  /* lightbox sampul */
-  document.querySelectorAll('[data-lb]').forEach(function (b) {
-    b.onclick = function () { $('lb').querySelector('img').src = b.getAttribute('data-lb'); $('lb').classList.add('tampil'); };
-  });
-  $('lb').onclick = function () { this.classList.remove('tampil'); };
+  /* contoh isi + lightbox (sampul & halaman contoh) */
+  var CONTOH = [['isi-1.webp', 'Daftar isi'], ['isi-2.webp', 'Peta rumus Bagian Satu'], ['isi-3.webp', 'Bab 17 · Fi’il Empat Huruf'], ['isi-4.webp', 'Rumus fi’il madhi & mudhari’'], ['isi-5.webp', 'Pengecualian & tabel contoh'], ['isi-6.webp', 'Ringkasan rumus']];
+  $('contohIsi').innerHTML = CONTOH.map(function (c, i) { return '<button type="button" data-isi="' + i + '"><img src="' + c[0] + '" alt="' + esc(c[1]) + '" loading="lazy">' + esc(c[1]) + '</button>'; }).join('');
+  var lb = $('lb'), lbDaftar = [], lbPos = 0;
+  function lbTampil() { lb.querySelector('img').src = lbDaftar[lbPos][0]; lb.querySelector('.ket-lb').textContent = lbDaftar[lbPos][1] + (lbDaftar.length > 1 ? ' · ' + (lbPos + 1) + '/' + lbDaftar.length : ''); lb.querySelectorAll('.nav').forEach(function (n) { n.hidden = lbDaftar.length < 2; }); }
+  function lbBuka(daftar, i) { lbDaftar = daftar; lbPos = i; lbTampil(); lb.classList.add('tampil'); }
+  document.querySelectorAll('[data-isi]').forEach(function (b) { b.onclick = function () { lbBuka(CONTOH, +b.getAttribute('data-isi')); }; });
+  var SAMPUL = [['depan.webp', 'Sampul depan'], ['belakang.webp', 'Sampul belakang']];
+  document.querySelectorAll('[data-lb]').forEach(function (b, i) { b.onclick = function () { lbBuka(SAMPUL, i); }; });
+  lb.onclick = function (e) {
+    if (e.target.classList.contains('kiri')) { lbPos = (lbPos + lbDaftar.length - 1) % lbDaftar.length; return lbTampil(); }
+    if (e.target.classList.contains('kanan')) { lbPos = (lbPos + 1) % lbDaftar.length; return lbTampil(); }
+    lb.classList.remove('tampil');
+  };
 
   /* jumlah & total */
-  var qty = 1;
-  function hitung() {
-    $('qty').textContent = qty; $('rinci').textContent = qty + ' × ' + rp(harga); $('total').textContent = rp(qty * harga);
-  }
+  function hitung() { $('qty').textContent = qty; $('rinci').textContent = qty + ' × ' + rp(harga); $('total').textContent = rp(qty * harga); }
   $('kurang').onclick = function () { if (qty > 1) { qty--; hitung(); } };
-  $('tambah').onclick = function () { if (qty < 99) { qty++; hitung(); } };
-  hitung();
+  $('tambah').onclick = function () { if (qty < 50) { qty++; hitung(); } };
+  tampilHarga();
 
-  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('tampil'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('tampil'); }, 2600); }
+  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('tampil'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('tampil'); }, 3200); }
 
-  /* kirim lewat WA */
+  /* kirim pesanan ke server */
   $('form').onsubmit = function (ev) {
     ev.preventDefault();
+    var tombol = $('kirim'); if (tombol.disabled) return;
     var nama = $('nama').value.trim(), hp = $('hp').value.trim(), alamat = $('alamat').value.trim(), cat = $('cat').value.trim();
     var bayar = document.querySelector('input[name=bayar]:checked').value, kurang = [];
-    [['nama', nama.length >= 2], ['hp', hp.replace(/\D/g, '').length >= 9], ['alamat', alamat.length >= 15]].forEach(function (c) {
+    [['nama', nama.length >= 2], ['hp', hp.replace(/\D/g, '').length >= 10], ['alamat', alamat.length >= 15]].forEach(function (c) {
       $(c[0]).classList.toggle('galat', !c[1]); if (!c[1]) kurang.push(c[0]);
     });
-    if (kurang.length) { $(kurang[0]).focus(); toast(kurang[0] === 'alamat' ? 'Mohon tulis alamat pengiriman lengkap.' : kurang[0] === 'hp' ? 'Mohon isi nomor WhatsApp.' : 'Mohon isi nama penerima.'); return; }
-    var teks = 'Assalamu’alaikum, saya ingin memesan buku *' + BUKU.judul + '*' + (po ? ' (pre-order)' : '') + '.\n\n' +
-      'Nama: ' + nama + '\nNo. WA: ' + hp + '\nJumlah: ' + qty + ' buku × ' + rp(harga) + ' = *' + rp(qty * harga) + '*\n' +
-      'Cara bayar: ' + bayar + '\nAlamat kirim:\n' + alamat + (cat ? '\n\nCatatan: ' + cat : '') +
-      '\n\nMohon info total dengan ongkir. Jazakumullahu khairan.';
-    location.href = waUrl(teks);
+    if (kurang.length) { $(kurang[0]).focus(); toast(kurang[0] === 'alamat' ? 'Mohon tulis alamat pengiriman lengkap.' : kurang[0] === 'hp' ? 'Mohon isi nomor WhatsApp yang aktif.' : 'Mohon isi nama penerima.'); return; }
+    var asli = tombol.innerHTML; tombol.disabled = true; tombol.textContent = 'Mengirim pesanan…';
+    var selesai = function () { tombol.disabled = false; tombol.innerHTML = asli; };
+    api('bukuPesan', { nama: nama, wa: hp, alamat: alamat, jumlah: qty, caraBayar: bayar, catatan: cat }).then(function (j) {
+      selesai();
+      if (!j || !j.ok) return toast((j && j.error) || 'Pesanan belum terkirim. Coba lagi.');
+      var d = j.data, kabar = 'Assalamu’alaikum, saya sudah memesan buku ' + I.judul + ' lewat halaman pemesanan.\nNo. pesanan: ' + d.no + '\nNama: ' + nama;
+      $('form').hidden = true; $('ketPesan').hidden = true;
+      var su = $('sukses'); su.hidden = false;
+      su.innerHTML = '<div class="sukses"><div class="ceklis"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>' +
+        '<h3>Jazakumullahu khairan</h3><div>Pesanan Anda sudah tercatat.</div><div class="no">' + esc(d.no) + '</div>' +
+        '<p>' + qty + ' buku × ' + rp(harga) + ' = <b>' + rp(d.total) + '</b> (belum termasuk ongkir dan packing).</p>' +
+        '<p>Admin KHOBAR akan mengirim <b>invoice</b> ke WhatsApp <b>' + esc(hp) + '</b>. Mohon simpan nomor <b>0813-2098-4388</b> agar pesannya mudah ditemukan, lalu kirim bukti transfer di chat tersebut.</p>' +
+        '<a class="tombol hijau penuh" style="margin-top:14px" href="' + waUrl(kabar) + '" target="_blank" rel="noopener">Kabari admin lewat WhatsApp</a>' +
+        '<p style="font-size:12.5px">Tidak wajib. Ketuk bila ingin invoice lebih cepat diproses.</p></div>';
+      su.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, function () {
+      selesai();
+      toast('Pesanan belum terkirim karena sinyal. Coba lagi, atau pesan langsung lewat WhatsApp admin.');
+    });
   };
   ['nama', 'hp', 'alamat'].forEach(function (id) { $(id).addEventListener('input', function () { this.classList.remove('galat'); }); });
 
-  /* rekening dari Pengaturan aplikasi KHOBAR */
-  function salinBtn(no) { return '<button class="salin" type="button" data-salin="' + no.replace(/"/g, '') + '">Salin</button>'; }
+  /* rekening */
+  function salinBtn(no) { return '<button class="salin" type="button" data-salin="' + esc(no) + '">Salin</button>'; }
   function tampilRek(r) {
     var h = '';
-    if (r && r.no) h += '<div class="rek"><div><div class="lbl">' + (r.bank || 'Bank Syariah Indonesia') + '</div><div class="no">' + r.no + '</div><div class="an">a.n. ' + (r.nama || '') + '</div></div>' + salinBtn(r.no) + '</div>';
-    if (r && r.danaNo) h += '<div class="rek"><div><div class="lbl">DANA</div><div class="no">' + r.danaNo + '</div><div class="an">a.n. ' + (r.danaNama || '') + '</div></div>' + salinBtn(r.danaNo) + '</div>';
-    if (r && r.qris) h += '<div class="qris"><div class="lbl" style="font-size:12px;font-weight:600;letter-spacing:1px;color:var(--emas)">QRIS</div><img src="' + r.qris + '" alt="QRIS"></div>';
-    if (!h) h = '<p class="catatan" style="margin:0">Nomor rekening akan dikirim admin bersama total akhir lewat WhatsApp.</p>';
+    if (r && r.no) h += '<div class="rek"><div><div class="lbl">' + esc(r.bank || 'Bank Syariah Indonesia') + '</div><div class="no">' + esc(r.no) + '</div><div class="an">a.n. ' + esc(r.nama || '') + '</div></div>' + salinBtn(r.no) + '</div>';
+    if (r && r.danaNo) h += '<div class="rek"><div><div class="lbl">DANA</div><div class="no">' + esc(r.danaNo) + '</div><div class="an">a.n. ' + esc(r.danaNama || '') + '</div></div>' + salinBtn(r.danaNo) + '</div>';
+    if (r && r.qris) h += '<div class="qris"><div class="lbl" style="font-size:12px;font-weight:600;letter-spacing:1px;color:var(--emas)">QRIS</div><img src="' + esc(r.qris) + '" alt="QRIS"></div>';
+    if (!h) h = '<p class="catatan" style="margin:0">Nomor rekening tertulis di invoice yang dikirim admin lewat WhatsApp.</p>';
     $('rekening').innerHTML = h;
     $('rekening').querySelectorAll('[data-salin]').forEach(function (b) {
       b.onclick = function () {
@@ -324,14 +396,15 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       };
     });
   }
-  fetch(BUKU.api, { method: 'POST', body: JSON.stringify({ aksi: 'rekening', data: {} }), redirect: 'follow', cache: 'no-store' })
-    .then(function (r) { return r.json(); })
-    .then(function (j) { tampilRek(j && j.ok ? j.data : null); })
-    .catch(function () { tampilRek(null); });
+  api('bukuInfo').then(function (j) {
+    if (!j || !j.ok) throw 0;
+    var d = j.data; Object.keys(d).forEach(function (k) { I[k] = d[k]; });
+    tampilHarga(); tampilFase(); tampilRek(d.rekening);
+  }).catch(function () { tampilFase(); tampilRek(null); });
 
   /* bilah melayang */
   var ml = $('melayang'), lihatPesan = false, lewatHero = false;
-  var atur = function () { ml.classList.toggle('tampil', lewatHero && !lihatPesan); };
+  var atur = function () { ml.classList.toggle('tampil', lewatHero && !lihatPesan && I.fase === 'buka'); };
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (e) { lewatHero = !e[0].isIntersecting; atur(); }).observe(document.querySelector('.harga-hero'));
     new IntersectionObserver(function (e) { lihatPesan = e.some(function (x) { return x.isIntersecting; }); atur(); }).observe($('pesan'));

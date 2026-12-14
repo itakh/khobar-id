@@ -24,7 +24,7 @@ function kirimFetch(aksi, data, token, ulang) {
       var err = new Error(msg); err.jenis = e && e.jenis ? e.jenis : e && e.name === 'AbortError' ? 'waktu' : 'jaringan'; throw err;
     });
 }
-var AKSI_BACA = { status: 1, bootstrap: 1, beranda: 1, riwayat: 1, materiBuka: 1, tesMulai: 1, adminRingkas: 1 };
+var AKSI_BACA = { status: 1, bootstrap: 1, beranda: 1, riwayat: 1, materiBuka: 1, tesMulai: 1, adminRingkas: 1, bukuInfo: 1, adminPesananBuku: 1 };
 /* Coba ulang otomatis saat server ramai (batas 30 permintaan bersamaan di Apps Script, atau antrean tulis penuh).
    Jeda makin panjang + acak, supaya permintaan yang datang serentak tidak kembali serentak.
    Permintaan tulis hanya diulang bila jelas belum diproses server: ditolak sebelum dijalankan (HTTP/halaman galat Google)
