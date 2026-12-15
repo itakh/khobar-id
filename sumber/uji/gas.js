@@ -46,8 +46,20 @@ function buat(opsi = {}) {
       getUuid: () => crypto.randomUUID(), formatDate: fmt,
       computeDigest: (alg, t) => Array.from(crypto.createHash('sha256').update(t, 'utf8').digest()),
       base64Encode: b => Buffer.from(Array.isArray(b) ? b.map(x => x & 255) : b).toString('base64'),
-      DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 }
-    }
+      DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 },
+      base64EncodeWebSafe: b => Buffer.from(typeof b === 'string' ? Buffer.from(b, 'utf8') : (Array.isArray(b) ? b.map(x => x & 255) : b)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
+      computeRsaSha256Signature: (t, key) => Array.from(crypto.createSign('RSA-SHA256').update(t).sign(key))
+    },
+    /* tiruan jaringan: opsi.fetch(url, params) → { kode, isi } (bawaan: token OAuth + FCM sukses) */
+    UrlFetchApp: (function () {
+      const jawab = (url, prm) => {
+        const r = (opsi.fetch || (u => /oauth2/.test(u) ? { kode: 200, isi: '{"access_token":"AKSES"}' } : { kode: 200, isi: '{"name":"ok"}' }))(url, prm || {});
+        (ctx.__fetch = ctx.__fetch || []).push({ url, prm });
+        return { getResponseCode: () => r.kode, getContentText: () => r.isi };
+      };
+      return { fetch: jawab, fetchAll: reqs => reqs.map(q => jawab(q.url, q)) };
+    })(),
+    ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => ({ timeBased: () => ({ everyHours: () => ({ create() {} }) }) }) }
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(__dirname + '/../../apps-script/Kode.gs', 'utf8'), ctx);

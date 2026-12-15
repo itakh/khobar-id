@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.48.0';
+var VERSI = '1.49.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -33,7 +33,8 @@ var TABEL = {
   PesanKirim: ['angkatan_id', 'kunci', 'jk', 'waktu'],
   Log: ['waktu', 'id_akun', 'angkatan', 'unit', 'langkah', 'status', 'pesan', 'perangkat', 'versi_tampilan'],
   Kendala: ['waktu', 'id_akun', 'angkatan', 'pilihan', 'isian', 'perangkat'],
-  PesananBuku: ['id', 'no', 'waktu', 'nama', 'no_wa', 'alamat', 'jumlah', 'harga', 'ongkir', 'packing', 'total', 'cara_bayar', 'catatan', 'status', 'invoice_pada', 'lunas_pada', 'dikirim_pada', 'selesai_pada', 'catatan_admin']
+  PesananBuku: ['id', 'no', 'waktu', 'nama', 'no_wa', 'alamat', 'jumlah', 'harga', 'ongkir', 'packing', 'total', 'cara_bayar', 'catatan', 'status', 'invoice_pada', 'lunas_pada', 'dikirim_pada', 'selesai_pada', 'catatan_admin'],
+  Notif: ['token', 'akun_id', 'perangkat', 'dibuat_pada', 'terakhir', 'aktif']
 };
 /* Tabel yang jarang berubah: disimpan sementara di cache (dibersihkan otomatis saat Sheet diedit). */
 var TABEL_TETAP = ['Kelas', 'Unit', 'Soal', 'Angkatan', 'Pengaturan'];
@@ -1201,6 +1202,7 @@ function onOpen() {
     .addItem('Periksa & perbaiki format nomor WA', 'perbaikiNoWaMenu')
     .addItem('Pulihkan nomor WA dari salinan versi lama…', 'pulihkanNoWaMenu')
     .addItem('Rampingkan data…', 'rampingkanDataMenu')
+    .addItem('Pasang pengingat otomatis (notifikasi HP)', 'pasangPengingatMenu')
     .addToUi();
 }
 function bersihkanCacheMenu() { bersihkanCache(); SpreadsheetApp.getActive().toast('Perubahan di Sheet sudah berlaku di aplikasi.', 'KHOBAR'); }
@@ -2315,6 +2317,147 @@ AKSI.rekening = function () {
   var r = infoRekening_();
   var dana = String(r.danaNo || '').trim(); if (/^8\d{8,13}$/.test(dana)) dana = '0' + dana; /* nomor HP yang terbaca angka oleh Sheet kehilangan 0 di depan */
   return { bank: r.bank, no: r.no, nama: r.nama, qris: r.qris, danaNo: dana, danaNama: r.danaNama };
+};
+/* ================= notifikasi HP (Web Push lewat Firebase Cloud Messaging) =================
+   Permintaan Ustadz (15 Des 2026). Peserta mengaktifkan di aplikasi → token disimpan di tab Notif.
+   Kunci rahasia akun layanan Firebase disimpan di Script Properties `FCM_SA` (isi file .json), TIDAK di repo.
+   Pengingat otomatis: pemicu tiap jam → `pengingatOtomatis` (pagi 08.xx: bab baru terbuka; malam 19.xx: satu pesan terpenting
+   — kelas dimulai besok / masa percobaan / batas 3 hari lagi / bab hari ini belum selesai). Maks. 2 notifikasi otomatis per hari.
+   Admin: pengumuman manual ke satu angkatan (adminNotifKirim). */
+var URL_APLIKASI = 'https://itakh.github.io/khobar-id/';
+function fcmSA_() { var t = PropertiesService.getScriptProperties().getProperty('FCM_SA'); if (!t) return null; try { return JSON.parse(t); } catch (e) { return null; } }
+function b64url_(x) { return Utilities.base64EncodeWebSafe(x).replace(/=+$/, ''); }
+function fcmAkses_() {
+  var c = CacheService.getScriptCache(), ada = c.get('fcm_akses'); if (ada) return ada;
+  var sa = fcmSA_(); if (!sa || !sa.private_key || !sa.client_email) throw Galat('Notifikasi belum disiapkan: isi FCM_SA di Script Properties.', 'FCM');
+  var kini = Math.floor(Date.now() / 1000);
+  var isi = b64url_(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64url_(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: kini, exp: kini + 3600 }));
+  var jwt = isi + '.' + b64url_(Utilities.computeRsaSha256Signature(isi, sa.private_key));
+  var r = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }, muteHttpExceptions: true });
+  var j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  if (!j.access_token) throw Galat('Gagal masuk ke Firebase: ' + (j.error_description || j.error || r.getResponseCode()), 'FCM');
+  c.put('fcm_akses', j.access_token, 3000);
+  return j.access_token;
+}
+/** Kirim banyak notifikasi sekaligus. daftar: [{token, judul, isi, url, tag}]. Token yang sudah mati ditandai aktif = N. */
+function kirimNotif_(daftar) {
+  if (!daftar.length) return { terkirim: 0, gagal: 0, mati: 0 };
+  var akses = fcmAkses_(), sa = fcmSA_(), alamat = 'https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send';
+  var hasil = { terkirim: 0, gagal: 0, mati: 0 }, mati = [];
+  for (var i = 0; i < daftar.length; i += 50) {
+    var bag = daftar.slice(i, i + 50);
+    var res = UrlFetchApp.fetchAll(bag.map(function (m) {
+      return { url: alamat, method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + akses }, muteHttpExceptions: true,
+        payload: JSON.stringify({ message: { token: m.token, data: { judul: String(m.judul || 'KHOBAR'), isi: String(m.isi || ''), url: String(m.url || URL_APLIKASI), tag: String(m.tag || 'khobar') },
+          webpush: { headers: { Urgency: 'high', TTL: '43200' } } } }) };
+    }));
+    res.forEach(function (r, k) {
+      var kode = r.getResponseCode();
+      if (kode === 200) hasil.terkirim++;
+      else if (kode === 404 || (kode === 400 && /registration token|UNREGISTERED|not a valid FCM/i.test(r.getContentText()))) { hasil.mati++; mati.push(bag[k].token); }
+      else hasil.gagal++;
+    });
+  }
+  if (mati.length) kunciTulis_(function () {
+    baca_('Notif', true).forEach(function (n) { if (mati.indexOf(n.token) >= 0 && n.aktif !== 'N') ubah_('Notif', n, { aktif: 'N' }); });
+  });
+  return hasil;
+}
+function tokenAkun_() {
+  var o = {};
+  baca_('Notif').forEach(function (n) { if (n.aktif !== 'N' && n.token) (o[n.akun_id] = o[n.akun_id] || []).push(String(n.token)); });
+  return o;
+}
+AKSI.notifDaftar = function (d, saya) {
+  var token = teks_(d.token);
+  if (token.length < 20 || token.length > 4096) throw Galat('Token notifikasi tidak valid.');
+  var baru = kunciTulis_(function () {
+    var ada = baca_('Notif', true).filter(function (n) { return n.token === token; })[0], kini = Date.now();
+    if (ada) { ubah_('Notif', ada, { akun_id: saya.id, aktif: 'Y', terakhir: kini, perangkat: teks_(d.perangkat).slice(0, 120) || ada.perangkat }); return false; }
+    tambah_('Notif', { token: token, akun_id: saya.id, perangkat: teks_(d.perangkat).slice(0, 120), dibuat_pada: kini, terakhir: kini, aktif: 'Y' });
+    return true;
+  });
+  var uji = null;
+  if (d.uji && fcmSA_()) { try { uji = kirimNotif_([{ token: token, judul: 'Pengingat KHOBAR aktif', isi: 'Kabar bab baru dan pengingat belajar akan muncul di sini, in syaa Allah.', tag: 'uji' }]); } catch (e) { uji = { galat: e.message }; } }
+  return { baru: baru, uji: uji };
+};
+AKSI.notifHapus = function (d, saya) {
+  var token = teks_(d.token);
+  kunciTulis_(function () { baca_('Notif', true).forEach(function (n) { if (n.token === token && n.akun_id === saya.id && n.aktif !== 'N') ubah_('Notif', n, { aktif: 'N' }); }); });
+  return true;
+};
+/** Satu pesan pengingat untuk satu peserta, atau null. st = hitung_(p). */
+function pesanPengingat_(st, slot, tgl, kini) {
+  var per = st.periode; if (!per || st.p.uji || STATUS_IKUT.indexOf(st.status) < 0) return null;
+  var hariIni = st.units.filter(function (u) { return !u.pemanasan && u.wajib && u.rilisTgl === tgl; });
+  var namaMateri = function (u) { return 'Bab ' + u.bab + (u.judul && !/^bab\s*\d+$/i.test(u.judul) ? ' · ' + u.judul : ''); };
+  if (slot === 'pagi') {
+    if (st.fase !== 'aktif' && st.fase !== 'toleransi') return null;
+    var m = hariIni.filter(function (u) { return u.tipe === 'materi'; })[0];
+    if (m) return { judul: namaMateri(m) + ' sudah terbuka', isi: 'Simak materinya hari ini, lalu kerjakan tes hariannya. Semangat!', tag: 'bab-' + m.bab };
+    var t = hariIni.filter(function (u) { return u.tipe === 'tes_pekanan' || u.tipe === 'ujian'; })[0];
+    if (t) return { judul: t.nama + ' sudah dibuka', isi: 'Kerjakan sebelum masa belajar berakhir. Bismillah.', tag: t.tipe };
+    return null;
+  }
+  if (st.fase === 'menunggu' && per.mulai === geser_(tgl, 1)) return { judul: 'Kelas dimulai besok', isi: 'Bab 1 terbuka besok pukul ' + String(st.aturan.jam_rilis).replace(':', '.') + ' WIB. Bismillah, sampai jumpa di kelas.', tag: 'mulai' };
+  if (st.fase !== 'aktif' && st.fase !== 'toleransi') return null;
+  var jp = st.angkatan ? jadwalPercobaan_(st.angkatan) : null;
+  var adaTes = st.units.some(function (u) { return u.tipe === 'tes_harian' && u.dikerjakan > 0; });
+  if (jp && st.fase === 'aktif' && kini >= jp.peringatanMs && kini <= jp.batasMs && !adaTes)
+    return { judul: 'Masa percobaan berakhir ' + labelTgl_(jp.batas, true).replace(/ \d{4}$/, ''), isi: 'Anda belum mengerjakan satu pun tes harian. Cukup satu tes harian agar tetap di kelas.', tag: 'percobaan' };
+  var batas = st.fase === 'aktif' ? per.normal : per.tol;
+  if (batas === geser_(tgl, 3) && st.status !== 'lulus') return { judul: (st.fase === 'aktif' ? 'Masa belajar' : 'Masa toleransi') + ' tinggal 3 hari', isi: 'Selesaikan materi dan tes yang tersisa sebelum ' + labelTgl_(batas, true).replace(/ \d{4}$/, '') + '.', tag: 'batas' };
+  var belum = hariIni.filter(function (u) { return u.tipe !== 'kuis_latihan' && !u.selesai; })[0];
+  if (belum) return { judul: (belum.tipe === 'materi' ? namaMateri(belum) : belum.nama) + ' belum selesai', isi: 'Masih ada waktu malam ini. Sedikit demi sedikit, lama-lama menjadi bukit.', tag: 'malam-' + (belum.bab || belum.tipe) };
+  return null;
+}
+/** Dijalankan pemicu tiap jam. Pagi = pukul 08.xx WIB, malam = 19.xx WIB; tiap slot sekali sehari. */
+function pengingatOtomatis() {
+  var kini = Date.now(), jam = new Date(kini + JAM_WIB).getUTCHours(), slot = jam === 8 ? 'pagi' : jam === 19 ? 'malam' : '';
+  if (!slot || !fcmSA_()) return null;
+  var tgl = tglDariMs_(kini), props = PropertiesService.getScriptProperties(), kunci = 'notif_' + tgl + '_' + slot;
+  if (props.getProperty(kunci)) return null;
+  props.setProperty(kunci, String(kini));
+  return kirimPengingat_(slot, tgl, kini);
+}
+function kirimPengingat_(slot, tgl, kini) {
+  MEMO = {};
+  var tok = tokenAkun_(), daftar = [];
+  if (!Object.keys(tok).length) return { terkirim: 0, peserta: 0 };
+  var n = 0;
+  baca_('Pendaftaran').forEach(function (p) {
+    if (!tok[p.akun_id] || STATUS_IKUT.indexOf(p.status) < 0 || p.uji) return;
+    var st; try { st = hitung_(p, { tanpaSimpan: true }); } catch (e) { return; }
+    var m = pesanPengingat_(st, slot, tgl, kini); if (!m) return;
+    n++;
+    tok[p.akun_id].forEach(function (t) { daftar.push({ token: t, judul: m.judul, isi: m.isi, url: URL_APLIKASI, tag: m.tag }); });
+  });
+  var h = kirimNotif_(daftar); h.peserta = n;
+  return h;
+}
+function pasangPengingatMenu() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'pengingatOtomatis') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('pengingatOtomatis').timeBased().everyHours(1).create();
+  var ok = !!fcmSA_();
+  SpreadsheetApp.getUi().alert('Pengingat otomatis', 'Pemicu tiap jam sudah dipasang.' + (ok ? ' Notifikasi dikirim sekitar pukul 08.00 dan 19.00 WIB.' : '\n\nCatatan: FCM_SA belum diisi di Script Properties, jadi belum ada yang terkirim.'), SpreadsheetApp.getUi().ButtonSet.OK);
+}
+AKSI.adminNotifInfo = function (d, saya) {
+  wajibAdmin_(saya);
+  var tok = tokenAkun_(), ps = baca_('Pendaftaran').filter(function (p) { return p.angkatan_id === d.id && STATUS_IKUT.indexOf(p.status) >= 0 && !p.uji; });
+  var pemicu = false; try { pemicu = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'pengingatOtomatis'; }); } catch (e) { pemicu = null; }
+  return { siap: !!fcmSA_(), pemicu: pemicu, peserta: ps.length, aktif: ps.filter(function (p) { return tok[p.akun_id]; }).length };
+};
+AKSI.adminNotifKirim = function (d, saya) {
+  wajibAdmin_(saya);
+  var judul = teks_(d.judul).slice(0, 80), isi = teks_(d.isi).slice(0, 240);
+  if (judul.length < 3) throw Galat('Isi judul pengumuman.');
+  var tok = tokenAkun_(), daftar = [];
+  var ps = baca_('Pendaftaran').filter(function (p) { return p.angkatan_id === d.id && STATUS_IKUT.indexOf(p.status) >= 0 && !p.uji && tok[p.akun_id]; });
+  var akun = {}; ps.forEach(function (p) { akun[p.akun_id] = 1; });
+  if (d.ujiSaya) { akun = {}; akun[saya.id] = 1; if (!tok[saya.id]) throw Galat('Notifikasi belum diaktifkan di HP Anda. Aktifkan dulu di Profil.'); }
+  Object.keys(akun).forEach(function (a) { tok[a].forEach(function (t) { daftar.push({ token: t, judul: judul, isi: isi, url: URL_APLIKASI, tag: 'umum-' + Date.now() }); }); });
+  var h = kirimNotif_(daftar); h.peserta = Object.keys(akun).length;
+  return h;
 };
 /* ================= penjualan buku (pre-order) =================
    Alur (Ustadz, 14 Des 2026): pembeli mengisi formulir di buku/sharaf/ → tercatat "baru" → admin mengisi ongkir, mengirim
