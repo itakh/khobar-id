@@ -2073,7 +2073,7 @@ function bukaUnit(id) {
   catatLog('buka_unit', 'ok', u.nama, u.id);
   if (u.tipe === 'materi') return bukaMateri(u);
   if (u.tipe === 'kuis_latihan') return lembarKuis(u);
-  if (u.sisa === 0) return lembarHasilUnit(u);
+  if (u.sisa === 0) return lembarPembahasan(S.pid, u); /* kesempatan habis: jawaban tiap pengerjaan, kunci & pembahasan */
   mulaiTes(u);
 }
 function lembarHasilUnit(u) {

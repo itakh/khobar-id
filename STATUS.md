@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.48.0**, tampilan `khobar-online-1.54.0` (14 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.48.0**, tampilan `khobar-online-1.54.1` (15 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 15 Des 2026, Claude (claude.ai) — PERBAIKAN (laporan Ustadz): tes yang 2 kesempatannya habis, bila dibuka lagi dari Materi & Tes, hanya menampilkan nilai tanpa hasil evaluasi. Sebabnya `bukaUnit` (app.js) masih memanggil `lembarHasilUnit` saat `sisa === 0`, jadi pembahasan hanya bisa dibuka dari tombol di layar hasil sesaat setelah mengirim. Kini langsung `lembarPembahasan` (pilihan Ke-1/Ke-2, jawaban, kunci, pembahasan). Syarat pembahasan di server tidak berubah. Setelah masa angkatan ditutup tetap hanya nilai (unit terkunci di server). Uji `e2e41` (5 OK). Tampilan `khobar-online-1.54.1`; **Kode.gs perlu dipasang ulang? TIDAK**; tidak ada sisa.
 
 - 14 Des 2026, Claude (claude.ai) — **Penjualan buku pre-order** (alur disederhanakan Ustadz): pembeli mengisi formulir di `buku/sharaf/` → aksi publik `bukuPesan` mencatat di tab baru **PesananBuku** (no. `SHF-0001` …, status `baru`; ketuk ganda < 10 menit dengan data sama tidak tercatat dua kali; hanya diterima selama masa PO). Admin: **Lainnya → Penjualan → Pesanan buku** (`sumber/buku.js`): angka (pesanan, lunas, uang masuk), tab Baru/Invoice/Lunas/Dikirim/Semua, lembar pesanan: isi ongkir J&T (+ packing) → Unduh invoice (PNG, kanvas) + tombol WA berisi rincian & rekening (mengetuknya = status `invoice`) → Tandai lunas → Unduh invoice LUNAS + WA "mohon tunggu masa cetak" → WA "buku siap dikirim, mohon kabari bila sampai" (= status `dikirim`) → Paket sudah sampai (`selesai`); Ubah data, Batalkan/Pulihkan. **Atur** (adminBukuAtur → tab Pengaturan `buku_*`): judul, harga PO/normal, tanggal PO buka/tutup (bawaan 15–21 Des 2026), packing (bawaan 3.000), perkiraan selesai cetak. Server: `bukuInfo` (publik: harga berlaku, fase belum/buka/lewat, rekening), `bukuPesan`, `adminPesananBuku`, `adminPesananUbah`, `adminBukuAtur`; `AKSI.rekening` menambah 0 di depan nomor DANA yang terbaca angka. Landing buku: harga/tanggal/rekening dari `bukuInfo`, formulir tertutup sebelum/sesudah PO, layar sukses dengan no. pesanan, bagian **Intip isinya** (6 halaman contoh `isi-1..6.webp`: daftar isi, peta rumus, Bab 17 ×3, ringkasan rumus), lightbox geser. **Kartu promosi** di Beranda peserta (di bawah sapaan) hanya selama PO. Ongkir otomatis (RajaOngkir) dan unggah bukti transfer TIDAK dibuat (keputusan Ustadz: bukti lewat WA). Uji `uji/uji17.js` (20 OK), `e2e40` (10 OK). **Kode.gs 1.48.0**, tampilan `khobar-online-1.54.0`; **Kode.gs perlu dipasang ulang? YA** (tanpa itu formulir buku gagal dan menu Pesanan buku galat).
 
