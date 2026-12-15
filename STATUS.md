@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.48.0**, tampilan `khobar-online-1.54.1` (15 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.48.0**, tampilan `khobar-online-1.55.0` (15 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 15 Des 2026, Claude (claude.ai) — **Tombol Pasang aplikasi** (`sumber/pasang.js`): menangkap `beforeinstallprompt` → di Chrome/Edge/Samsung Internet Android tombol langsung memunculkan jendela Instal bawaan; di peramban dalam WhatsApp/Instagram/Facebook (Android) lembar dengan tombol **Buka di Chrome** (tautan `intent://…package=com.android.chrome`); di iPhone/iPad lembar langkah bergambar (Bagikan → Tambahkan ke Layar Utama → Tambah), di Chrome/IG iPhone: salin tautan → buka Safari; Android tanpa prompt: langkah ⋮ → Instal aplikasi. Tempat: layar Masuk (tombol di bawah kartu), Beranda peserta (kartu sebelum angka, "Nanti saja" = 7 hari, kunci `kho_pasang_nanti`), Profil (baris sebelum Keluar). Semua tersembunyi bila sudah berjalan sebagai aplikasi (display-mode standalone); `appinstalled` → toast. Uji `e2e41` (10 OK). Tampilan `khobar-online-1.55.0`; **Kode.gs perlu dipasang ulang? tidak**.
 
 - 15 Des 2026, Claude (claude.ai) — PERBAIKAN (laporan Ustadz): tes yang 2 kesempatannya habis, bila dibuka lagi dari Materi & Tes, hanya menampilkan nilai tanpa hasil evaluasi. Sebabnya `bukaUnit` (app.js) masih memanggil `lembarHasilUnit` saat `sisa === 0`, jadi pembahasan hanya bisa dibuka dari tombol di layar hasil sesaat setelah mengirim. Kini langsung `lembarPembahasan` (pilihan Ke-1/Ke-2, jawaban, kunci, pembahasan). Syarat pembahasan di server tidak berubah. Setelah masa angkatan ditutup tetap hanya nilai (unit terkunci di server). Uji `e2e41` (5 OK). Tampilan `khobar-online-1.54.1`; **Kode.gs perlu dipasang ulang? TIDAK**; tidak ada sisa.
 

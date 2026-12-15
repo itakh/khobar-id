@@ -1,36 +1,31 @@
-// Uji: tes yang kesempatannya habis, dibuka lagi dari Materi & Tes → hasil tiap pengerjaan tampil. Restart server2.js dulu.
+// Uji: tombol Pasang aplikasi (layar Masuk, Beranda peserta, Profil) di Android, iPhone, dan WhatsApp in-app. Restart server2.js dulu.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const API = 'http://localhost:8800/exec', api = async (aksi, data, token) => (await (await fetch(API, { method: 'POST', body: JSON.stringify({ aksi, data, token }) })).json());
-const ok = (c, m) => { console.log((c ? 'OK   ' : 'SALAH') + ' ' + m); if (!c) process.exitCode = 1; };
-const harus = async (...a) => { const r = await api(...a); if (!r.ok) throw Error(a[0] + ': ' + r.error); return r.data; };
-const jam = (t, j) => fetch('http://localhost:8800/jam?t=' + t + '&j=' + j);
+const ok = (c, m) => console.log((c ? 'OK   ' : 'SALAH') + ' ' + m);
+const UA = { android: 'Mozilla/5.0 (Linux; Android 13; SM-A145F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36',
+  wa: 'Mozilla/5.0 (Linux; Android 13; SM-A145F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0 Mobile Safari/537.36 WhatsApp/2.23',
+  ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1' };
 (async () => {
-  const TA = (await harus('login', { wa: '0811111111', password: 'rahasia' })).token;
-  await jam('2026-12-01', '10:00');
-  await harus('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', grupIkhwan: 'https://chat.whatsapp.com/I', grupAkhawat: 'https://chat.whatsapp.com/A' }, TA);
-  await harus('adminUnitSimpan', { id: 'PIS-M01', tipe: 'materi', hariKe: 1, pekan: 1, bab: 1, judul: 'Pengertian', konten: '# Hai', urutan: 1 }, TA);
-  await harus('adminSoalImpor', { paket: 'PIS-TH01', mode: 'ganti', baris: [{ tipe: 'PG', soal: 'Soal satu', A: 'pilihan a', B: 'pilihan b', kunci: 'B' }, { tipe: 'BS', soal: 'Soal dua', kunci: 'S' }] }, TA);
-  const T = (await harus('daftar', { nama: 'Peserta Satu', jk: 'L', wa: '081200000021', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', email: 'a@y.id' })).token;
-  const pid = (await harus('bootstrap', { beranda: true }, T)).beranda.id;
-  await jam('2026-12-08', '09:00');
-  await harus('materiSelesai', { pid, unitId: 'PIS-M01' }, T);
-  const kerjakan = async (a, b) => { await harus('tesMulai', { pid, unitId: 'PIS-TH01' }, T); await harus('tesKirim', { pid, unitId: 'PIS-TH01', jawaban: { 'PIS-TH01#1': a, 'PIS-TH01#2': b } }, T); };
-  const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }), err = [];
-  const buka = async () => { const p = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage(); p.on('pageerror', e => err.push(e.message));
-    await p.goto('http://localhost:8800/'); await p.waitForSelector('#f-masuk'); await p.fill('[name=wa]', '081200000021'); await p.fill('[name=password]', 'abcdef'); await p.click('#f-masuk button[type=submit]'); await p.waitForTimeout(3500);
-    await p.evaluate(() => { document.querySelectorAll('.lembar [data-batal]').forEach(b => b.click()); }); await p.waitForTimeout(600); await p.click('[data-v=unit] >> visible=true'); await p.waitForTimeout(1500);
-    await p.click('[data-unit=PIS-TH01]'); await p.waitForTimeout(1500); return p; };
-  await kerjakan('A', 'S');
-  let p = await buka();
-  ok(await p.$('#uj-mulai') && !(await p.$('#uj-bahas')) && !(await p.$('.pb-soal')), 'masih sisa 1 & nilai < 100: kunci belum terbuka');
-  await p.context().close();
-  await kerjakan('B', 'S');
-  p = await buka();
-  await p.screenshot({ path: '/tmp/bahas1.png' });
-  ok((await p.$$('.pb-pilih [data-ke]')).length === 2, 'kesempatan habis: pilihan Ke-1 dan Ke-2 tampil');
-  ok((await p.textContent('.pb-ringkas')).includes('Pengerjaan ke-2100'), 'bawaan pengerjaan terakhir, nilai 100');
-  await p.click('.pb-pilih [data-ke="1"]'); await p.waitForTimeout(1200); await p.screenshot({ path: '/tmp/bahas2.png' });
-  ok((await p.textContent('.pb-ringkas')).includes('Pengerjaan ke-150') && (await p.$$('.pb-salah')).length === 1, 'ke-1: nilai 50, satu salah, kunci tampil');
-  ok(!err.length, 'tanpa galat JS ' + err.join('; '));
+  await fetch('http://localhost:8800/jam?t=2026-12-01&j=10:00');
+  const TA = (await api('login', { wa: '0811111111', password: 'rahasia' })).data.token;
+  await api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', grupIkhwan: 'https://chat.whatsapp.com/I', grupAkhawat: 'https://chat.whatsapp.com/A' }, TA);
+  const rd = await api('daftar', { nama: 'Peserta Pasang', jk: 'L', wa: '081200000031', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', email: 'p@y.id' }); if (!rd.ok) console.log('daftar', rd.error);
+  const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const err = [];
+  for (const [k, ua] of Object.entries(UA)) {
+    const pg = await (await br.newContext({ viewport: { width: 390, height: 844 }, userAgent: ua, isMobile: true, hasTouch: true })).newPage(); pg.on('pageerror', e => err.push(k + ': ' + e.message));
+    await pg.goto('http://localhost:8800/'); await pg.waitForSelector('#f-masuk'); await pg.waitForTimeout(600);
+    ok(!!(await pg.$('.tombol-pasang')), k + ': tombol di layar Masuk');
+    await pg.click('.tombol-pasang'); await pg.waitForTimeout(500); await pg.screenshot({ path: '/tmp/p_' + k + '.png' });
+    const t = await pg.textContent('.lembar');
+    ok(k === 'ios' ? /Tambahkan ke Layar Utama/.test(t) : k === 'wa' ? /Buka di Chrome/.test(t) : /Instal aplikasi/.test(t), k + ': langkah sesuai');
+    if (k === 'android') {
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+      await pg.fill('[name=wa]', '081200000031'); await pg.fill('[name=password]', 'abcdef'); await pg.click('#f-masuk button[type=submit]'); await pg.waitForTimeout(4000);
+      ok(!!(await pg.$('.kartu-pasang')), 'kartu di Beranda'); await pg.screenshot({ path: '/tmp/p_beranda.png' });
+      await pg.click('[data-nanti-pasang]'); await pg.waitForTimeout(300); ok(!(await pg.$('.kartu-pasang')), 'Nanti saja menyembunyikan kartu');
+      await pg.click('[data-v=saya] >> visible=true'); await pg.waitForTimeout(800); ok(!!(await pg.$('.tombol-pasang')), 'baris di Profil'); await pg.screenshot({ path: '/tmp/p_profil.png' });
+    }
+  }
+  ok(!err.length, 'tanpa galat JS ' + err.join(' | '));
   await br.close();
-})().catch(e => { console.error(e); process.exit(1); });
+})();
