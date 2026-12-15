@@ -5,7 +5,7 @@
    kunci akun layanan (rahasia) hanya di Script Properties FCM_SA. */
 var FIREBASE_CFG = { apiKey: 'AIzaSyA_2t_0kwPSvMIiYXtJm78IHcXdbaajL9c', authDomain: 'khobar-online.firebaseapp.com', projectId: 'khobar-online',
   storageBucket: 'khobar-online.firebasestorage.app', messagingSenderId: '61683050283', appId: '1:61683050283:web:ef7a05c8e4f5cf90be076e' };
-var VAPID_KEY = ''; /* Web Push certificate (Firebase → Project settings → Cloud Messaging). Kosong = fitur disembunyikan. */
+var VAPID_KEY = 'BJljc3TDIoBa3Z85d0cRyoQiDNvdN7NXSV8ujK1kcfV-YQEBlkrVqQMt_sutD3T3Cm_prr7co1ixJohimFn_Pl0'; /* Web Push certificate (Firebase → Project settings → Cloud Messaging). Kosong = fitur disembunyikan. */
 var FB_VERSI = '10.12.2';
 IK.lonceng = IK.lonceng || '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>';
 var NOTIF = { m: null };
