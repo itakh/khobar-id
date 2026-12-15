@@ -71,24 +71,6 @@ function bolehTawarPasang() {
   var nanti = +store.get('kho_pasang_nanti') || 0;
   return Date.now() - nanti > 7 * 864e5;
 }
-/* Beranda peserta: kartu sesudah "Hari ini" (sebelum angka), atau sesudah sapaan bila belum ikut kelas */
-VIEW.beranda = (function (asli) {
-  return function (el) {
-    asli(el);
-    if (isAdmin() || !bolehTawarPasang() || !jenisPeramban().hp && !PASANG.prompt) return;
-    var n = 0, tempel = function () {
-      if (!document.body.contains(el) || $('.kartu-pasang', el)) return;
-      var stat = $('.stat-grid', el), sapa = $('.sapa', el);
-      if (!stat && !sapa) { if (n++ < 20) setTimeout(tempel, 250); return; }
-      if (stat) stat.insertAdjacentHTML('beforebegin', htmlKartuPasang());
-      else ($('.promo-buku', el) || sapa).insertAdjacentHTML('afterend', htmlKartuPasang());
-      var k = $('.kartu-pasang', el);
-      $('[data-pasang]', k).onclick = pasangAplikasi;
-      $('[data-nanti-pasang]', k).onclick = function () { store.set('kho_pasang_nanti', String(Date.now())); k.remove(); };
-    };
-    tempel();
-  };
-})(VIEW.beranda);
 /* Profil: baris tetap (selama belum terpasang) */
 VIEW.saya = (function (asli) {
   return function (el) {

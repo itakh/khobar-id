@@ -250,37 +250,40 @@ function ambilBukuInfo() {
 }
 function kartuPromoBuku(b) {
   var sisa = Math.ceil((b.poTutupMs - kini()) / 864e5);
-  return '<a class="kartu promo-buku" href="' + URL_BUKU + '" target="_blank" rel="noopener"><img src="' + URL_BUKU + 'depan.webp" alt="" loading="lazy">' +
+  return '<div class="promo-buku"><a class="pb-sampul" href="' + URL_BUKU + '" target="_blank" rel="noopener" aria-label="Lihat buku"><img src="' + URL_BUKU + 'depan.webp" alt="" loading="lazy"></a>' +
     '<span class="pb-isi"><small>PRE-ORDER BUKU BARU</small><b>' + h(b.judul) + '</b>' +
     '<span class="pb-harga">' + rupiah(b.hargaBerlaku) + (b.harga > b.hargaBerlaku ? ' <s>' + rupiah(b.harga) + '</s>' : '') + '</span>' +
-    '<span class="pb-kaki">' + (sisa <= 1 ? 'Hari terakhir PO' : 'PO sampai ' + h(b.poTutupLabel.replace(/ \d{4}$/, ''))) + '<span class="pb-tombol">Pesan' + ik('kanan', 'mini') + '</span></span></span></a>';
+    '<span class="pb-kaki"><span>' + (sisa <= 1 ? 'Hari terakhir PO' : 'Sisa ' + sisa + ' hari · s.d. ' + h(b.poTutupLabel.replace(/^\w+, /, '').replace(/ \d{4}$/, '').replace(/ Desember/, ' Des'))) + '</span>' +
+    '<a class="pb-tombol" href="' + URL_BUKU + '" target="_blank" rel="noopener">Lihat &amp; pesan</a></span></span>' +
+    '<button class="pb-tutup" type="button" data-tutup-promo aria-label="Sembunyikan iklan">' + ik('x', 'mini') + '</button></div>';
 }
-VIEW.beranda = (function (asli) {
-  return function (el) {
-    asli(el);
-    if (isAdmin()) return;
-    ambilBukuInfo().then(function (b) {
-      if (!b || b.fase !== 'buka') return;
-      var n = 0, pasang = function () {
-        if (!document.body.contains(el)) return;
-        var sapa = $('.sapa', el);
-        if (!sapa) { if (n++ < 20) setTimeout(pasang, 250); return; }
-        if ($('.promo-buku', el)) return;
-        sapa.insertAdjacentHTML('afterend', kartuPromoBuku(b));
-      };
-      pasang();
-    });
-  };
-})(VIEW.beranda);
+/* Banner PO di Beranda peserta (desain A, dipilih Ustadz 15 Des 2026): tampil setiap aplikasi dibuka, tombol × menyembunyikannya
+   sampai aplikasi dibuka lagi (sessionStorage), hanya selama masa PO. */
+function promoTertutup() { try { return sessionStorage.getItem('kho_promo_tutup') === '1'; } catch (e) { return false; } }
+function tempelPromoBuku(el) {
+  if (isAdmin() || promoTertutup()) return;
+  ambilBukuInfo().then(function (b) {
+    if (!b || b.fase !== 'buka') return;
+    var n = 0, pasang = function () {
+      if (!document.body.contains(el) || $('.promo-buku', el)) return;
+      var tempat = $('.sapa-ket', el) || $('.sapa', el);
+      if (!tempat) { if (n++ < 20) setTimeout(pasang, 250); return; }
+      tempat.insertAdjacentHTML('afterend', kartuPromoBuku(b));
+      $('[data-tutup-promo]', el).onclick = function () { try { sessionStorage.setItem('kho_promo_tutup', '1'); } catch (e) {} var k = $('.promo-buku', el); if (k) k.remove(); };
+    };
+    pasang();
+  });
+}
 (function () {
   var st = document.createElement('style');
-  st.textContent = '.promo-buku{display:flex;gap:14px;align-items:center;padding:12px 14px 12px 12px;margin-bottom:12px;text-decoration:none;color:var(--ink);background:linear-gradient(135deg,#095249,#063A34);border:0;color:#F6EFDD;overflow:hidden;position:relative}' +
-    '.promo-buku::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;border:1px solid rgba(200,162,74,.35)}' +
-    '.promo-buku img{width:64px;height:91px;object-fit:cover;border-radius:2px 4px 4px 2px;box-shadow:0 6px 14px rgba(0,0,0,.35);flex:none}' +
+  st.textContent = '.promo-buku{display:flex;gap:14px;align-items:center;padding:14px;margin:0 0 12px;border-radius:18px;background:linear-gradient(135deg,#0B6357,#063A34);color:#F6EFDD;overflow:hidden;position:relative}.pb-sampul{flex:none;position:relative;z-index:1;display:block}' +
+    '.promo-buku::after{content:"";position:absolute;right:-70px;bottom:-110px;width:170px;height:170px;border-radius:50%;border:1px solid rgba(200,162,74,.35)}' +
+    '.promo-buku img{display:block;width:70px;height:99px;object-fit:cover;border-radius:2px 4px 4px 2px;box-shadow:0 6px 14px rgba(0,0,0,.35);flex:none}' +
     '.pb-isi{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;position:relative;z-index:1}.pb-isi small{font-size:10.5px;letter-spacing:.12em;color:#E8CC80;font-weight:600}' +
     '.pb-isi b{font-size:14.5px;line-height:1.3;color:#fff;font-weight:600}.pb-harga{font-size:15px;font-weight:600;color:#E8CC80}.pb-harga s{font-size:12px;font-weight:400;color:rgba(246,239,221,.6)}' +
     '.pb-kaki{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:rgba(246,239,221,.8);margin-top:2px}' +
     '.lembar a.btn-blok{white-space:normal;text-align:center;line-height:1.35;height:auto;min-height:44px;padding-top:9px;padding-bottom:9px}' +
-    '.pb-tombol{display:inline-flex;align-items:center;gap:2px;background:#C8A24A;color:#06362F;font-weight:600;font-size:12.5px;padding:5px 8px 5px 12px;border-radius:99px}';
+    '.pb-tombol{display:inline-flex;align-items:center;background:#C8A24A;color:#06362F!important;font-weight:600;font-size:12.5px;padding:7px 12px;border-radius:99px;text-decoration:none;white-space:nowrap}' +
+    '.pb-isi b{padding-right:22px}.pb-tutup{position:absolute;top:8px;right:8px;z-index:2;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer}.pb-tutup .i{width:15px;height:15px}';
   document.head.appendChild(st);
 })();

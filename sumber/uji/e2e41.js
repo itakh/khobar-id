@@ -21,8 +21,8 @@ const UA = { android: 'Mozilla/5.0 (Linux; Android 13; SM-A145F) AppleWebKit/537
     if (k === 'android') {
       await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
       await pg.fill('[name=wa]', '081200000031'); await pg.fill('[name=password]', 'abcdef'); await pg.click('#f-masuk button[type=submit]'); await pg.waitForTimeout(4000);
-      ok(!!(await pg.$('.kartu-pasang')), 'kartu di Beranda'); await pg.screenshot({ path: '/tmp/p_beranda.png' });
-      await pg.click('[data-nanti-pasang]'); await pg.waitForTimeout(300); ok(!(await pg.$('.kartu-pasang')), 'Nanti saja menyembunyikan kartu');
+      ok(!!(await pg.$('[data-menu=pasang]')), 'ikon Pasang aplikasi di Menu kelas'); await pg.screenshot({ path: '/tmp/p_beranda.png' });
+      await pg.click('[data-menu=pasang]'); await pg.waitForTimeout(400); ok(/Instal aplikasi/.test(await pg.textContent('.lembar')), 'ikon membuka langkah pasang'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
       await pg.click('[data-v=saya] >> visible=true'); await pg.waitForTimeout(800); ok(!!(await pg.$('.tombol-pasang')), 'baris di Profil'); await pg.screenshot({ path: '/tmp/p_profil.png' });
     }
   }
