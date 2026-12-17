@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.50.0**, tampilan `khobar-online-1.59.0` (17 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.50.0**, tampilan `khobar-online-1.59.1` (17 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 17 Des 2026, Claude (claude.ai) — **Materi & Tes: kartu "Lanjutkan belajar" paling atas** (saran peserta): `VIEW.unit` menempelkan `kartuHariIni` (unit `berikut`) di atas kartu waktu, hanya bagi yang masih ikut kelas. Teks "Audio ±10 menit" → "Audio 6–10 menit". Tiga usulan tampilan baru halaman ini ada di kanvas https://claude.ai/artifact/TiYTAJZFMN36ijj7hdS8vW (A pekan dilipat, B tab pekan + tabel, C jalur belajar), **menunggu pilihan Ustadz**. Tampilan `khobar-online-1.59.1`; **Kode.gs perlu dipasang ulang? TIDAK**.
 
 - 17 Des 2026, Claude (claude.ai) — **Muat ulang tetap di halaman yang sama** (permintaan Ustadz, admin & peserta): `sumber/tempat.js` (dirangkai paling akhir) mencatat tempat terakhir ke sessionStorage `kho_tempat` saat pagehide/hidden: menu, tab, filter/pencarian, posisi gulir, dan lembar yang terbuka (peserta: materi, pembahasan, tes berjalan → layar "Lanjutkan"; admin: detail peserta, akun, pesanan buku). Dipulihkan sekali di `render` pertama. Mulai dari Beranda bila: aplikasi dibuka baru, ditinggal > 6 jam, akun/mode berbeda, sesudah keluar, atau dibuka dari tautan khusus (?u=, ?hadir=, …). Formulir yang belum disimpan dan kuis latihan yang sedang dimainkan TIDAK dipulihkan. Halaman/tab baru dengan keadaan di `S.*`: tambahkan namanya ke `ISI_TEMPAT`. Uji `e2e43` (27 OK). Tampilan `khobar-online-1.59.0`; **Kode.gs perlu dipasang ulang? TIDAK**.
 

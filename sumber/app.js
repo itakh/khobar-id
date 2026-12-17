@@ -364,7 +364,7 @@ function kartuHariIni(d) {
   }
   var aksi = u.terbuka ? '<button class="btn btn-utama btn-blok" data-unit="' + u.id + '" style="margin-top:12px">' + ik(u.tipe === 'materi' ? 'putar' : 'ujian') + (u.tipe === 'materi' ? 'Mulai belajar' : 'Kerjakan tes') + '</button>' : '';
   return '<div class="kartu"><div class="sub-judul" style="margin-top:0">Hari ini</div><div style="display:flex;gap:12px;align-items:center"><span class="inisial kotak">' + ik(u.terbuka ? IKON_TIPE[u.tipe] : 'kunci2') + '</span><div style="flex:1;min-width:0"><b style="display:block;font-size:15.5px">' + h(judulUnit(u)) + '</b>' +
-    '<span class="hint">' + (u.terbuka ? (u.tipe === 'materi' ? (u.adaAudio ? 'Audio ±10 menit + ringkasan' : 'Ringkasan materi') : 'Kesempatan ' + (u.dikerjakan + 1) + (u.maks ? ' dari ' + u.maks : '')) : h(u.pesan)) + '</span></div></div>' + aksi + '</div>';
+    '<span class="hint">' + (u.terbuka ? (u.tipe === 'materi' ? (u.adaAudio ? 'Audio 6–10 menit + ringkasan' : 'Ringkasan materi') : 'Kesempatan ' + (u.dikerjakan + 1) + (u.maks ? ' dari ' + u.maks : '')) : h(u.pesan)) + '</span></div></div>' + aksi + '</div>';
 }
 function kartuWaktu(d) {
   var p = d.periode;
@@ -438,7 +438,9 @@ VIEW.unit = function (el) {
       if (!grup[k]) { grup[k] = []; urut.push(k); }
       grup[k].push(u);
     });
-    el.innerHTML = pemilihKelas() + kartuWaktu(d) + urut.map(function (k) {
+    /* Yang harus dikerjakan berikutnya selalu paling atas, supaya tidak perlu menggulir. */
+    var lanjut = ['menunggu', 'aktif', 'toleransi'].indexOf(d.status) >= 0 && unitBerikut(d) ? '<div id="unit-lanjut" style="margin-bottom:12px">' + kartuHariIni(d).replace('>Hari ini</div>', '>Lanjutkan belajar</div>') + '</div>' : '';
+    el.innerHTML = pemilihKelas() + lanjut + kartuWaktu(d) + urut.map(function (k) {
       var jdl = k === 'pemanasan' ? 'Bab 0 · Pemanasan (tidak dinilai)' : k === 'akhir' ? 'Ujian akhir' : 'Pekan ' + k;
       return '<div class="judul-bag"><h2>' + jdl + '</h2></div><div class="daftar">' + grup[k].map(barisUnit).join('') + '</div>';
     }).join('') + '<p class="hint" style="margin:16px 2px">Materi terbuka setiap hari aktif pukul ' + h(String(d.aturan.jamRilis).replace(':', '.')) + ' WIB. Boleh mengejar beberapa bab sehari, asalkan berurutan.</p>';
