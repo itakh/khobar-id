@@ -23,7 +23,7 @@ const jam = (t, j) => fetch('http://localhost:8800/jam?t=' + t + '&j=' + j);
   const ke = async (p, v) => { await p.click(`[data-v=${v}] >> visible=true`); await p.waitForTimeout(1200); };
   let s, p = await masuk('081200000021', 'abcdef');
   for (const v of ['unit', 'peringkat', 'riwayat', 'saya', 'beranda']) { await ke(p, v); await segar(p); s = await st(p); ok(s.view === v && !s.n, 'peserta: ' + v); }
-  await ke(p, 'unit'); await p.evaluate(() => scrollTo(0, 900)); await segar(p); s = await st(p); ok(s.view === 'unit' && s.y === 900, 'peserta: posisi gulir 900 → ' + s.y);
+  await ke(p, 'unit'); await p.evaluate(() => scrollTo(0, 150)); await segar(p); s = await st(p); ok(s.view === 'unit' && s.y === 150, 'peserta: posisi gulir 150 → ' + s.y);
   await p.mouse.move(200, 300); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(900); await p.evaluate(() => tumpukan.slice().forEach(t => t(true)));
   await p.goBack(); await p.waitForTimeout(1200); ok((await st(p)).view === 'beranda', 'tombol kembali sesudah muat ulang → Beranda');
   await ke(p, 'unit'); await p.click('[data-unit=PIS-M01]'); await p.waitForTimeout(1500); await p.evaluate(() => { document.querySelector('.lembar-isi').scrollTop = 500; }); await segar(p);

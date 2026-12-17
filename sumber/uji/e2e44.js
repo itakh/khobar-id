@@ -1,0 +1,34 @@
+// Uji: halaman Materi & Tes desain B (tab pekan + tabel). Restart server2.js dulu.
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const API = 'http://localhost:8800/exec', api = async (aksi, data, token) => (await (await fetch(API, { method: 'POST', body: JSON.stringify({ aksi, data, token }) })).json());
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'SALAH') + ' ' + m); if (!c) process.exitCode = 1; };
+const harus = async (...a) => { const r = await api(...a); if (!r.ok) throw Error(a[0] + ': ' + r.error); return r.data; };
+const jam = (t, j) => fetch('http://localhost:8800/jam?t=' + t + '&j=' + j);
+(async () => {
+  const TA = (await harus('login', { wa: '0811111111', password: 'rahasia' })).token;
+  await jam('2026-12-01', '10:00');
+  await harus('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', grupIkhwan: 'https://chat.whatsapp.com/I', grupAkhawat: 'https://chat.whatsapp.com/A' }, TA);
+  await harus('adminUnitSimpan', { id: 'PIS-M01', tipe: 'materi', hariKe: 1, pekan: 1, bab: 1, judul: 'Pengertian', konten: '# Hai', urutan: 1 }, TA);
+  await harus('adminSoalImpor', { paket: 'PIS-TH01', mode: 'ganti', baris: [{ tipe: 'PG', soal: 'Satu', A: 'a', B: 'b', kunci: 'B' }, { tipe: 'BS', soal: 'Dua', kunci: 'S' }] }, TA);
+  const T = (await harus('daftar', { nama: 'Peserta Satu', jk: 'L', wa: '081200000021', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', email: 'a@y.id' })).token;
+  const pid = (await harus('bootstrap', { beranda: true }, T)).beranda.id;
+  const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }), err = [];
+  const p = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage(); p.on('pageerror', e => err.push(e.message));
+  const ke = async v => { await p.evaluate(() => tumpukan.slice().forEach(t => t(true))); await p.click(`[data-v=${v}] >> visible=true`); await p.waitForTimeout(1300); };
+  await p.goto('http://localhost:8800/'); await p.waitForSelector('#f-masuk'); await p.fill('[name=wa]', '081200000021'); await p.fill('[name=password]', 'abcdef'); await p.click('#f-masuk button[type=submit]'); await p.waitForTimeout(3000);
+  await ke('unit'); ok(/Berikutnya/.test(await p.textContent('#unit-lanjut')) && !(await p.$('#unit-lanjut button')) && await p.$('.kartu-mulai'), 'sebelum mulai: hitung mundur + Berikutnya tanpa tombol');
+  await jam('2026-12-07', '09:00'); await ke('beranda'); await ke('unit');
+  ok(/Hari ini/.test(await p.textContent('#unit-lanjut')) && (await p.$$('.mb-baris')).length === 7, 'hari 1: kartu Hari ini, 7 baris pekan 1');
+  await p.click('#unit-lanjut [data-unit]'); await p.waitForTimeout(1500); await p.click('#b-selesai'); await p.waitForTimeout(1500); if (await p.$('.lembar [data-batal]')) await p.click('.lembar [data-batal]'); await p.waitForTimeout(1200);
+  ok(await p.$('.mb-ok[data-unit=PIS-M01]') && /Tes harian Bab 1/.test(await p.textContent('#unit-lanjut')), 'materi selesai → centang, kartu pindah ke tes harian');
+  await p.click('.mb-tabel [data-unit=PIS-TH01]'); await p.waitForTimeout(1200); await p.click('#uj-mulai'); await p.waitForTimeout(1200); await p.click('[data-o=A]'); await p.click('#uj-maju'); await p.click('[data-o=S]'); await p.click('#uj-selesai'); await p.waitForTimeout(400); await p.click('[data-kirim]'); await p.waitForTimeout(1500); await p.click('#uj-kembali'); await p.waitForTimeout(1500);
+  const s = p.locator('.mb-tabel [data-unit=PIS-TH01]'); ok(/50sisa 1×/.test(await s.textContent()) && /mb-kurang/.test(await s.getAttribute('class')), 'nilai 50 berwarna oranye + sisa 1×');
+  await harus('tesMulai', { pid, unitId: 'PIS-TH01' }, T); await harus('tesKirim', { pid, unitId: 'PIS-TH01', jawaban: { 'PIS-TH01#1': 'B', 'PIS-TH01#2': 'S' } }, T);
+  await ke('beranda'); await ke('unit'); ok((await s.textContent()) === '100' && /Berikutnya/.test(await p.textContent('#unit-lanjut')), 'nilai 100, bab 2 menunggu besok');
+  await s.click(); await p.waitForTimeout(1500); ok((await p.$$('.pb-pilih [data-ke]')).length === 2, 'ketuk nilai → pembahasan Ke-1/Ke-2'); await p.evaluate(() => tumpukan.slice().forEach(t => t(true)));
+  await p.click('[data-pekan="3"]'); await p.waitForTimeout(300); ok(/Mulai Sen, 21 Des/.test(await p.textContent('.mb-kepala')), 'tab pekan 3: tanggal mulai');
+  await p.reload(); await p.waitForTimeout(3000); ok(/3/.test(await p.textContent('.mb-tab .on')), 'muat ulang: tetap di pekan 3');
+  await ke('beranda'); await ke('unit'); ok(/1/.test(await p.textContent('.mb-tab .on')), 'masuk lagi dari menu: kembali ke pekan berjalan');
+  await fetch('http://localhost:8800/isi?pid=' + pid + '&n=90'); await jam('2027-01-05', '09:00'); await ke('beranda'); await ke('unit'); await p.screenshot({ path: '/tmp/lulus.png' }); ok(!(await p.$('#unit-lanjut')) && await p.$('.mb-tabel'), 'semua selesai: tanpa kartu, tabel tetap ada');
+  ok(!err.length, 'tanpa galat JS ' + err.join('; ')); await br.close();
+})().catch(e => { console.error(e); process.exit(1); });
