@@ -1,7 +1,7 @@
 /* ================= hemat permintaan =================
    Saat aplikasi dibuka, bootstrap sudah membawa isi Beranda. Permintaan `beranda` yang menyusul dalam beberapa detik
    memakai hasil itu, jadi server tidak mengerjakan hal yang sama dua–tiga kali. Hasil itu dibuang begitu ada tindakan lain
-   yang bisa mengubah data, sesudah 10 detik, atau bila akun/pendaftarannya berbeda. */
+   yang bisa mengubah data, sesudah 2,5 detik, atau bila akun/pendaftarannya berbeda. */
 var BR_SEGAR = null;
 call = (function (asli) {
   var AMAN = { bootstrap: 1, beranda: 1, online: 1, status: 1, peringkat: 1, riwayat: 1, materiBuka: 1, audioAmbil: 1, bukuInfo: 1 };
@@ -16,7 +16,7 @@ call = (function (asli) {
     if (aksi === 'beranda' && BR_SEGAR && BR_SEGAR.token === S.token) {
       var y = BR_SEGAR;
       return y.janji.then(function () {
-        if (BR_SEGAR === y && y.teks && Date.now() - y.t < 10000) { var d = JSON.parse(y.teks); if (d.id === data.pid) return d; }
+        if (BR_SEGAR === y && y.teks && Date.now() - y.t < 2500) { var d = JSON.parse(y.teks); if (d.id === data.pid) return d; }
         return asli(aksi, data);
       });
     }

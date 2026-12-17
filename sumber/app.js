@@ -236,7 +236,7 @@ function muatBoot() {
     var br = b.beranda; delete b.beranda;
     S.boot = b;
     if (br && (!S.pid || !b.pendaftaran.some(function (p) { return p.id === S.pid; }))) S.pid = br.id;
-    if (br && br.id === S.pid) S.beranda = br; else if (!br) S.beranda = null;
+    if (br && br.id === S.pid) { S.beranda = br; taruhLokal(kunciLokal('beranda', { pid: S.pid }), br); /* gambar ulang di bawah memakai data terbaru, bukan salinan lama di HP */ } else if (!br) S.beranda = null;
     try { store.set(kunciSalinan(), JSON.stringify({ boot: b, beranda: S.beranda, waktu: Date.now() })); } catch (e) {}
     if (!cepat || (S.view === 'beranda' && !tumpukan.length && !UJ)) render();
     if (S.sambut) { lembarSambut(S.sambut, S.beranda); S.sambut = null; }
