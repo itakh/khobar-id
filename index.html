@@ -2122,8 +2122,13 @@ function bukaMateri(u) {
     kotak.innerHTML = '<div class="kartu" style="box-shadow:none;background:var(--bg);margin-bottom:14px" id="kotak-audio"><div style="display:flex;gap:12px;align-items:center"><span class="inisial kotak">' + ik('audio') + '</span><div style="flex:1"><b>Audio materi</b><div class="hint">Dengarkan sampai habis untuk menandai selesai.</div></div></div>' +
       '<div id="pemutar" style="margin-top:12px"><button class="btn btn-utama btn-blok" id="b-muat-audio">' + ik('putar') + ((m.posisi || +store.get('kho_pos_' + pid + '_' + u.id)) ? 'Lanjutkan audio' : 'Putar audio') + '</button></div></div>';
     var bm = L.$('#b-muat-audio');
+    /* Audio mulai diunduh begitu materi dibuka, jadi saat tombol Putar diketuk biasanya sudah siap.
+       Tidak untuk materi yang sudah selesai (menghemat kuota) atau bila HP memakai mode hemat data. */
+    var ambilAudio = function () { return call('audioAmbil', { pid: pid, unitId: u.id }).then(function (a) { return (AUDIO_URL[u.id] = a.url || URL.createObjectURL(b64Blob(a.b64, a.mime))); }); };
+    var unduhan = null, hemat = navigator.connection && navigator.connection.saveData;
+    if (!m.selesai && !AUDIO_URL[u.id] && !hemat) { unduhan = ambilAudio(); unduhan.catch(function () { unduhan = null; }); }
     bm.onclick = function () {
-      proses(bm, function () { return AUDIO_URL[u.id] ? AUDIO_URL[u.id] : call('audioAmbil', { pid: pid, unitId: u.id }).then(function (a) { return (AUDIO_URL[u.id] = a.url || URL.createObjectURL(b64Blob(a.b64, a.mime))); }); }).then(function (url) {
+      proses(bm, function () { return AUDIO_URL[u.id] ? AUDIO_URL[u.id] : unduhan || ambilAudio(); }).then(function (url) {
         if (tertutup) return;
         var laju = +store.get('kho_laju') || 1; if ([1, 1.5, 2].indexOf(laju) < 0) laju = 1;
         L.$('#pemutar').innerHTML = '<audio controls controlslist="nodownload noplaybackrate" oncontextmenu="return false" preload="auto" style="width:100%" src="' + h(url) + '"></audio>' +

@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.51.0';
+var VERSI = '1.52.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -273,7 +273,7 @@ function sel_(v) {
     Di dalam kunciTulis_, tabel gesit SELALU dibaca langsung dari Sheet: nomor baris dan isinya pasti yang terbaru sebelum menulis. */
 function baca_(nama, segar) {
   if (MEMO[nama] && !segar) return MEMO[nama];
-  var gesit = !!TABEL_GESIT[nama], simpan = !segar && (gesit ? KEDALAMAN_KUNCI === 0 : TABEL_TETAP.indexOf(nama) >= 0), kunci = '';
+  var gesit = !!TABEL_GESIT[nama], simpan = !segar && (gesit ? KEDALAMAN_KUNCI === 0 || !!BACA_SAJA[nama] : TABEL_TETAP.indexOf(nama) >= 0), kunci = '';
   if (simpan) {
     kunci = kunciTabel_(nama); /* versi dicatat SEBELUM Sheet dibaca */
     var c = ambilTabel_(nama); if (c) { if (gesit) DARI_CACHE[nama] = true; return (MEMO[nama] = c); }
@@ -304,6 +304,12 @@ function bacaSheet_(nama) {
    Isi daftar = kolom besar yang tidak ikut disalin (dibaca langsung lewat percobaanLengkap_).
    Bila baris dihapus manual di Sheet: menu KHOBAR → Terapkan perubahan sekarang (atau tunggu ≤ 6 menit). */
 var TABEL_GESIT = { Akun: [], Pendaftaran: [], Progres: [], Percobaan: ['jawaban_json'], Ulasan: [] };
+/* Tabel yang di dalam kunci ini hanya dibaca, tidak pernah ditulis, jadi boleh dari salinan. Aman: penulis lain mengganti versi sebelum
+   melepas kunci, dan versi dibaca ulang begitu kunci didapat. Hanya dipakai kunciTes_ (tes menulis Percobaan & Pendaftaran saja). */
+var BACA_SAJA = {};
+function kunciTes_(fn) {
+  return kunciTulis_(function () { BACA_SAJA = { Progres: 1, Ulasan: 1 }; try { return fn(); } finally { BACA_SAJA = {}; } });
+}
 var VER = null, KEPING = null, DARI_CACHE = {}, KOTOR = {};
 var UMUR_GESIT = 360, KEPING_MAKS = 20;
 function lupakanVersi_() { VER = null; KEPING = null; DARI_CACHE = {}; }
@@ -1252,7 +1258,7 @@ adminAksi_('adminJawabanPeserta', function (d) {
   return { nama: namaUnit_(u), judul: u.judul || '', percobaan: semua.map(function (r) { return rincianPercobaan_(soal, r); }) };
 });
 AKSI.tesMulai = function (d, saya) {
-  return kunciTulis_(function () {
+  return kunciTes_(function () {
     var t = tesUnit_(d, saya, true);
     if (tutupKedaluwarsa_(t)) t = tesUnit_(d, saya, true);
     var x = t.x, r = berjalan_(t.p.id, x.id), bt = batasMs_(t);
@@ -1267,7 +1273,7 @@ AKSI.tesMulai = function (d, saya) {
 AKSI.tesKirim = function (d, saya) {
   var jw = d.jawaban && typeof d.jawaban === 'object' ? d.jawaban : {};
   if (JSON.stringify(jw).length > 60000) throw Galat('Jawaban terlalu panjang.');
-  return kunciTulis_(function () {
+  return kunciTes_(function () {
     var t = tesUnit_(d, saya, true, true), x = t.x, r = berjalan_(t.p.id, x.id), bt = batasMs_(t), kini = Date.now();
     if (!r) throw Galat('Pengerjaan ini sudah dikirim atau belum dimulai. Buka tesnya lagi.', 'TIDAK_ADA');
     var mulai = +r.mulai_pada || kini;
