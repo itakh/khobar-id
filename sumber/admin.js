@@ -286,7 +286,7 @@ function lembarPeserta(pid, dash, segarkan) {
         isiDetailPeserta(p, d, tesList),
       saatTutup: function () { if (berubah && segarkan) segarkan(); },
       pasang: function (l) {
-        l.el.classList.add('detail-penuh'); /* tampilan admin v2: halaman penuh */
+        l.el.classList.add('detail-penuh'); l.el.dataset.tempat = 'peserta'; l.el.dataset.tempatId = pid; /* tampilan admin v2: halaman penuh */
         var ulang = function (pesan) { berubah = true; l.tutup(true); toast(pesan, 'sukses'); lembarPeserta(pid, dash, segarkan); };
         l.$$('[data-jawab]').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('[data-reset]')) return; lembarJawabanPeserta(pid, r.dataset.jawab, p.nama); }; });
         l.$$('[data-reset]').forEach(function (b) {
