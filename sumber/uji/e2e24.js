@@ -21,7 +21,7 @@ const ok = (c, m) => console.log((c ? 'OK   ' : 'SALAH') + ' ' + m);
       return route.continue();
     });
     const t0 = Date.now();
-    const r = await pg.evaluate(async ([a]) => { try { await call(a, a === 'beranda' ? { pid: S.pid } : { pid: S.pid, unitId: 'xx' }); return 'berhasil'; } catch (e) { return 'galat: ' + e.message; } }, [aksi]);
+    const r = await pg.evaluate(async ([a]) => { BR_SEGAR = null; try { await call(a, a === 'beranda' ? { pid: S.pid } : { pid: S.pid, unitId: 'xx' }); return 'berhasil'; } catch (e) { return 'galat: ' + e.message; } }, [aksi]);
     await pg.unroute('**/exec');
     console.log('  ' + nama + ' → ' + r + ' (' + n + ' kali ditolak, ' + Math.round((Date.now() - t0) / 100) / 10 + ' dtk)');
     return { r, n };

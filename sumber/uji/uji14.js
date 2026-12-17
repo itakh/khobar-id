@@ -6,5 +6,5 @@ const sebelum = JSON.stringify(Object.keys(g.sheets).map(n => g.sheets[n].rows.l
 assert.strictEqual(g.ctx.panaskanServer(), 'ok'); console.log('OK    pukul 10.00: dijalankan');
 const sesudah = JSON.stringify(Object.keys(g.sheets).map(n => g.sheets[n].rows.length));
 assert.strictEqual(sebelum, sesudah); console.log('OK    tidak menambah baris di Sheet');
-const v = g.ctx.versiCache_(); const c = g.ctx.cacheAmbil_('tb_Unit_' + v); assert(c && c.length > 0); console.log('OK    cache Unit terisi (' + c.length + ' baris)');
+g.ctx.MEMO = {}; g.ctx.mulaiPermintaan_(); const c = g.ctx.ambilTabel_('Unit'); assert(c && c.length > 0); console.log('OK    cache Unit terisi (' + c.length + ' baris)');
 g.setJam(W('2026-12-08', '02:30')); assert.strictEqual(g.ctx.panaskanServer(), 'lewat'); console.log('OK    pukul 02.30: dilewati');

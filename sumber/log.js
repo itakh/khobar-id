@@ -93,10 +93,12 @@ function kirimLogAntre(saatTutup) {
     }).catch(function () {}).then(function () { LOG_SEDANG_KIRIM = false; });
 }
 
-/* Tumpangkan antrean log pada permintaan server biasa agar tidak menambah jumlah eksekusi Apps Script. */
+/* Tumpangkan antrean log pada permintaan latar (yang tidak ditunggu peserta) agar tidak menambah jumlah eksekusi Apps Script.
+   Permintaan yang ditunggu peserta tidak ditumpangi, karena menulis log membuat jawabannya lebih lama. */
+var LOG_TUMPANG = { online: 1, posisiSimpan: 1 };
 kirimFetch = (function (asli) {
   return function (aksi, data, token, ulang) {
-    var tempel = aksi !== 'logKirim' ? bacaAntreLog().slice(0, 25) : [];
+    var tempel = LOG_TUMPANG[aksi] ? bacaAntreLog().slice(0, 25) : [];
     if (!tempel.length) return asli(aksi, data, token, ulang);
     window.__khMinta = (window.__khMinta || 0) + 1;
     var ctl = window.AbortController ? new AbortController() : null, batas = BATAS_FETCH[aksi] || 60000;
@@ -106,7 +108,7 @@ kirimFetch = (function (asli) {
       .then(function (r) {
         if (!r.ok) throw { pesan: 'Server menjawab dengan galat (HTTP ' + r.status + '). Coba lagi sebentar lagi.', jenis: 'ditolak' };
         return r.text().then(function (t) {
-          try { return JSON.parse(t); } catch (e) { throw { pesan: 'Server sedang sangat ramai atau tidak menjawab dengan data aplikasi. Coba lagi sebentar lagi.', jenis: 'ditolak' }; }
+          try { return JSON.parse(t); } catch (e) { throw { pesan: 'Permintaan belum berhasil diproses. Mohon coba lagi sebentar lagi.', jenis: 'ditolak' }; }
         });
       })
       .then(function (r) {

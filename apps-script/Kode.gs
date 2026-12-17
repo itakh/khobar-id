@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.50.0';
+var VERSI = '1.51.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -64,6 +64,7 @@ function doGet() {
 }
 function doPost(e) {
   var r, m = {};
+  mulaiPermintaan_();
   try {
     m = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     try { perbaikiNoWa_(false); } catch (x) { console.error('perbaikiNoWa_', x); }
@@ -104,7 +105,7 @@ function perbaikiNoWa_(paksa) {
         return [t];
       });
       s.getRange(2, i + 1, Math.max(1, s.getMaxRows() - 1), 1).setNumberFormat('@');
-      r.setValues(baru);
+      r.setValues(baru); kotor_('Akun');
     } else if (i >= 0) s.getRange(2, i + 1, Math.max(1, s.getMaxRows() - 1), 1).setNumberFormat('@'); /* Sheet masih kosong: siapkan formatnya saja */
     props.setProperty('perbaikan_no_wa_2', JSON.stringify({ waktu: Date.now(), diubah: hasil.diubah, cek: hasil.cek }));
     delete MEMO.Akun;
@@ -132,7 +133,7 @@ function pulihkanNoWaDari_(alamat) {
         hasil.gagal.push(r[inm] + ' (' + (r[iw] === '' ? 'kosong' : String(r[iw])) + ')'); return [String(r[iw])];
       });
       s.getRange(2, iw + 1, Math.max(1, s.getMaxRows() - 1), 1).setNumberFormat('@');
-      s.getRange(2, iw + 1, n, 1).setValues(baru);
+      s.getRange(2, iw + 1, n, 1).setValues(baru); kotor_('Akun');
     }
     delete MEMO.Akun;
     return hasil;
@@ -236,14 +237,19 @@ function labelJam_(ms) { var d = new Date(ms + JAM_WIB); return pad_(d.getUTCHou
 
 /* ================= Sheet ================= */
 var MEMO = {};
+/* Alat bantu per permintaan: Sheet, tab, dan kepala kolom cukup dicari sekali. */
+var SS = null, LEMBAR = {}, KEPALA = {};
+function mulaiPermintaan_() { SS = null; LEMBAR = {}; KEPALA = {}; KOLOM_DICEK = {}; lupakanVersi_(); }
 function ss_() {
+  if (SS) return SS;
   var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
-  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  return (SS = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet());
 }
 var KOLOM_DICEK = {};
 /** Ambil tab. Tab atau kolom baru dari pembaruan aplikasi ditambahkan otomatis (tanpa perlu menjalankan Siapkan Sheet lagi). */
 function lembar_(nama) {
-  var ss = ss_(), s = ss.getSheetByName(nama);
+  if (LEMBAR[nama] && (KOLOM_DICEK[nama] || !TABEL[nama])) return LEMBAR[nama];
+  var ss = ss_(), s = LEMBAR[nama] || ss.getSheetByName(nama);
   if (!s && TABEL[nama] && nama !== 'Kelas' && ss.getSheetByName('Kelas')) {
     s = ss.insertSheet(nama); s.getRange(1, 1, 1, TABEL[nama].length).setValues([TABEL[nama]]).setFontWeight('bold'); s.setFrozenRows(1);
     if (nama === 'Pengaturan') s.getRange('A:B').setNumberFormat('@');
@@ -253,29 +259,107 @@ function lembar_(nama) {
     KOLOM_DICEK[nama] = true;
     var lc = Math.max(1, s.getLastColumn()), ada = s.getRange(1, 1, 1, lc).getValues()[0].map(function (x) { return String(x).trim(); });
     var kurang = TABEL[nama].filter(function (k) { return ada.indexOf(k) < 0; });
-    if (kurang.length && ada.join('')) s.getRange(1, lc + 1, 1, kurang.length).setValues([kurang]).setFontWeight('bold');
+    if (kurang.length && ada.join('')) { s.getRange(1, lc + 1, 1, kurang.length).setValues([kurang]).setFontWeight('bold'); ada = ada.concat(kurang); kotor_(nama); }
+    KEPALA[nama] = ada;
   }
-  return s;
+  return (LEMBAR[nama] = s);
 }
 function sel_(v) {
   if (Object.prototype.toString.call(v) === '[object Date]') return isNaN(v) ? '' : v.getTime();
   return v;
 }
-/** Baca satu tab menjadi daftar objek. _r = nomor baris di Sheet. */
+/** Baca satu tab menjadi daftar objek. _r = nomor baris di Sheet.
+    Tabel tetap dan tabel gesit diambil dari salinan sementara (cache) bila masih sah, sehingga Sheet tidak dibaca ulang tiap ketukan.
+    Di dalam kunciTulis_, tabel gesit SELALU dibaca langsung dari Sheet: nomor baris dan isinya pasti yang terbaru sebelum menulis. */
 function baca_(nama, segar) {
   if (MEMO[nama] && !segar) return MEMO[nama];
-  var tetap = TABEL_TETAP.indexOf(nama) >= 0 && !segar, kunci = 'tb_' + nama + '_' + versiCache_();
-  if (tetap) { var c = cacheAmbil_(kunci); if (c) return (MEMO[nama] = c); }
-  var v = lembar_(nama).getDataRange().getValues(), kepala = v[0].map(function (x) { return String(x).trim(); }), out = [];
+  var gesit = !!TABEL_GESIT[nama], simpan = !segar && (gesit ? KEDALAMAN_KUNCI === 0 : TABEL_TETAP.indexOf(nama) >= 0), kunci = '';
+  if (simpan) {
+    kunci = kunciTabel_(nama); /* versi dicatat SEBELUM Sheet dibaca */
+    var c = ambilTabel_(nama); if (c) { if (gesit) DARI_CACHE[nama] = true; return (MEMO[nama] = c); }
+  }
+  var out = bacaSheet_(nama);
+  if (simpan) taruhTabel_(nama, kunci, out);
+  delete DARI_CACHE[nama];
+  return (MEMO[nama] = out);
+}
+function bacaSheet_(nama) {
+  var s = LEMBAR[nama] || ss_().getSheetByName(nama); if (!s) s = lembar_(nama);
+  var v = s.getDataRange().getValues(), kepala = v[0].map(function (x) { return String(x).trim(); }), out = [];
+  if (TABEL[nama] && TABEL[nama].some(function (k) { return kepala.indexOf(k) < 0; })) { /* ada kolom baru dari pembaruan aplikasi */
+    s = lembar_(nama); v = s.getDataRange().getValues(); kepala = v[0].map(function (x) { return String(x).trim(); });
+  } else KOLOM_DICEK[nama] = true;
+  LEMBAR[nama] = s; KEPALA[nama] = kepala;
   for (var i = 1; i < v.length; i++) {
     var o = { _r: i + 1 }, isi = false;
     for (var k = 0; k < kepala.length; k++) if (kepala[k]) { o[kepala[k]] = sel_(v[i][k]); if (v[i][k] !== '' && v[i][k] !== null) isi = true; }
     if (isi) out.push(o);
   }
-  if (tetap) cacheTaruh_(kunci, out);
-  return (MEMO[nama] = out);
+  return out;
 }
-function kepala_(nama) { var s = lembar_(nama); return s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); }); }
+
+/* ---------- salinan sementara tabel ----------
+   TABEL_GESIT = tabel yang sering berubah tetapi lebih sering lagi dibaca. Tiap tabel punya nomor versi di cache; setiap penulisan
+   lewat tambah_/ubah_/hapusBaris_ mengganti versinya (kotor_), jadi salinan lama langsung tidak terpakai.
+   Isi daftar = kolom besar yang tidak ikut disalin (dibaca langsung lewat percobaanLengkap_).
+   Bila baris dihapus manual di Sheet: menu KHOBAR → Terapkan perubahan sekarang (atau tunggu ≤ 6 menit). */
+var TABEL_GESIT = { Akun: [], Pendaftaran: [], Progres: [], Percobaan: ['jawaban_json'], Ulasan: [] };
+var VER = null, KEPING = null, DARI_CACHE = {}, KOTOR = {};
+var UMUR_GESIT = 360, KEPING_MAKS = 20;
+function lupakanVersi_() { VER = null; KEPING = null; DARI_CACHE = {}; }
+function kunciTabel_(nama) {
+  if (!VER) {
+    var c = CacheService.getScriptCache(), g = Object.keys(TABEL_GESIT), ks = ['versi'].concat(g.map(function (n) { return 'vt_' + n; })), baru = {};
+    VER = c.getAll(ks) || {};
+    ks.forEach(function (k) { if (!VER[k]) VER[k] = baru[k] = Utilities.getUuid().slice(0, 8); });
+    if (Object.keys(baru).length) c.putAll(baru, 21600);
+  }
+  return 'tc_' + nama + '_' + VER.versi + '_' + (VER['vt_' + nama] || '');
+}
+/** Keping pertama semua tabel (kecuali Soal) diambil sekaligus: satu panggilan cache untuk satu permintaan. */
+function ambilTabel_(nama) {
+  try {
+    var c = CacheService.getScriptCache(), k = kunciTabel_(nama);
+    if (!KEPING) KEPING = c.getAll(TABEL_TETAP.concat(Object.keys(TABEL_GESIT)).filter(function (n) { return n !== 'Soal'; }).map(kunciTabel_)) || {};
+    var t = KEPING[k] || (nama === 'Soal' ? c.get(k) : null); if (!t) return null;
+    var i = t.indexOf('|'), n = +t.slice(0, i); t = t.slice(i + 1);
+    if (n > 1) {
+      var ks = []; for (i = 1; i < n; i++) ks.push(k + '_' + i);
+      var m = c.getAll(ks); for (i = 0; i < ks.length; i++) { if (m[ks[i]] === undefined) return null; t += m[ks[i]]; }
+    }
+    var d = JSON.parse(t);
+    return d.b.map(function (r) { var o = {}; for (var j = 0; j < d.k.length; j++) o[d.k[j]] = r[j]; return o; });
+  } catch (e) { return null; }
+}
+function taruhTabel_(nama, kunci, baris) {
+  try {
+    var buang = TABEL_GESIT[nama] || [], kol = ['_r'].concat((KEPALA[nama] || []).filter(function (x) { return x && buang.indexOf(x) < 0; }));
+    var t = JSON.stringify({ k: kol, b: baris.map(function (o) { return kol.map(function (x) { return o[x]; }); }) });
+    /* batas CacheService 100 KB dihitung dalam byte; huruf Arab 2 byte, jadi teks non-ASCII ditulis sebagai \uXXXX */
+    t = t.replace(/[\u0080-\uffff]/g, function (h) { return '\\u' + ('000' + h.charCodeAt(0).toString(16)).slice(-4); });
+    var n = Math.ceil(t.length / 90000) || 1, m = {}; if (n > KEPING_MAKS) return;
+    for (var i = 1; i < n; i++) m[kunci + '_' + i] = t.slice(i * 90000, (i + 1) * 90000);
+    m[kunci] = n + '|' + t.slice(0, 90000);
+    CacheService.getScriptCache().putAll(m, TABEL_GESIT[nama] ? UMUR_GESIT : 600);
+  } catch (e) {}
+}
+/** Tandai tabel berubah. Di dalam kunci: versinya diganti saat kunci dilepas, sesudah semua tulisan masuk ke Sheet. */
+function kotor_(nama) {
+  if (!TABEL_GESIT[nama]) return;
+  KOTOR[nama] = 1;
+  if (KEDALAMAN_KUNCI === 0) { SpreadsheetApp.flush(); gantiVersi_(); }
+}
+function gantiVersi_() {
+  var ns = Object.keys(KOTOR); if (!ns.length) return;
+  KOTOR = {};
+  var m = {}; ns.forEach(function (n) { m['vt_' + n] = Utilities.getUuid().slice(0, 8); });
+  var c = CacheService.getScriptCache();
+  try { c.putAll(m, 21600); } catch (e) { try { c.put('versi', Utilities.getUuid().slice(0, 8), 21600); } catch (x) {} }
+  lupakanVersi_();
+}
+/** Percobaan beserta jawaban_json (salinan di cache tidak memuat jawaban). */
+function percobaanLengkap_() { return baca_('Percobaan', !MEMO.Percobaan || !!DARI_CACHE.Percobaan); }
+function kepala_(nama) { lembar_(nama); return KEPALA[nama]; }
 /* Kolom yang selalu disimpan sebagai teks. Nomor WA 13 digit (62812…) jangan sampai dianggap angka/tanggal oleh Sheet. */
 var KOLOM_TEKS = ['no_wa'];
 /* Angka 1e12–1e13 (milidetik) ditulis sebagai tanggal supaya terbaca di Sheet, KECUALI kolom teks. */
@@ -285,26 +369,32 @@ function tulisNilai_(v, kol) {
 }
 function tambah_(nama, o) {
   var k = kepala_(nama);
-  lembar_(nama).appendRow(k.map(function (x) { var v = o[x]; return v === undefined || v === null ? '' : tulisNilai_(v, x); }));
-  delete MEMO[nama];
+  var s = lembar_(nama);
+  s.appendRow(k.map(function (x) { var v = o[x]; return v === undefined || v === null ? '' : tulisNilai_(v, x); }));
+  if (KEDALAMAN_KUNCI > 0 && MEMO[nama] && (nama === 'Progres' || nama === 'Percobaan')) { /* kunci dipegang: baris baru pasti yang terakhir, tabel tidak perlu dibaca ulang */
+    var b = { _r: s.getLastRow() }; k.forEach(function (x) { if (x) b[x] = o[x] === undefined || o[x] === null ? '' : o[x]; }); MEMO[nama].push(b);
+  } else delete MEMO[nama];
+  kotor_(nama);
 }
 function tambahBanyak_(nama, daftar) {
   if (!daftar || !daftar.length) return;
   var s = lembar_(nama), k = kepala_(nama);
   var mat = daftar.map(function (o) { return k.map(function (x) { var v = o[x]; return v === undefined || v === null ? '' : tulisNilai_(v, x); }); });
   s.getRange(s.getLastRow() + 1, 1, mat.length, k.length).setValues(mat);
-  delete MEMO[nama];
+  delete MEMO[nama]; kotor_(nama);
 }
-function ubah_(nama, baris, patch) {
+/** diam = salinan sementara tidak perlu diperbarui (hanya untuk posisi audio). */
+function ubah_(nama, baris, patch, diam) {
   var k = kepala_(nama), s = lembar_(nama);
   Object.keys(patch).forEach(function (x) { baris[x] = patch[x]; });
   s.getRange(baris._r, 1, 1, k.length).setValues([k.map(function (x) { var v = baris[x]; return v === undefined || v === null ? '' : tulisNilai_(v, x); })]);
+  if (!diam) kotor_(nama);
 }
 /** Hapus beberapa baris sekaligus (dari bawah ke atas supaya nomor baris tidak bergeser). */
 function hapusBaris_(nama, baris) {
   var s = lembar_(nama);
   baris.map(function (b) { return b._r; }).sort(function (a, b) { return b - a; }).forEach(function (r) { s.deleteRow(r); });
-  delete MEMO[nama];
+  delete MEMO[nama]; kotor_(nama);
 }
 function idBaru_(awal) { return awal + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase(); }
 var KEDALAMAN_KUNCI = 0;
@@ -312,14 +402,13 @@ var KEDALAMAN_KUNCI = 0;
 function kunciTulis_(fn) {
   if (KEDALAMAN_KUNCI > 0) { KEDALAMAN_KUNCI++; try { return fn(); } finally { KEDALAMAN_KUNCI--; } }
   var l = LockService.getScriptLock();
-  if (!l.tryLock(25000)) throw Galat('Server sedang sibuk. Coba lagi beberapa detik lagi.', 'SIBUK');
+  if (!l.tryLock(25000)) throw Galat('Permintaan belum sempat diproses. Mohon coba lagi beberapa detik lagi.', 'SIBUK');
   KEDALAMAN_KUNCI = 1;
-  try { MEMO = {}; return fn(); } finally { KEDALAMAN_KUNCI = 0; SpreadsheetApp.flush(); l.releaseLock(); }
+  try { MEMO = {}; lupakanVersi_(); return fn(); } finally { try { SpreadsheetApp.flush(); gantiVersi_(); } finally { KEDALAMAN_KUNCI = 0; l.releaseLock(); } }
 }
 
 /* ---------- cache (dipecah per 90 KB karena batas CacheService 100 KB per kunci) ---------- */
-function versiCache_() { var c = CacheService.getScriptCache(), v = c.get('versi'); if (!v) { v = String(Date.now()); c.put('versi', v, 21600); } return v; }
-function bersihkanCache() { CacheService.getScriptCache().put('versi', Utilities.getUuid().slice(0, 8), 21600); MEMO = {}; }
+function bersihkanCache() { CacheService.getScriptCache().put('versi', Utilities.getUuid().slice(0, 8), 21600); MEMO = {}; lupakanVersi_(); }
 function cacheTaruh_(k, o) {
   try {
     var t = JSON.stringify(o), c = CacheService.getScriptCache(), n = Math.ceil(t.length / 90000), m = {};
@@ -363,7 +452,7 @@ function pindahArsip_(nama, baris, tanpaArsip) {
   var rentang = [], i = 0;
   while (i < nomor.length) { var j = i; while (j + 1 < nomor.length && nomor[j + 1] === nomor[j] + 1) j++; rentang.push([nomor[i], j - i + 1]); i = j + 1; }
   rentang.reverse().forEach(function (r) { s.deleteRows(r[0], r[1]); });
-  delete MEMO[nama];
+  delete MEMO[nama]; kotor_(nama);
   return nomor.length;
 }
 function rampingkan_(denganUji) {
@@ -395,8 +484,9 @@ function rampingkanDataMenu() {
 function panaskanServer() {
   var jam = new Date(Date.now() + 7 * 3600e3).getUTCHours();   // jam WIB
   if (jam < 4) return 'lewat';
-  MEMO = {};
+  MEMO = {}; mulaiPermintaan_();
   TABEL_TETAP.forEach(function (n) { try { baca_(n); } catch (e) {} });
+  Object.keys(TABEL_GESIT).forEach(function (n) { try { var k = kunciTabel_(n); taruhTabel_(n, k, baca_(n, true)); } catch (e) {} });
   /* hitung ulang peringkat angkatan yang sedang berjalan, agar peserta selalu mendapat salinan siap pakai */
   try {
     baca_('Angkatan').forEach(function (ak) {
@@ -410,7 +500,7 @@ function panaskanServer() {
 }
 /** Pemicu sederhana: perubahan langsung di Sheet (Unit, Soal, Angkatan, Kelas) segera berlaku. */
 function onEdit(e) {
-  try { if (e && e.range && TABEL_TETAP.indexOf(e.range.getSheet().getName()) >= 0) bersihkanCache(); } catch (x) {}
+  try { var n = e && e.range ? e.range.getSheet().getName() : ''; if (TABEL_TETAP.indexOf(n) >= 0 || TABEL_GESIT[n]) bersihkanCache(); } catch (x) {}
 }
 
 /* ================= akun & sesi ================= */
@@ -984,7 +1074,7 @@ AKSI.posisiSimpan = function (d, saya) {
   var p = pendaftaranSaya_(saya, d.pid), pos = Math.max(0, Math.round(+d.posisi || 0));
   return kunciTulis_(function () {
     var r = baca_('Progres').filter(function (x) { return x.pendaftaran_id === p.id && x.unit_id === d.unitId; })[0];
-    if (r) { if (+r.posisi_audio !== pos) ubah_('Progres', r, { posisi_audio: pos }); }
+    if (r) { if (+r.posisi_audio !== pos) ubah_('Progres', r, { posisi_audio: pos }, true); }
     else tambah_('Progres', { pendaftaran_id: p.id, unit_id: d.unitId, selesai_pada: '', posisi_audio: pos });
     return true;
   });
@@ -998,7 +1088,6 @@ AKSI.materiSelesai = function (d, saya) {
     if (r) ubah_('Progres', r, { selesai_pada: Date.now() });
     else tambah_('Progres', { pendaftaran_id: p.id, unit_id: x.id, selesai_pada: Date.now(), posisi_audio: +d.posisi || 0 });
   });
-  MEMO = {};
   return ringkas_(hitung_(baca_('Pendaftaran').filter(function (y) { return y.id === p.id; })[0]), saya);
 };
 
@@ -1099,14 +1188,20 @@ function tutupKedaluwarsa_(t) {
   return false;
 }
 function sisaDetik_(r, bt) { return bt ? Math.max(0, Math.round(((+r.mulai_pada || 0) + bt - Date.now()) / 1000)) : null; }
+/* Membuka info tes tidak memakai kunci tulis, kecuali ada pengerjaan lewat waktu yang harus ditutup. */
 AKSI.tesInfo = function (d, saya) {
-  return kunciTulis_(function () {
-    var t = tesUnit_(d, saya, true);
-    if (tutupKedaluwarsa_(t)) t = tesUnit_(d, saya, true);
+  var info = function (t) {
     var x = t.x, r = berjalan_(t.p.id, x.id), bt = batasMs_(t);
     if (!r && x.maks && x.dikerjakan >= x.maks) throw Galat('Kesempatan mengerjakan ' + x.nama + ' sudah habis.', 'HABIS');
     return { id: x.id, nama: x.nama, judul: x.judul, jumlah: t.soal.length, ke: r ? +r.ke : x.dikerjakan + 1, maks: x.maks, terbaik: x.nilai, durasiMenit: bt / 60e3, bolehBahas: !r && bolehBahas_(t),
       berjalan: r ? { sisaDetik: sisaDetik_(r, bt) } : null };
+  };
+  var t = tesUnit_(d, saya, true), r = berjalan_(t.p.id, t.x.id), bt = batasMs_(t);
+  if (!(r && bt && Date.now() > (+r.mulai_pada || 0) + bt + TENGGANG_MS)) return info(t);
+  return kunciTulis_(function () {
+    var t2 = tesUnit_(d, saya, true);
+    if (tutupKedaluwarsa_(t2)) t2 = tesUnit_(d, saya, true);
+    return info(t2);
   });
 };
 /* ---------- pembahasan tes: terbuka bila kesempatan habis, pernah bernilai 100, atau Pemanasan ---------- */
@@ -1141,6 +1236,7 @@ AKSI.tesPembahasan = function (d, saya) {
   var t = tesUnit_(d, saya, true, true), x = t.x;
   if (berjalan_(t.p.id, x.id)) throw Galat('Selesaikan dulu pengerjaan yang sedang berjalan.');
   if (!bolehBahas_(t)) throw Galat('Pembahasan terbuka setelah semua kesempatan dipakai, atau bila nilai Anda 100.', 'BELUM');
+  percobaanLengkap_();
   var semua = percobaanTerkirim_(t.p.id, x.id).sort(function (a, b) { return (+a.ke || 0) - (+b.ke || 0) || (+a.dikirim_pada || 0) - (+b.dikirim_pada || 0); });
   var pilih = semua.filter(function (r) { return +r.ke === +d.ke; })[0] || semua[semua.length - 1];
   var rc = rincianPercobaan_(t.soal, pilih);
@@ -1150,6 +1246,7 @@ AKSI.tesPembahasan = function (d, saya) {
 adminAksi_('adminJawabanPeserta', function (d) {
   var p = pendaftaranAdmin_(d.pid), u = baca_('Unit').filter(function (x) { return x.id === d.unitId; })[0];
   if (!u) throw Galat('Tes tidak ditemukan.');
+  percobaanLengkap_();
   var soal = paket_(paketUnit_(u)), semua = percobaanTerkirim_(p.id, u.id).sort(function (a, b) { return (+a.ke || 0) - (+b.ke || 0); });
   if (!semua.length) throw Galat('Belum ada pengerjaan untuk tes ini.');
   return { nama: namaUnit_(u), judul: u.judul || '', percobaan: semua.map(function (r) { return rincianPercobaan_(soal, r); }) };
@@ -1179,7 +1276,6 @@ AKSI.tesKirim = function (d, saya) {
     var simpan = {}; t.soal.forEach(function (s) { if (jw[s.id] !== undefined) simpan[s.id] = jw[s.id]; });
     var durasi = Math.round(Math.min(kini - mulai, bt || Infinity) / 1000);
     ubah_('Percobaan', r, { nilai: nilai, jawaban_json: JSON.stringify(simpan), dikirim_pada: kini, durasi: durasi });
-    MEMO = {};
     var st = hitung_(baca_('Pendaftaran').filter(function (y) { return y.id === t.p.id; })[0]), x2 = unitDari_(st, x.id);
     return { bolehBahas: !!x2.pemanasan || !!(x2.maks && x2.dikerjakan >= x2.maks) || nilai >= 100 || +x2.nilai >= 100, nilai: nilai, benar: benar, jumlah: dinilai, durasi: durasi, terbaik: x2.nilai, ke: x2.dikerjakan, sisa: x2.sisa, maks: x2.maks, pemanasan: !!x2.pemanasan, status: st.status, nilaiAkhir: st.nilaiAkhir, beranda: ringkas_(st, saya) };
   });
@@ -1209,7 +1305,7 @@ function bersihkanCacheMenu() { bersihkanCache(); SpreadsheetApp.getActive().toa
 function resetPasswordMenu() {
   var ui = SpreadsheetApp.getUi(), r = ui.prompt('Atur ulang password', 'Nomor WA peserta:', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
-  var wa = normalWa_(r.getResponseText()), a = baca_('Akun').filter(function (x) { return normalWa_(x.no_wa) === wa; })[0];
+  var wa = normalWa_(r.getResponseText()), a = baca_('Akun', true).filter(function (x) { return normalWa_(x.no_wa) === wa; })[0];
   if (!a) return ui.alert('Nomor ' + wa + ' tidak ditemukan.');
   var pw = String(Math.floor(100000 + Math.random() * 900000));
   ubah_('Akun', a, { sandi_hash: buatHash_(pw) });
@@ -1218,6 +1314,7 @@ function resetPasswordMenu() {
 
 /** Buat tab yang belum ada, lalu isi kelas Pengantar Ilmu Sharaf bila tab Kelas masih kosong. */
 function siapkanSheet() {
+  mulaiPermintaan_();
   var ss = ss_();
   ss.setSpreadsheetTimeZone(ZONA);
   Object.keys(TABEL).forEach(function (nama) {
@@ -1235,7 +1332,7 @@ function siapkanSheet() {
   ['Sesi', 'Pendaftaran', 'Progres', 'Percobaan'].forEach(function (n) { ss.getSheetByName(n).hideSheet(); });
   var awal = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
   if (awal && awal.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(awal);
-  MEMO = {};
+  MEMO = {}; mulaiPermintaan_();
   if (!baca_('Kelas').length) isiPengantarSharaf_();
   bersihkanCache();
   try { SpreadsheetApp.getActive().toast('Sheet siap. Isi tanggal_mulai di tab Angkatan, lalu ubah status menjadi "buka".', 'KHOBAR', 10); } catch (e) {}
@@ -1867,7 +1964,7 @@ function paketUnit_(u) { return String(u.paket_soal_id || u.id).trim(); }
 function jawabanTerkirim_(paketId) {
   var ids = {}; baca_('Unit').forEach(function (u) { if (u.tipe !== 'kuis_latihan' && TIPE_TES.indexOf(u.tipe) >= 0 && paketUnit_(u) === paketId) ids[u.id] = 1; });
   var out = [];
-  baca_('Percobaan').forEach(function (r) {
+  percobaanLengkap_().forEach(function (r) {
     if (!ids[r.unit_id] || r.dikirim_pada === '' || r.dikirim_pada === undefined) return;
     var jw; try { jw = JSON.parse(r.jawaban_json || '{}'); } catch (e) { return; }
     if (jw && typeof jw === 'object' && !jw._) out.push({ r: r, jw: jw });
@@ -1918,7 +2015,7 @@ function nilaiUlangPaket_(paketId) {
     if (i < 0 || i >= v.length || Math.abs((+v[i][0] || 0) - baru) < 0.001) return;
     v[i][0] = baru; x.r.nilai = baru; n++; pids[x.r.pendaftaran_id] = 1;
   });
-  if (n) rg.setValues(v);
+  if (n) { rg.setValues(v); kotor_('Percobaan'); }
   return { percobaan: n, peserta: Object.keys(pids).length, pids: Object.keys(pids) };
 }
 adminAksi_('adminIsianTerima', function (d) {

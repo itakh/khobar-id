@@ -14,7 +14,7 @@ function kirimFetch(aksi, data, token, ulang) {
     .then(function (r) {
       if (!r.ok) throw { pesan: 'Server menjawab dengan galat (HTTP ' + r.status + '). Coba lagi sebentar lagi.', jenis: 'ditolak' };
       return r.text().then(function (t) {
-        try { return JSON.parse(t); } catch (e) { throw { pesan: 'Server sedang sangat ramai atau tidak menjawab dengan data aplikasi. Coba lagi sebentar lagi.', jenis: 'ditolak' }; }
+        try { return JSON.parse(t); } catch (e) { throw { pesan: 'Permintaan belum berhasil diproses. Mohon coba lagi sebentar lagi.', jenis: 'ditolak' }; }
       });
     })
     .then(function (r) { selesai(); return r; }, function (e) {
@@ -31,7 +31,9 @@ var AKSI_BACA = { status: 1, bootstrap: 1, beranda: 1, riwayat: 1, materiBuka: 1
    atau antrean tulis penuh (SIBUK). Putus sinyal / waktu habis pada permintaan tulis tidak diulang, agar tidak tercatat dua kali. */
 var ULANG_MAKS = 3;
 function jedaUlang(n) { return new Promise(function (ok) { setTimeout(ok, 1200 * Math.pow(2, n) + Math.random() * 1500); }); }
-function kabarRamai(n) { if (n === 0) toast('Server sedang ramai, aplikasi mencoba lagi otomatis. Tidak perlu diketuk ulang.'); }
+/* "Server sedang ramai" hanya dikatakan bila memang puluhan peserta online bersamaan (≥ 50, dari data peserta online ≤ 10 menit terakhir). */
+function memangRamai() { return !!(S.online && S.online.o && +S.online.o.n >= 50 && Date.now() - S.online.t < 600000); }
+function kabarRamai(n) { if (n === 0) toast((memangRamai() ? 'Server sedang ramai, permintaan Anda tetap diproses.' : 'Permintaan sedang diproses, mohon bersabar.') + ' Tidak perlu diketuk ulang.'); }
 function ramaiServer(r) { return r && !r.ok && (r.kode === 'SIBUK' || (r.kode === 'SERVER' && /too many|simultan|simultaneous|invoked|terlalu banyak|timed out|lock/i.test(String(r.detail || '')))); }
 function kirim(aksi, data, n) {
   if (!window.KHOBAR_API) return Promise.reject(new Error('Alamat server belum diisi di index.html.'));
@@ -226,9 +228,10 @@ function muatBoot() {
   var salinan = null;
   try { salinan = JSON.parse(store.get(kunciSalinan()) || 'null'); } catch (e) {}
   var cepat = !!(salinan && salinan.boot && Date.now() - salinan.waktu < 7 * 864e5);
+  var minta = call('bootstrap', { beranda: true }); /* diminta sebelum halaman digambar, supaya Beranda memakai jawaban yang sama (hemat.js) */
   if (cepat) { S.boot = salinan.boot; S.beranda = salinan.beranda; S.view = 'beranda'; render(); tandaSegar(true); }
   else $('#app').innerHTML = '<div class="memuat"><div><div class="spin"></div>Memuat data…</div></div>';
-  return call('bootstrap', { beranda: true }).then(function (b) {
+  return minta.then(function (b) {
     if (cepat) tandaSegar(false);
     var br = b.beranda; delete b.beranda;
     S.boot = b;
@@ -504,7 +507,7 @@ function bukaMateri(u) {
     if (!audio || !m || m.selesai) return;
     var pos = Math.floor(audio.currentTime || 0);
     try { store.set('kho_pos_' + pid + '_' + u.id, String(pos)); } catch (e) {}
-    if (paksa || Math.abs(pos - simpanTerakhir) >= 60) { simpanTerakhir = pos; call('posisiSimpan', { pid: pid, unitId: u.id, posisi: pos }).catch(function () {}); }
+    if (paksa || Math.abs(pos - simpanTerakhir) >= 180) { simpanTerakhir = pos; call('posisiSimpan', { pid: pid, unitId: u.id, posisi: pos }).catch(function () {}); }
   };
   var judulHtml = function (x) { return h(x.nama) + (x.judul && x.judul !== x.nama ? ' <span style="font-weight:500;color:var(--muted)">· ' + h(x.judul) + '</span>' : ''); };
   var aktifkan = function () { if (!bolehSelesai) { bolehSelesai = true; var t = L && L.$('#b-selesai'); if (t) t.disabled = false; } };

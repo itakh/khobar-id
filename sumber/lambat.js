@@ -46,7 +46,7 @@ function cekLambat() {
   document.body.classList.toggle('lambat-on', tampil);
   if (tampil) {
     var t = umur >= LAMBAT.teks2 ? ['Masih diproses…', 'Terima kasih atas kesabarannya. Jangan tutup atau muat ulang halaman.']
-      : ['Server sedang ramai', 'Permintaan Anda tetap diproses. Tunggu sebentar, tidak perlu diketuk ulang.'];
+      : [memangRamai() ? 'Server sedang ramai' : 'Permintaan sedang diproses', 'Mohon bersabar sebentar, tidak perlu diketuk ulang.'];
     var b = el.querySelector('b'), s = el.querySelector('small');
     if (b.textContent !== t[0]) { b.textContent = t[0]; s.textContent = t[1]; }
   }
@@ -55,7 +55,7 @@ function cekLambat() {
   if (m) {
     if (!m.dataset.sejak) m.dataset.sejak = kini2;
     else if (kini2 - (+m.dataset.sejak) >= LAMBAT.teks1 && !m.querySelector('.memuat-ket'))
-      m.insertAdjacentHTML('beforeend', '<p class="memuat-ket">Server sedang ramai. Mohon tunggu sebentar, jangan muat ulang halaman.</p>');
+      m.insertAdjacentHTML('beforeend', '<p class="memuat-ket">' + (memangRamai() ? 'Server sedang ramai. ' : 'Permintaan sedang diproses. ') + 'Mohon bersabar sebentar, jangan muat ulang halaman.</p>');
   }
 }
 setInterval(cekLambat, 1000);

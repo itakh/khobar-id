@@ -13,7 +13,7 @@ const T1 = daftar('Ahmad', '081200001111'), T2 = daftar('Budi', '081200002222');
 const p1 = ok(g.api('bootstrap', { beranda: true }, T1)).beranda.id, p2 = ok(g.api('bootstrap', { beranda: true }, T2)).beranda.id;
 g.setJam(W('2027-01-05', '09:00')); g.ctx.bersihkanCache();
 const isi = (pid, nilai) => { const b = ok(g.api('beranda', { pid }, T1 === null ? T1 : (pid === p1 ? T1 : T2))); b.units.forEach(x => { if (x.tipe === 'materi') g.sheets.Progres.rows.push([pid, x.id, new Date(), 0]); else if (x.wajib) g.sheets.Percobaan.rows.push(['C' + pid + x.id, pid, x.id, 1, nilai, '{}', new Date()]); }); };
-isi(p2, 75); isi(p1, 93);
+isi(p2, 75); isi(p1, 93);  g.ctx.bersihkanCache(); /* baris ditulis langsung ke Sheet */
 console.log(ok(g.api('beranda', { pid: p2 }, T2)).status, ok(g.api('beranda', { pid: p1 }, T1)).status);
 console.log('tanpa ulasan:', g.api('sertifikatSaya', { pid: p1 }, T1).error);
 console.log('ulasan pendek:', g.api('ulasanKirim', { pid: p1, rating: 5, testimoni: 'bagus' }, T1).error);
