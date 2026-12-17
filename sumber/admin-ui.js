@@ -334,7 +334,7 @@ function grupUnitAdm(g, units, urut, grup) {
 }
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('[data-grup]'); if (!b) return;
-  var sec = b.closest('.adm-pekan'); sec.classList.toggle('tutup'); S.unitTutup[b.dataset.grup] = sec.classList.contains('tutup');
+  var sec = b.closest('.adm-pekan'); if (!sec) return; /* tombol grup WA juga memakai data-grup */ sec.classList.toggle('tutup'); S.unitTutup[b.dataset.grup] = sec.classList.contains('tutup');
 });
 (function () {
   var st = document.createElement('style');

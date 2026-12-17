@@ -476,7 +476,9 @@ function lembarMemuat(pesan) {
 }
 var KETUK_UNIT = {};
 function bukaUnit(id) {
-  var d = S.beranda, u = d && d.units.filter(function (x) { return x.id === id; })[0];
+  var d = S.beranda;
+  if (d && !d.units) { muatBoot(); return; } /* data Beranda tidak lengkap: ambil ulang, jangan macet */
+  var u = d && d.units.filter(function (x) { return x.id === id; })[0];
   if (!u) return;
   if (KETUK_UNIT[id] && Date.now() - KETUK_UNIT[id] < 1500) return; /* cegah ketukan ganda */
   KETUK_UNIT[id] = Date.now();

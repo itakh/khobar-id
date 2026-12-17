@@ -60,7 +60,6 @@ function catatLog(langkah, status, pesan, unitId) {
       versi: VERSI_TAMPILAN
     });
     simpanAntreLog(arr);
-    if (arr.length >= 12) kirimLogAntre(false);
   } catch (e) {}
 }
 
@@ -69,7 +68,12 @@ var LOG_SEDANG_KIRIM = false;
 function kirimLogAntre(saatTutup) {
   if (LOG_SEDANG_KIRIM || !window.KHOBAR_API) return;
   var arr = bacaAntreLog();
+  /* Hanya galat yang dikirim, paling sering sekali per 10 menit per HP. Kejadian biasa cukup tinggal di HP:
+     setiap kiriman menulis ke Sheet dan menahan peserta lain. */
+  arr = arr.filter(function (x) { return x && x.status === 'gagal'; });
+  simpanAntreLog(arr);
   if (!arr.length) return;
+  try { if (Date.now() - (+localStorage.getItem('kho_log_t') || 0) < 600000) return; localStorage.setItem('kho_log_t', String(Date.now())); } catch (e) {}
   var kirimDaftar = arr.slice(0, 40);
   var body = JSON.stringify({ aksi: 'logKirim', data: { daftar: kirimDaftar }, token: S.token || '' });
   if (saatTutup) {
@@ -93,9 +97,8 @@ function kirimLogAntre(saatTutup) {
     }).catch(function () {}).then(function () { LOG_SEDANG_KIRIM = false; });
 }
 
-/* Tumpangkan antrean log pada permintaan latar (yang tidak ditunggu peserta) agar tidak menambah jumlah eksekusi Apps Script.
-   Permintaan yang ditunggu peserta tidak ditumpangi, karena menulis log membuat jawabannya lebih lama. */
-var LOG_TUMPANG = { online: 1, posisiSimpan: 1 };
+/* Log tidak lagi menumpang permintaan apa pun (17 Des): menulis log menahan antrean tulis. Dikirim hanya lewat kirimLogAntre. */
+var LOG_TUMPANG = {};
 kirimFetch = (function (asli) {
   return function (aksi, data, token, ulang) {
     var tempel = LOG_TUMPANG[aksi] ? bacaAntreLog().slice(0, 25) : [];

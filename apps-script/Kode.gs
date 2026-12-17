@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.52.0';
+var VERSI = '1.53.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -434,7 +434,7 @@ function cacheAmbil_(k) {
 /* ================= rampingkan data ================= */
 /* Membuang baris yang tidak dipakai lagi supaya tab yang sering dibaca tetap ringan.
    Data peserta asli (Akun, Pendaftaran, Progres, Percobaan peserta sungguhan) tidak disentuh. */
-var UMUR_LOG_AKTIF = 14 * 864e5;
+var UMUR_LOG_AKTIF = 864e5; /* 1 hari */
 function rencanaRamping_() {
   var kini = Date.now();
   var sesi = baca_('Sesi', true).filter(function (x) { var d = +x.dibuat_pada || 0; return d <= 1 || kini - d > UMUR_SESI; });
@@ -461,9 +461,26 @@ function pindahArsip_(nama, baris, tanpaArsip) {
   delete MEMO[nama]; kotor_(nama);
   return nomor.length;
 }
+/** Pindahkan Log lama ke file Sheet TERPISAH (di Drive pemilik), supaya file data utama ringan. Tab tersembunyi tidak membantu karena tetap satu file.
+    Baris di file utama baru dihapus sesudah jumlah baris di arsip terbukti sama. */
+function arsipkanLog_() {
+  var s = lembar_('Log'), v = s.getDataRange().getValues(), kol = v[0].length, w = v[0].map(String).indexOf('waktu'), kini = Date.now(), lama = [], baru = [];
+  v.slice(1).forEach(function (r) { var t = +sel_(r[w]) || 0; (t && kini - t <= UMUR_LOG_AKTIF ? baru : lama).push(r); });
+  if (!lama.length) return 0;
+  var f = SpreadsheetApp.create('Arsip Log KHOBAR ' + tglDariMs_(kini), lama.length + 1, kol), a = f.getSheets()[0];
+  a.getRange(1, 1, 1, kol).setValues([v[0]]);
+  for (var i = 0; i < lama.length; i += 10000) { var b = lama.slice(i, i + 10000); a.getRange(i + 2, 1, b.length, kol).setValues(b); }
+  SpreadsheetApp.flush();
+  if (a.getLastRow() !== lama.length + 1) throw Galat('Arsip Log tidak lengkap. Log di Sheet utama tidak diubah.');
+  if (baru.length) s.getRange(2, 1, baru.length, kol).setValues(baru); else s.getRange(2, 1, 1, kol).clearContent();
+  var awal = Math.max(baru.length, 1) + 2, sisa = s.getMaxRows() - awal + 1;
+  if (sisa > 0) s.deleteRows(awal, sisa);
+  delete MEMO.Log;
+  return lama.length;
+}
 function rampingkan_(denganUji) {
   return kunciTulis_(function () {
-    var r = rencanaRamping_(), hasil = { sesi: pindahArsip_('Sesi', r.sesi, true), log: pindahArsip_('Log', r.log), uji: 0 };
+    var r = rencanaRamping_(), hasil = { sesi: pindahArsip_('Sesi', r.sesi, true), log: arsipkanLog_(), uji: 0 };
     if (denganUji) ['Progres', 'Percobaan', 'KuisSkor', 'Pendaftaran'].forEach(function (n) { hasil.uji += pindahArsip_(n, r.uji[n]); });
     return hasil;
   });
@@ -472,7 +489,7 @@ function rampingkanDataMenu() {
   var ui = SpreadsheetApp.getUi(), r = rencanaRamping_(), u = r.uji, nUji = u.Pendaftaran.length + u.Progres.length + u.Percobaan.length + u.KuisSkor.length;
   var pesan = 'Yang akan dirapikan:\n\n' +
     '1. Sesi login yang sudah keluar atau kedaluwarsa (lebih dari 60 hari): ' + r.sesi.length + ' baris. Dihapus, tidak ada yang perlu disimpan.\n' +
-    '2. Catatan Log lebih dari 14 hari: ' + r.log.length + ' baris. Dipindah ke tab tersembunyi "Arsip Log".\n\n' +
+    '2. Catatan Log lebih dari 1 hari: ' + r.log.length + ' baris. Dipindah ke file Sheet baru "Arsip Log KHOBAR" di Drive Anda.\n\n' +
     'Data peserta (akun, pendaftaran, progres, nilai) tidak disentuh.\n\nLanjutkan?';
   if (ui.alert('Rampingkan data', pesan, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
   var denganUji = false;
@@ -573,11 +590,8 @@ AKSI.login = function (d) {
   var a = baca_('Akun').filter(function (x) { return normalWa_(x.no_wa) === wa; })[0];
   if (!a || !cocokPw_(String(d.password || ''), a.sandi_hash)) { c.put(kg, String(gagal + 1), 600); throw Galat('Nomor WA atau password salah.'); }
   c.remove(kg);
-  return kunciTulis_(function () {
-    var b = baca_('Akun').filter(function (x) { return x.id === a.id; })[0];
-    ubah_('Akun', b, { terakhir_masuk: Date.now() });
-    return { token: buatSesi_(a.id) };
-  });
+  /* Tanpa kunciTulis_: appendRow aman dipanggil bersamaan, jadi orang tetap bisa masuk walau antrean tulis sedang penuh. */
+  return { token: buatSesi_(a.id) };
 };
 AKSI.logout = function (d, saya, token) {
   CacheService.getScriptCache().remove('sesi_' + token);
@@ -3088,7 +3102,7 @@ function simpanLogBatch_(daftar, token, paksa) {
   var saya = token ? akunDariToken_(token) : null;
   var idAkun = saya ? saya.id : '';
   var baris = daftar.slice(0, 50).map(function (x) {
-    if (!x || typeof x !== 'object') return null;
+    if (!x || typeof x !== 'object' || x.status !== 'gagal') return null; /* hanya galat yang disimpan; kejadian biasa membuat Log membengkak */
     var lk = potong_(x.langkah, 40);
     if (!lk) return null;
     var w = +x.waktu;
@@ -3111,7 +3125,7 @@ function simpanLogBatch_(daftar, token, paksa) {
   }
   if (KEDALAMAN_KUNCI > 0) { tambahBanyak_('Log', baris); return true; }
   var l = LockService.getScriptLock();
-  if (!l.tryLock(1500)) return false;
+  if (!l.tryLock(200)) return false;
   KEDALAMAN_KUNCI = 1;
   try { tambahBanyak_('Log', baris); return true; } finally { KEDALAMAN_KUNCI = 0; SpreadsheetApp.flush(); l.releaseLock(); }
 }
@@ -3119,7 +3133,7 @@ function simpanLogBatch_(daftar, token, paksa) {
 AKSI.logKirim = function (d, _saya, token) {
   var list = d && Array.isArray(d.daftar) ? d.daftar : [];
   if (!list.length) return { diterima: 0 };
-  simpanLogBatch_(list, token || '', true);
+  simpanLogBatch_(list, token || '', false); /* tidak ikut mengantre: bila Sheet sedang dipakai, catatan ini dilewati */
   return { diterima: Math.min(list.length, 50) };
 };
 

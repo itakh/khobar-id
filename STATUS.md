@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.52.0**, tampilan `khobar-online-1.62.0` (17 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.53.0**, tampilan `khobar-online-1.63.0` (17 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 17 Des 2026, Claude (claude.ai) — **Gangguan 21.38 WIB: tidak bisa masuk.** Membaca lancar, tetapi tidak ada tulisan masuk ke Sheet sejak 21.38.22. Dugaan kuat (belum dipastikan dari halaman Eksekusi Apps Script): antrean tulis macet karena tab Log membengkak (47.868 baris, ±75% isi file) dan tiap HP mengirim log saat aplikasi dibuka/ditutup; sejak 1.61.0 log yang tidak lagi menumpang justru lebih sering dikirim sendiri lewat `logKirim` yang menunggu kunci sampai 25 detik. Perbaikan: login tanpa `kunciTulis_` (`terakhir_masuk` tidak ditulis lagi), `logKirim` tidak mengantre, hanya galat yang dicatat (HP: ≤ 1 kiriman/10 menit), menu KHOBAR → Rampingkan data memindah Log > 1 hari ke file Sheet terpisah (`arsipkanLog_`). Juga: galat klik tombol grup WA (`data-grup`) dan `bukaUnit` saat data Beranda tidak lengkap. Uji `uji20`. **Kode.gs 1.53.0**, tampilan `khobar-online-1.63.0`; **Kode.gs perlu dipasang ulang? YA**, lalu jalankan Rampingkan data sekali.
 
 - 17 Des 2026, Claude (claude.ai) — **Percepatan lanjutan** (Ustadz: belum pakai Supabase/Neon, yang penting jeda sekecil mungkin). (1) Audio diunduh di belakang begitu materi dibuka (`unduhan`, app.js), tidak menunggu tombol Putar; tidak untuk materi yang sudah selesai atau HP mode hemat data; bila gagal, ketukan Putar mencoba lagi. (2) `kunciTes_`: saat mulai/kirim tes, Progres & Ulasan dibaca dari salinan. JANGAN dipakai untuk aksi yang menulis ke kedua tabel itu. Uji `uji19` (207), `e2e46` (4). Versi 1.61.0 (percepatan + kata tunggu) digabung ke `main` atas izin Ustadz. **Kode.gs 1.52.0**, tampilan `khobar-online-1.62.0`; **Kode.gs perlu dipasang ulang? YA** (menggantikan 1.51.0).
 
