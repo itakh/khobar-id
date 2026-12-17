@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.49.0';
+var VERSI = '1.50.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -33,7 +33,7 @@ var TABEL = {
   PesanKirim: ['angkatan_id', 'kunci', 'jk', 'waktu'],
   Log: ['waktu', 'id_akun', 'angkatan', 'unit', 'langkah', 'status', 'pesan', 'perangkat', 'versi_tampilan'],
   Kendala: ['waktu', 'id_akun', 'angkatan', 'pilihan', 'isian', 'perangkat'],
-  PesananBuku: ['id', 'no', 'waktu', 'nama', 'no_wa', 'alamat', 'jumlah', 'harga', 'ongkir', 'packing', 'total', 'cara_bayar', 'catatan', 'status', 'invoice_pada', 'lunas_pada', 'dikirim_pada', 'selesai_pada', 'catatan_admin'],
+  PesananBuku: ['id', 'no', 'waktu', 'nama', 'no_wa', 'alamat', 'jumlah', 'harga', 'ongkir', 'packing', 'total', 'cara_bayar', 'catatan', 'status', 'invoice_pada', 'lunas_pada', 'dikirim_pada', 'selesai_pada', 'catatan_admin', 'kirim'],
   Notif: ['token', 'akun_id', 'perangkat', 'dibuat_pada', 'terakhir', 'aktif']
 };
 /* Tabel yang jarang berubah: disimpan sementara di cache (dibersihkan otomatis saat Sheet diedit). */
@@ -2465,7 +2465,8 @@ AKSI.adminNotifKirim = function (d, saya) {
    setelah dicetak admin mengabari "dikirim" → "selesai" bila paket sampai. "batal" untuk pesanan yang dibatalkan.
    Pengaturan (tab Pengaturan, bisa diubah dari admin): buku_judul, buku_harga, buku_harga_po, buku_po_buka, buku_po_tutup, buku_packing. */
 var BUKU_BAWAAN = { buku_judul: 'Pengantar Ilmu Sharaf · Edisi Lengkap', buku_harga: '89000', buku_harga_po: '79000',
-  buku_po_buka: '2026-12-15', buku_po_tutup: '2026-12-21', buku_packing: '3000', buku_estimasi: '' };
+  buku_po_buka: '2026-12-15', buku_po_tutup: '2026-12-21', buku_packing: '3000', buku_estimasi: '',
+  buku_ambil: '1', buku_ambil_alamat: 'Kontrakan Al-Barkah, Kp. Sinarjaya, Ds. Batujajar Timur, Kec. Batujajar, Kab. Bandung Barat' };
 var STATUS_PESANAN = ['baru', 'invoice', 'lunas', 'dikirim', 'selesai', 'batal'];
 function tglAtur_(v) { var t = String(v || '').trim(); return /^\d{12,}$/.test(t) ? tglDariMs_(+t) : tgl_(t); }
 function bukuAtur_() {
@@ -2475,7 +2476,8 @@ function bukuAtur_() {
   var fase = buka && kini < msTgl_(buka, '00:00') ? 'belum' : tutup && kini >= msTgl_(geser_(tutup, 1), '00:00') ? 'lewat' : 'buka';
   return { judul: o.buku_judul, harga: +o.buku_harga || 0, hargaPO: +o.buku_harga_po || 0, packing: +o.buku_packing || 0, estimasi: String(o.buku_estimasi || ''),
     poBuka: buka, poTutup: tutup, poBukaLabel: buka ? labelTgl_(buka, true) : '', poTutupLabel: tutup ? labelTgl_(tutup, true) : '',
-    poTutupMs: tutup ? msTgl_(geser_(tutup, 1), '00:00') : 0, fase: fase };
+    poTutupMs: tutup ? msTgl_(geser_(tutup, 1), '00:00') : 0, fase: fase,
+    ambil: String(o.buku_ambil) === '1' || o.buku_ambil === true, ambilAlamat: String(o.buku_ambil_alamat || '') };
 }
 /** Harga yang berlaku sekarang: harga PO selama masa PO, harga normal di luar itu. Pesanan hanya diterima selama masa PO. */
 function bukuHarga_(b) { return b.fase === 'buka' && b.hargaPO ? b.hargaPO : b.harga; }
@@ -2489,7 +2491,9 @@ AKSI.bukuPesan = function (d) {
   var b = bukuAtur_();
   if (b.fase === 'belum') throw Galat('Pre-order dibuka ' + b.poBukaLabel + '.', 'PO_BELUM');
   if (b.fase === 'lewat') throw Galat('Masa pre-order sudah berakhir. Silakan hubungi admin KHOBAR lewat WhatsApp.', 'PO_LEWAT');
-  var nama = teks_(d.nama).slice(0, 80), wa = normalWa_(d.wa), alamat = teks_(d.alamat).slice(0, 400), jumlah = Math.floor(+d.jumlah || 0);
+  var ambil = !!d.ambil;
+  if (ambil && !b.ambil) throw Galat('Pengambilan sendiri sedang tidak tersedia. Pilih dikirim.');
+  var nama = teks_(d.nama).slice(0, 80), wa = normalWa_(d.wa), alamat = ambil ? 'Diambil sendiri: ' + b.ambilAlamat : teks_(d.alamat).slice(0, 400), jumlah = Math.floor(+d.jumlah || 0);
   var cara = ['Transfer BSI', 'DANA'].indexOf(d.caraBayar) >= 0 ? d.caraBayar : 'Transfer BSI';
   if (nama.length < 2) throw Galat('Mohon isi nama penerima.');
   if (wa.length < 10 || wa.length > 15) throw Galat('Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.');
@@ -2501,16 +2505,16 @@ AKSI.bukuPesan = function (d) {
     if (kembar) return { id: kembar.id, no: kembar.no, ulang: true, total: +kembar.jumlah * +kembar.harga };
     var maks = 0; semua.forEach(function (x) { var m = String(x.no || '').match(/(\d+)$/); if (m) maks = Math.max(maks, +m[1]); });
     var no = 'SHF-' + ('000' + (maks + 1)).slice(-4), harga = bukuHarga_(b);
-    var o = { id: idBaru_('PB'), no: no, waktu: kini, nama: nama, no_wa: wa, alamat: alamat, jumlah: jumlah, harga: harga, ongkir: '', packing: b.packing,
-      total: '', cara_bayar: cara, catatan: teks_(d.catatan).slice(0, 200), status: 'baru' };
+    var o = { id: idBaru_('PB'), no: no, waktu: kini, nama: nama, no_wa: wa, alamat: alamat, jumlah: jumlah, harga: harga, ongkir: ambil ? 0 : '', packing: ambil ? 0 : b.packing,
+      total: ambil ? jumlah * harga : '', cara_bayar: cara, catatan: teks_(d.catatan).slice(0, 200), status: 'baru', kirim: ambil ? 'ambil' : 'kirim' };
     tambah_('PesananBuku', o);
-    return { id: o.id, no: no, total: jumlah * harga };
+    return { id: o.id, no: no, total: jumlah * harga, ambil: ambil };
   });
 };
 function pesananPublik_(x) {
   var ongkir = x.ongkir === '' || x.ongkir === undefined ? null : +x.ongkir, sub = (+x.jumlah || 0) * (+x.harga || 0), pk = +x.packing || 0;
   return { id: x.id, no: x.no, waktu: +x.waktu || 0, nama: x.nama, wa: normalWa_(x.no_wa), alamat: x.alamat, jumlah: +x.jumlah || 0, harga: +x.harga || 0,
-    ongkir: ongkir, packing: pk, subtotal: sub, total: ongkir === null ? null : sub + ongkir + pk, caraBayar: x.cara_bayar, catatan: x.catatan, status: x.status || 'baru',
+    ongkir: ongkir, packing: pk, subtotal: sub, total: ongkir === null ? null : sub + ongkir + pk, caraBayar: x.cara_bayar, catatan: x.catatan, status: x.status || 'baru', ambil: x.kirim === 'ambil',
     invoicePada: +x.invoice_pada || 0, lunasPada: +x.lunas_pada || 0, dikirimPada: +x.dikirim_pada || 0, selesaiPada: +x.selesai_pada || 0, catatanAdmin: x.catatan_admin || '' };
 }
 AKSI.adminPesananBuku = function (d, saya) {
@@ -2530,6 +2534,11 @@ AKSI.adminPesananUbah = function (d, saya) {
       patch.ongkir = ong;
     }
     if (d.jumlah !== undefined) { var j = Math.floor(+d.jumlah); if (j < 1 || j > 200) throw Galat('Jumlah belum benar.'); patch.jumlah = j; }
+    if (d.kirim === 'ambil' || d.kirim === 'kirim') {
+      var at = bukuAtur_();
+      if (d.kirim === 'ambil' && x.kirim !== 'ambil') { patch.kirim = 'ambil'; patch.ongkir = 0; patch.packing = 0; if (d.alamat === undefined) patch.alamat = 'Diambil sendiri: ' + at.ambilAlamat; }
+      if (d.kirim === 'kirim' && x.kirim === 'ambil') { patch.kirim = 'kirim'; patch.ongkir = ''; patch.packing = at.packing; patch.total = ''; }
+    }
     ['nama', 'alamat', 'catatanAdmin'].forEach(function (k) { if (d[k] !== undefined) patch[k === 'catatanAdmin' ? 'catatan_admin' : k] = teks_(d[k]).slice(0, 400); });
     if (d.wa !== undefined) { var w = normalWa_(d.wa); if (w.length < 10) throw Galat('Nomor WA belum benar.'); patch.no_wa = w; }
     if (d.status) {
@@ -2542,7 +2551,7 @@ AKSI.adminPesananUbah = function (d, saya) {
       if (d.status === 'lunas' && !+x.invoice_pada) patch.invoice_pada = kini;
     }
     var gab = {}; Object.keys(x).forEach(function (k) { gab[k] = x[k]; }); Object.keys(patch).forEach(function (k) { gab[k] = patch[k]; });
-    if (gab.ongkir !== '' && gab.ongkir !== undefined) patch.total = (+gab.jumlah) * (+gab.harga) + (+gab.ongkir) + (+gab.packing || 0);
+    if (gab.ongkir !== '' && gab.ongkir !== undefined && gab.ongkir !== null) patch.total = (+gab.jumlah) * (+gab.harga) + (+gab.ongkir) + (+gab.packing || 0);
     ubah_('PesananBuku', x, patch);
     return pesananPublik_(x);
   });
@@ -2560,6 +2569,8 @@ AKSI.adminBukuAtur = function (d, saya) {
     o[k === 'poBuka' ? 'buku_po_buka' : 'buku_po_tutup'] = t;
   });
   if (d.estimasi !== undefined) o.buku_estimasi = teks_(d.estimasi).slice(0, 120);
+  if (d.ambil !== undefined) o.buku_ambil = (d.ambil === true || d.ambil === '1' || d.ambil === 'ya') ? '1' : '0';
+  if (d.ambilAlamat !== undefined) o.buku_ambil_alamat = teks_(d.ambilAlamat).slice(0, 200);
   var kini0 = bukuAtur_(), b0 = o.buku_po_buka !== undefined ? o.buku_po_buka : kini0.poBuka, t0 = o.buku_po_tutup !== undefined ? o.buku_po_tutup : kini0.poTutup;
   if (b0 && t0 && t0 < b0) throw Galat('Tanggal tutup PO tidak boleh sebelum tanggal buka.');
   kunciTulis_(function () { simpanPengaturan_(o); });

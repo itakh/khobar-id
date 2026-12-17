@@ -6779,7 +6779,7 @@ function lembarOnline() {
    Server: adminPesananBuku, adminPesananUbah, adminBukuAtur, bukuInfo. */
 var URL_BUKU = 'buku/sharaf/';
 var LABEL_PESANAN = { baru: ['Pesanan baru', 'aksen'], invoice: ['Menunggu bayar', 'oranye'], lunas: ['Lunas', 'hijau'], dikirim: ['Siap dikirim', 'merek'], selesai: ['Sampai', ''], batal: ['Dibatalkan', 'merah'] };
-function chipPesanan(s) { var x = LABEL_PESANAN[s] || [s, '']; return '<span class="chip ' + x[1] + '">' + h(x[0]) + '</span>'; }
+function chipPesanan(s, ambil) { if (ambil && (s === 'dikirim' || s === 'selesai')) return '<span class="chip ' + (s === 'dikirim' ? 'merek' : '') + '">' + (s === 'dikirim' ? 'Siap diambil' : 'Sudah diambil') + '</span>'; var x = LABEL_PESANAN[s] || [s, '']; return '<span class="chip ' + x[1] + '">' + h(x[0]) + '</span>'; }
 IK.tas = IK.tas || '<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>';
 IK.unduh = IK.unduh || '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>';
 SUB_LAINNYA.pesananBuku = 'Pesanan buku';
@@ -6824,7 +6824,7 @@ VIEW.pesananBuku = function (el) {
         .map(function (t) { return '<button data-tab-b="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       (list.length ? '<div class="kartu adm-grup">' + list.map(function (x) {
         return '<button class="adm-baris" data-pesanan="' + h(x.id) + '"><span class="adm-baris-isi"><b>' + h(x.nama) + ' <span class="hint" style="font-weight:400">· ' + h(x.no) + '</span></b>' +
-          '<small>' + x.jumlah + ' buku · ' + (x.total === null ? 'ongkir belum diisi' : rupiah(x.total)) + ' · ' + h(tglKecil(x.waktu)) + '</small></span>' + chipPesanan(x.status) + '</button>';
+          '<small>' + x.jumlah + ' buku · ' + (x.ambil ? 'ambil sendiri · ' : '') + (x.total === null ? 'ongkir belum diisi' : rupiah(x.total)) + ' · ' + h(tglKecil(x.waktu)) + '</small></span>' + chipPesanan(x.status) + '</button>';
       }).join('') + '</div>' : kosongHtml('tas', tab === 'semua' ? 'Belum ada pesanan' : 'Tidak ada pesanan di sini', 'Pesanan dari halaman pemesanan muncul di sini.'));
     $('[data-atur]', isi).onclick = function () { lembarAturBuku(a, ulang); };
     $('[data-salin-tautan]', isi).onclick = function () { salin(new URL(URL_BUKU, location.href).href); };
@@ -6845,11 +6845,12 @@ function teksRekening(r) {
 function pesanBuku(jenis, x, d) {
   var judul = d.atur.judul, salam = 'Assalamu’alaikum, ' + x.nama + '.\n\n';
   if (jenis === 'invoice') return salam + 'Terima kasih telah memesan buku *' + judul + '*.\n\n' +
-    'No. pesanan: ' + x.no + '\n' + x.jumlah + ' buku × ' + rupiah(x.harga) + ' = ' + rupiah(x.subtotal) + '\nOngkir: ' + rupiah(x.ongkir) + '\nPacking: ' + rupiah(x.packing) + '\n*Total: ' + rupiah(x.total) + '*\n\n' +
+    'No. pesanan: ' + x.no + '\n' + x.jumlah + ' buku × ' + rupiah(x.harga) + ' = ' + rupiah(x.subtotal) + (x.ambil ? '\nPengambilan: diambil sendiri (tanpa ongkir dan packing)' : '\nOngkir: ' + rupiah(x.ongkir) + '\nPacking: ' + rupiah(x.packing)) + '\n*Total: ' + rupiah(x.total) + '*\n\n' +
     (teksRekening(d.rekening) ? 'Pembayaran ke salah satu rekening berikut:\n' + teksRekening(d.rekening) + '\n\n' : '') +
     'Invoice terlampir. Setelah transfer, mohon kirimkan bukti transfernya di chat ini. Jazakumullahu khairan.';
   if (jenis === 'lunas') return salam + 'Pembayaran pesanan ' + x.no + ' sebesar ' + rupiah(x.total) + ' sudah kami terima. Jazakumullahu khairan. Invoice lunas terlampir.\n\n' +
-    'Buku sedang dalam masa cetak' + (d.atur.estimasi ? ' (perkiraan selesai: ' + d.atur.estimasi + ')' : '') + '. Mohon ditunggu; kami akan mengabari Anda begitu buku siap dikirim.';
+    'Buku sedang dalam masa cetak' + (d.atur.estimasi ? ' (perkiraan selesai: ' + d.atur.estimasi + ')' : '') + '. Mohon ditunggu; kami akan mengabari Anda begitu buku siap ' + (x.ambil ? 'diambil' : 'dikirim') + '.';
+  if (jenis === 'dikirim' && x.ambil) return salam + 'Alhamdulillah, buku *' + judul + '* pesanan ' + x.no + ' sudah selesai dicetak dan siap diambil di ' + (d.atur.ambilAlamat || 'tempat pengambilan') + '.\n\nMohon kabari kami sebelum datang mengambil. Jazakumullahu khairan.';
   if (jenis === 'dikirim') return salam + 'Alhamdulillah, buku *' + judul + '* pesanan ' + x.no + ' sudah selesai dicetak dan siap dikirim ke alamat Anda.\n\nMohon kabari kami jika paket telah sampai. Jazakumullahu khairan.';
   return salam;
 }
@@ -6857,7 +6858,7 @@ function pesanBuku(jenis, x, d) {
 /* ---------- lembar satu pesanan ---------- */
 function lembarPesanan(x, d, ulang) {
   if (!x) return;
-  var bisaOngkir = ['baru', 'invoice'].indexOf(x.status) >= 0;
+  var bisaOngkir = !x.ambil && ['baru', 'invoice'].indexOf(x.status) >= 0, am = x.ambil;
   var baris = function (k, v) { return '<div style="display:flex;gap:12px;padding:9px 0;border-top:1px solid #EEF1F5"><span class="hint" style="width:92px;flex:none;margin:0">' + k + '</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">' + v + '</span></div>'; };
   var wa = function (jenis, label, cls) { return '<a class="btn ' + (cls || 'btn-wa') + ' btn-blok" data-wa="' + jenis + '" target="_blank" rel="noopener" href="' + h(waLink(x.wa, pesanBuku(jenis, x, d))) + '">' + ik('pesan', 'mini') + label + '</a>'; };
   var langkah = '';
@@ -6867,22 +6868,24 @@ function lembarPesanan(x, d, ulang) {
     '<button class="btn btn-utama btn-blok" data-status="lunas">' + ik('centang', 'mini') + 'Transfer sudah diterima · tandai lunas</button>' +
     '<button class="btn btn-garis btn-blok" data-inv>' + ik('unduh', 'mini') + 'Unduh invoice</button>' + wa('invoice', 'Kirim ulang invoice');
   if (x.status === 'lunas') langkah = '<button class="btn btn-garis btn-blok" data-inv>' + ik('unduh', 'mini') + 'Unduh invoice lunas</button>' + wa('lunas', 'Kabari: lunas, mohon tunggu masa cetak') +
-    '<p class="hint" style="margin:6px 0 0">Setelah buku selesai dicetak:</p>' + wa('dikirim', 'Kabari: buku siap dikirim', 'btn-utama') + '<p class="hint" style="margin:0">Status otomatis menjadi “Siap dikirim”.</p>';
-  if (x.status === 'dikirim') langkah = '<div class="info" style="margin:0">' + ik('jam') + '<span>Menunggu kabar dari pembeli bahwa paket sudah sampai.</span></div>' +
-    '<button class="btn btn-utama btn-blok" data-status="selesai">' + ik('centang', 'mini') + 'Paket sudah sampai</button>' + wa('dikirim', 'Kirim ulang kabar siap dikirim') +
+    '<p class="hint" style="margin:6px 0 0">Setelah buku selesai dicetak:</p>' + wa('dikirim', am ? 'Kabari: buku siap diambil' : 'Kabari: buku siap dikirim', 'btn-utama') + '<p class="hint" style="margin:0">Status otomatis menjadi “' + (am ? 'Siap diambil' : 'Siap dikirim') + '”.</p>';
+  if (x.status === 'dikirim') langkah = '<div class="info" style="margin:0">' + ik('jam') + '<span>' + (am ? 'Menunggu pembeli datang mengambil buku.' : 'Menunggu kabar dari pembeli bahwa paket sudah sampai.') + '</span></div>' +
+    '<button class="btn btn-utama btn-blok" data-status="selesai">' + ik('centang', 'mini') + (am ? 'Buku sudah diambil' : 'Paket sudah sampai') + '</button>' + wa('dikirim', am ? 'Kirim ulang kabar siap diambil' : 'Kirim ulang kabar siap dikirim') +
     '<button class="btn btn-garis btn-blok" data-inv>' + ik('unduh', 'mini') + 'Unduh invoice lunas</button>';
-  if (x.status === 'selesai') langkah = '<div class="info" style="margin:0;background:var(--hijau-muda);color:var(--hijau)">' + ik('centang') + '<span>Selesai. Paket sampai ' + h(tglKecil(x.selesaiPada)) + '.</span></div><button class="btn btn-garis btn-blok" data-inv>' + ik('unduh', 'mini') + 'Unduh invoice lunas</button>';
+  if (x.status === 'selesai') langkah = '<div class="info" style="margin:0;background:var(--hijau-muda);color:var(--hijau)">' + ik('centang') + '<span>Selesai. ' + (am ? 'Buku diambil ' : 'Paket sampai ') + h(tglKecil(x.selesaiPada)) + '.</span></div><button class="btn btn-garis btn-blok" data-inv>' + ik('unduh', 'mini') + 'Unduh invoice lunas</button>';
   if (x.status === 'batal') langkah = '<div class="info" style="margin:0">' + ik('x') + '<span>Pesanan dibatalkan.</span></div><button class="btn btn-garis btn-blok" data-status="baru">Pulihkan pesanan</button>';
-  var l = lembar({ judulHtml: h(x.no) + ' ' + chipPesanan(x.status), lebar: true, tanpaFokus: true, isi:
+  var l = lembar({ judulHtml: h(x.no) + ' ' + chipPesanan(x.status, am), lebar: true, tanpaFokus: true, isi:
     '<div style="margin-top:-6px">' + baris('Nama', '<b>' + h(x.nama) + '</b>') +
       baris('WhatsApp', '<a href="' + h(waLink(x.wa)) + '" target="_blank" rel="noopener" style="color:var(--merek);font-weight:500">' + h(fWa(x.wa)) + '</a>') +
-      baris('Alamat', h(x.alamat) + ' <button class="btn-teks-kecil" data-salin-alamat>Salin</button>') +
+      (am ? baris('Pengiriman', '<span class="chip aksen">Diambil sendiri</span><div class="hint" style="margin:4px 0 0">' + h(d.atur.ambilAlamat || '') + '</div>') :
+        baris('Alamat', h(x.alamat) + ' <button class="btn-teks-kecil" data-salin-alamat>Salin</button>')) +
       baris('Pesanan', x.jumlah + ' buku × ' + rupiah(x.harga) + ' = <b>' + rupiah(x.subtotal) + '</b>') +
       baris('Cara bayar', h(x.caraBayar || '-')) + (x.catatan ? baris('Catatan', h(x.catatan)) : '') + baris('Dipesan', h(fTglJam(x.waktu))) + '</div>' +
     '<div class="kartu" style="margin-top:12px;background:#FAFBFD">' +
       (bisaOngkir ? '<div class="field" style="margin-bottom:8px"><label>Ongkir (J&amp;T)</label><div style="display:flex;gap:8px"><input class="input" name="ongkir" inputmode="numeric" placeholder="mis. 18000" value="' + (x.ongkir === null ? '' : x.ongkir) + '"><button class="btn btn-garis" data-simpan-ongkir style="flex:none">Simpan</button></div></div>' :
+        am ? '<div style="display:flex;justify-content:space-between"><span class="hint" style="margin:0">Ongkir &amp; packing</span><span>– (diambil sendiri)</span></div>' :
         '<div style="display:flex;justify-content:space-between"><span class="hint" style="margin:0">Ongkir</span><span>' + rupiah(x.ongkir) + '</span></div>') +
-      '<div style="display:flex;justify-content:space-between"><span class="hint" style="margin:0">Packing</span><span>' + rupiah(x.packing) + '</span></div>' +
+      (am ? '' : '<div style="display:flex;justify-content:space-between"><span class="hint" style="margin:0">Packing</span><span>' + rupiah(x.packing) + '</span></div>') +
       '<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:16px"><b>Total</b><b id="total-psn">' + (x.ongkir === null ? '–' : rupiah(x.total)) + '</b></div></div>' +
     '<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">' + langkah + '</div>' +
     '<div style="display:flex;gap:16px;justify-content:center;margin-top:16px"><button class="btn-teks-kecil" data-ubah-psn>Ubah data pesanan</button>' +
@@ -6903,7 +6906,7 @@ function lembarPesanan(x, d, ulang) {
         if (!inOng.value.trim()) return toast('Isi ongkir dulu.', 'galat');
         proses(bs, function () { return ubah({ ongkir: inOng.value }, 'Ongkir tersimpan'); }).catch(function () {});
       };
-      l.$('[data-salin-alamat]').onclick = function () { salin(x.nama + '\n' + fWa(x.wa) + '\n' + x.alamat); };
+      var sa = l.$('[data-salin-alamat]'); if (sa) sa.onclick = function () { salin(x.nama + '\n' + fWa(x.wa) + '\n' + x.alamat); };
       l.$$('[data-inv]').forEach(function (b) { b.onclick = function () { proses(b, function () { return unduhInvoice(x, d); }).catch(function () {}); }; });
       l.$$('[data-wa]').forEach(function (a) {
         a.addEventListener('click', function () {
@@ -6914,7 +6917,7 @@ function lembarPesanan(x, d, ulang) {
       l.$$('[data-status]').forEach(function (b) {
         b.onclick = function () {
           var s = b.dataset.status, tanya = { lunas: ['Tandai lunas?', 'Pastikan transfer ' + rupiah(x.total) + ' dari ' + h(x.nama) + ' sudah masuk ke rekening.', 'Tandai lunas'],
-            selesai: ['Paket sudah sampai?', 'Pesanan ' + h(x.no) + ' ditandai selesai.', 'Ya, sudah sampai'], batal: ['Batalkan pesanan?', 'Pesanan ' + h(x.no) + ' atas nama ' + h(x.nama) + ' dibatalkan. Bisa dipulihkan lagi nanti.', 'Batalkan'],
+            selesai: [am ? 'Buku sudah diambil?' : 'Paket sudah sampai?', 'Pesanan ' + h(x.no) + ' ditandai selesai.', am ? 'Ya, sudah diambil' : 'Ya, sudah sampai'], batal: ['Batalkan pesanan?', 'Pesanan ' + h(x.no) + ' atas nama ' + h(x.nama) + ' dibatalkan. Bisa dipulihkan lagi nanti.', 'Batalkan'],
             baru: ['Pulihkan pesanan?', 'Pesanan kembali berstatus baru.', 'Pulihkan'] }[s];
           konfirmasi({ judul: tanya[0], pesan: tanya[1], ya: tanya[2], bahaya: s === 'batal' }).then(function (ya) {
             if (ya) proses(b, function () { return ubah({ status: s }, s === 'lunas' ? 'Ditandai lunas' : 'Tersimpan'); }).catch(function () {});
@@ -6927,7 +6930,7 @@ function lembarPesanan(x, d, ulang) {
 }
 function lembarUbahPesanan(x, simpan) {
   lembar({ judul: 'Ubah data ' + x.no, tanpaFokus: true, isi: '<form>' + fld('Nama penerima', 'nama', x.nama, { wajib: 1 }) + fld('Nomor WhatsApp', 'wa', fWa(x.wa), { wajib: 1, mode: 'tel' }) +
-      fld('Alamat pengiriman', 'alamat', x.alamat, { tipe: 'textarea', wajib: 1 }) + fld('Jumlah buku', 'jumlah', x.jumlah, { mode: 'numeric', wajib: 1 }) + fld('Catatan admin (tidak dilihat pembeli)', 'catatanAdmin', x.catatanAdmin, { tipe: 'textarea' }) + '</form>',
+      fld('Alamat pengiriman', 'alamat', x.alamat, { tipe: 'textarea', wajib: 1 }) + fld('Jumlah buku', 'jumlah', x.jumlah, { mode: 'numeric', wajib: 1 }) + fld('Pengiriman', 'kirim', x.ambil ? 'ambil' : 'kirim', { pilihan: [{ v: 'kirim', t: 'Dikirim (J&T)' }, { v: 'ambil', t: 'Diambil sendiri' }] }) + fld('Catatan admin (tidak dilihat pembeli)', 'catatanAdmin', x.catatanAdmin, { tipe: 'textarea' }) + '</form>',
     kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-ok>Simpan</button>',
     pasang: function (l) {
       l.$('[data-ok]').onclick = function () {
@@ -6941,6 +6944,8 @@ function lembarAturBuku(a, ulang) {
       '<div class="grid2">' + fld('Harga PO', 'hargaPO', a.hargaPO, { mode: 'numeric' }) + fld('Harga normal', 'harga', a.harga, { mode: 'numeric' }) + '</div>' +
       '<div class="grid2">' + fld('PO dibuka', 'poBuka', a.poBuka, { tipe: 'date' }) + fld('PO ditutup (s.d. 23.59)', 'poTutup', a.poTutup, { tipe: 'date' }) + '</div>' +
       fld('Biaya packing per pesanan', 'packing', a.packing, { mode: 'numeric' }) +
+      fld('Boleh diambil sendiri (tanpa ongkir & packing)', 'ambil', a.ambil ? '1' : '0', { pilihan: [{ v: '1', t: 'Ya, tampilkan pilihan ambil sendiri' }, { v: '0', t: 'Tidak' }] }) +
+      fld('Tempat pengambilan', 'ambilAlamat', a.ambilAlamat, { tipe: 'textarea' }) +
       fld('Perkiraan buku selesai dicetak', 'estimasi', a.estimasi, { ph: 'mis. pekan kedua Januari 2027', hint: 'Tampil di halaman pemesanan dan di pesan “mohon tunggu masa cetak”. Boleh kosong.' }) + '</form>' +
       '<p class="hint">Di luar masa PO, formulir pemesanan ditutup dan kartu promosi di Beranda peserta tidak tampil.</p>',
     kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-ok>Simpan</button>',
@@ -6976,7 +6981,7 @@ function unduhInvoice(x, d) {
       teks('KEPADA', M, y, F(1, 22), EMAS); teks('TANGGAL', W - M, y, F(1, 22), EMAS, 'right');
       teks(x.nama, M, y + 46, F(1, 32)); teks(tglPanjang(lunas ? x.lunasPada : (x.invoicePada || kini())), W - M, y + 46, F(0, 28), TINTA, 'right');
       teks(fWa(x.wa), M, y + 88, F(0, 26), ABU);
-      var yA = bungkus(x.alamat, M, y + 128, 640, F(0, 26), ABU, 38);
+      var yA = bungkus(x.ambil ? 'Diambil sendiri di ' + (d.atur.ambilAlamat || '') : x.alamat, M, y + 128, 640, F(0, 26), ABU, 38);
       y = Math.max(yA + 90, 560);
       teks('RINCIAN', M, y, F(1, 22), EMAS); y += 30;
       var kol = function (a, b2, c2, d2, f, warna) { teks(a, M, y, f, warna); teks(b2, 760, y, f, warna, 'right'); teks(c2, 900, y, f, warna, 'right'); teks(d2, W - M, y, f, warna, 'right'); };
@@ -6984,7 +6989,7 @@ function unduhInvoice(x, d) {
       kol('Keterangan', 'Harga', 'Jml', 'Subtotal', F(1, 24), ABU); y += 72;
       var yJ = bungkus(d.atur.judul + ' (softcover, A5)', M, y, 520, F(1, 28), TINTA, 38);
       kol('', rupiah(x.harga), String(x.jumlah), rupiah(x.subtotal), F(0, 28)); y = yJ + 70;
-      [['Ongkos kirim (J&T)', rupiah(x.ongkir)], ['Packing', rupiah(x.packing)]].forEach(function (r) { kol(r[0], '', '', r[1], F(0, 28)); y += 58; });
+      (x.ambil ? [['Diambil sendiri · tanpa ongkir & packing', 'Rp0']] : [['Ongkos kirim (J&T)', rupiah(x.ongkir)], ['Packing', rupiah(x.packing)]]).forEach(function (r) { kol(r[0], '', '', r[1], F(0, 28)); y += 58; });
       g.fillStyle = '#E4E8E6'; g.fillRect(M, y - 20, W - 2 * M, 2); y += 46;
       teks('Total', 680, y, F(1, 32)); teks(rupiah(x.total), W - M, y, F(1, 44), TUA, 'right'); y += 110;
       if (lunas) {

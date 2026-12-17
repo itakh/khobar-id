@@ -220,8 +220,18 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       <input id="nama" autocomplete="name" placeholder="Nama lengkap">
       <label for="hp">Nomor WhatsApp</label>
       <input id="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xx-xxxx-xxxx">
+      <div id="grupKirim" hidden>
+      <label>Pengiriman</label>
+      <div class="pilih">
+        <label><input type="radio" name="kirim" value="kirim" checked> Dikirim (J&amp;T)</label>
+        <label><input type="radio" name="kirim" value="ambil"> Diambil sendiri</label>
+      </div>
+      <p class="catatan" id="ketAmbil" hidden style="margin:8px 0 0"></p>
+      </div>
+      <div id="grupAlamat">
       <label for="alamat">Alamat pengiriman <small>(jalan, RT/RW, kelurahan, kecamatan, kota, provinsi, kode pos)</small></label>
       <textarea id="alamat" autocomplete="street-address" placeholder="Alamat lengkap"></textarea>
+      </div>
       <label>Jumlah buku</label>
       <div class="jumlah"><button type="button" id="kurang" aria-label="Kurangi">−</button><output id="qty">1</output><button type="button" id="tambah" aria-label="Tambah">+</button></div>
       <label>Cara bayar</label>
@@ -305,7 +315,9 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       f.hidden = true; $('ketPesan').hidden = true;
     }
     $('estimasi').textContent = I.estimasi ? ' (perkiraan: ' + I.estimasi + ')' : '';
-    $('catPacking').innerHTML = 'Belum termasuk ongkos kirim (J&amp;T) dan packing ' + rp(I.packing) + '. Totalnya tertulis di invoice yang dikirim admin lewat WhatsApp.';
+    $('grupKirim').hidden = !I.ambil;
+    if (!I.ambil) document.querySelector('input[name=kirim][value=kirim]').checked = true;
+    aturKirim();
   }
   $('waTeks').href = waUrl('Assalamu’alaikum, saya ingin bertanya tentang buku ' + BUKU.judul + '.');
 
@@ -341,6 +353,15 @@ footer img{height:44px;display:block;margin:0 auto 8px}
   };
 
   /* jumlah & total */
+  function ambilDipilih() { var r = document.querySelector('input[name=kirim]:checked'); return !!(I.ambil && r && r.value === 'ambil'); }
+  function aturKirim() {
+    var am = ambilDipilih();
+    $('grupAlamat').hidden = am; $('ketAmbil').hidden = !am;
+    $('ketAmbil').innerHTML = am ? 'Diambil di <b>' + esc(I.ambilAlamat || '') + '</b>. Tanpa ongkir dan packing; pembayaran tetap lewat transfer.' : '';
+    $('catPacking').innerHTML = am ? 'Admin mengirim invoice lewat WhatsApp, dan mengabari saat buku siap diambil.' :
+      'Belum termasuk ongkos kirim (J&amp;T) dan packing' + (I.packing ? ' ' + rp(I.packing) : '') + '. Totalnya tertulis di invoice yang dikirim admin lewat WhatsApp.';
+  }
+  document.querySelectorAll('input[name=kirim]').forEach(function (r) { r.addEventListener('change', aturKirim); });
   function hitung() { $('qty').textContent = qty; $('rinci').textContent = qty + ' × ' + rp(harga); $('total').textContent = rp(qty * harga); }
   $('kurang').onclick = function () { if (qty > 1) { qty--; hitung(); } };
   $('tambah').onclick = function () { if (qty < 50) { qty++; hitung(); } };
@@ -354,13 +375,14 @@ footer img{height:44px;display:block;margin:0 auto 8px}
     var tombol = $('kirim'); if (tombol.disabled) return;
     var nama = $('nama').value.trim(), hp = $('hp').value.trim(), alamat = $('alamat').value.trim(), cat = $('cat').value.trim();
     var bayar = document.querySelector('input[name=bayar]:checked').value, kurang = [];
-    [['nama', nama.length >= 2], ['hp', hp.replace(/\D/g, '').length >= 10], ['alamat', alamat.length >= 15]].forEach(function (c) {
+    var am = ambilDipilih();
+    [['nama', nama.length >= 2], ['hp', hp.replace(/\D/g, '').length >= 10], ['alamat', am || alamat.length >= 15]].forEach(function (c) {
       $(c[0]).classList.toggle('galat', !c[1]); if (!c[1]) kurang.push(c[0]);
     });
     if (kurang.length) { $(kurang[0]).focus(); toast(kurang[0] === 'alamat' ? 'Mohon tulis alamat pengiriman lengkap.' : kurang[0] === 'hp' ? 'Mohon isi nomor WhatsApp yang aktif.' : 'Mohon isi nama penerima.'); return; }
     var asli = tombol.innerHTML; tombol.disabled = true; tombol.textContent = 'Mengirim pesanan…';
     var selesai = function () { tombol.disabled = false; tombol.innerHTML = asli; };
-    api('bukuPesan', { nama: nama, wa: hp, alamat: alamat, jumlah: qty, caraBayar: bayar, catatan: cat }).then(function (j) {
+    api('bukuPesan', { nama: nama, wa: hp, alamat: am ? '' : alamat, jumlah: qty, caraBayar: bayar, catatan: cat, ambil: am }).then(function (j) {
       selesai();
       if (!j || !j.ok) return toast((j && j.error) || 'Pesanan belum terkirim. Coba lagi.');
       var d = j.data, kabar = 'Assalamu’alaikum, saya sudah memesan buku ' + I.judul + ' lewat halaman pemesanan.\nNo. pesanan: ' + d.no + '\nNama: ' + nama;
@@ -368,7 +390,7 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       var su = $('sukses'); su.hidden = false;
       su.innerHTML = '<div class="sukses"><div class="ceklis"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>' +
         '<h3>Jazakumullahu khairan</h3><div>Pesanan Anda sudah tercatat.</div><div class="no">' + esc(d.no) + '</div>' +
-        '<p>' + qty + ' buku × ' + rp(harga) + ' = <b>' + rp(d.total) + '</b> (belum termasuk ongkir dan packing).</p>' +
+        '<p>' + qty + ' buku × ' + rp(harga) + ' = <b>' + rp(d.total) + '</b>' + (d.ambil ? ' · diambil sendiri, tanpa ongkir.' : ' (belum termasuk ongkir dan packing).') + '</p>' +
         '<p>Admin KHOBAR akan mengirim <b>invoice</b> ke WhatsApp <b>' + esc(hp) + '</b>. Mohon simpan nomor <b>0813-2098-4388</b> agar pesannya mudah ditemukan, lalu kirim bukti transfer di chat tersebut.</p>' +
         '<a class="tombol hijau penuh" style="margin-top:14px" href="' + waUrl(kabar) + '" target="_blank" rel="noopener">Kabari admin lewat WhatsApp</a>' +
         '<p style="font-size:12.5px">Tidak wajib. Ketuk bila ingin invoice lebih cepat diproses.</p></div>';

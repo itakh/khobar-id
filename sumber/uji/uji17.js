@@ -29,6 +29,17 @@ r = A('adminPesananUbah', { id: id1, status: 'xx' }); ok(!r.ok, 'status asing di
 r = A('adminBukuAtur', { poTutup: '2026-12-14' }); ok(!r.ok, 'tutup sebelum buka ditolak');
 r = A('adminBukuAtur', { hargaPO: '75.000', estimasi: 'Pekan kedua Januari 2027' }); ok(r.ok && r.data.hargaPO === 75000 && r.data.estimasi, 'atur harga PO');
 segar(); r = g.api('bukuInfo', {}); ok(r.data.hargaBerlaku === 75000, 'harga baru dipakai');
+r = g.api('bukuPesan', { nama: 'Ali', wa: '081355500011', alamat: '', jumlah: 2, caraBayar: 'DANA', ambil: true }); ok(r.ok && r.data.ambil, 'pesan diambil sendiri tanpa alamat');
+let pa = A('adminPesananBuku', {}).data.pesanan.filter(x => x.id === r.data.id)[0];
+ok(pa.ambil && pa.ongkir === 0 && pa.packing === 0 && pa.total === 2 * 75000 && /Kontrakan Al-Barkah/.test(pa.alamat), 'ambil: ongkir 0, packing 0, total langsung ' + JSON.stringify([pa.ongkir, pa.packing, pa.total]));
+r = A('adminPesananUbah', { id: pa.id, status: 'invoice' }); ok(r.ok && r.data.status === 'invoice', 'ambil: invoice tanpa isi ongkir');
+r = A('adminPesananUbah', { id: pa.id, kirim: 'kirim' }); ok(r.ok && !r.data.ambil && r.data.ongkir === null && r.data.packing === 3000, 'diubah ke dikirim: ongkir kosong, packing kembali');
+r = A('adminPesananUbah', { id: pa.id, kirim: 'ambil' }); ok(r.ok && r.data.ambil && r.data.total === 150000, 'diubah lagi ke ambil');
+A('adminBukuAtur', { ambil: '0' }); g.ctx.MEMO = {}; g.ctx.bersihkanCache();
+r = g.api('bukuPesan', { nama: 'Ali', wa: '081355500012', jumlah: 1, ambil: true }); ok(!r.ok, 'ambil dimatikan admin → ditolak');
+ok(g.api('bukuInfo', {}).data.ambil === false, 'bukuInfo: ambil false');
+A('adminBukuAtur', { ambil: '1', ambilAlamat: 'Kontrakan Al-Barkah, Batujajar' }); g.ctx.MEMO = {}; g.ctx.bersihkanCache();
+ok(g.api('bukuInfo', {}).data.ambilAlamat === 'Kontrakan Al-Barkah, Batujajar', 'alamat pengambilan bisa diubah');
 g.setJam(W('2026-12-21', '23:59')); segar(); ok(g.api('bukuInfo', {}).data.fase === 'buka', 'Senin 21 Des 23.59 masih buka');
 g.setJam(W('2026-12-22', '00:00')); segar(); r = g.api('bukuInfo', {}); ok(r.data.fase === 'lewat' && r.data.hargaBerlaku === 89000, 'Selasa 22 Des 00.00 tutup');
 r = g.api('bukuPesan', Object.assign({}, psn, { wa: '081399999999' })); ok(!r.ok && r.kode === 'PO_LEWAT', 'pesan setelah PO ditolak');

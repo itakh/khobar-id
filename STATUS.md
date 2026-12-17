@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.49.0**, tampilan `khobar-online-1.57.1` (16 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.50.0**, tampilan `khobar-online-1.58.0` (17 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 17 Des 2026, Claude (claude.ai) — **Buku: pilihan "Diambil sendiri"** (permintaan Ustadz: pembeli sekitar Batujajar ambil di tempat, tetap bayar transfer). Server: kolom baru `kirim` (kirim/ambil) di PesananBuku; Pengaturan `buku_ambil` (1/0, bawaan 1) dan `buku_ambil_alamat` (bawaan "Kontrakan Al-Barkah, Kp. Sinarjaya, Ds. Batujajar Timur, Kec. Batujajar, Kab. Bandung Barat"); `bukuPesan` dengan `ambil: true` → alamat "Diambil sendiri: …", ongkir 0, packing 0, total langsung; ditolak bila admin mematikan; `adminPesananUbah` bisa mengganti `kirim` (ke kirim: ongkir dikosongkan, packing kembali). Landing: pilihan Pengiriman (Dikirim J&T / Diambil sendiri) hanya bila diaktifkan; alamat disembunyikan saat ambil. Admin: chip "Diambil sendiri", tanpa isian ongkir, invoice & pesan WA tanpa ongkir/packing, status "Siap diambil"/"Sudah diambil", pesan "siap diambil di … mohon kabari sebelum datang"; Ubah data punya pilihan Pengiriman; Atur punya "Boleh diambil sendiri" + Tempat pengambilan. Mock gas.js: range.setValue/getValue. Uji uji17 (+9). **Kode.gs 1.50.0**, tampilan `khobar-online-1.58.0`; **Kode.gs perlu dipasang ulang? YA**.
 
 - 16 Des 2026, Claude (claude.ai) — `appsscript.json`: tambah scope `script.scriptapp` (pemicu pengingat) dan `script.external_request` (UrlFetch ke Firebase). Menu "Pasang pengingat otomatis" gagal "permissions not sufficient … getProjectTriggers" karena manifes memakai daftar scope eksplisit. Ustadz menempel manifes baru, otorisasi ulang, lalu deploy versi baru.
 

@@ -22,7 +22,7 @@ function buat(opsi = {}) {
       const rg = {
         getValues() { const out = []; for (let i = 0; i < nr; i++) { const row = sh.rows[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) { let v = row[c - 1 + j] === undefined ? '' : row[c - 1 + j]; if (v instanceof RealDate && sh.fmt[c + j] === '@') v = v.getTime() / 864e5 + 25569 + 7 / 24; o.push(v); } out.push(o); } return out; },
         setValues(v) { for (let i = 0; i < nr; i++) { while (sh.rows.length < r + i) sh.rows.push([]); for (let j = 0; j < nc; j++) sh.rows[r - 1 + i][c - 1 + j] = ubahOto(v[i][j], c + j); } return rg; },
-        setFontWeight() { return rg; }, setNumberFormat(f) { for (let j = 0; j < nc; j++) sh.fmt[c + j] = f; return rg; }
+        setValue(v) { return rg.setValues([[v]]); }, getValue() { return rg.getValues()[0][0]; }, setFontWeight() { return rg; }, setNumberFormat(f) { for (let j = 0; j < nc; j++) sh.fmt[c + j] = f; return rg; }
       };
       return rg;
     };
