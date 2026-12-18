@@ -16,7 +16,7 @@
 /* ===== Ubah di sini bila harga/nomor berubah ===== */
 var BUKU = {
   judul: 'Pengantar Ilmu Sharaf · Edisi Lengkap',
-  hargaNormal: 89000,   // cadangan; harga, tanggal PO, dan rekening diambil dari server (admin: Lainnya → Pesanan buku → Atur)
+  hargaNormal: 89000,   // cadangan; harga dan tanggal PO diambil dari server (admin: Lainnya → Pesanan buku → Atur)
   hargaPO: 79000,
   wa: '6281320984388',  // nomor admin pemesanan
   api: 'https://script.google.com/macros/s/AKfycbwh_vSq5Nq_M7Vu6DSsccxxdM6ow7V3NXmf_AUpLFc919io_JXWOwyaDGQSW1TF1sYsTA/exec'
@@ -111,14 +111,6 @@ textarea{resize:vertical;min-height:84px}
 .total b{font-size:22px;color:var(--tua)}
 .catatan{font-size:12.5px;color:var(--abu);margin:8px 0 16px;line-height:1.5}
 /* bayar */
-.rek{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid var(--garis)}
-.rek:last-of-type{border-bottom:0}
-.rek .lbl{font-size:12px;font-weight:600;letter-spacing:1px;color:var(--emas);text-transform:uppercase}
-.rek .no{font-size:19px;font-weight:600;color:var(--tua);letter-spacing:.5px;margin-top:2px}
-.rek .an{font-size:12.5px;color:var(--abu)}
-.salin{border:1.5px solid var(--hijau);background:#fff;color:var(--hijau);border-radius:10px;padding:8px 12px;font:600 13px Poppins;cursor:pointer;flex:none}
-.qris{text-align:center;padding-top:14px}
-.qris img{width:220px;max-width:100%;border-radius:10px;border:1px solid var(--garis)}
 .langkah{counter-reset:l;list-style:none;margin-top:6px}
 .langkah li{counter-increment:l;position:relative;padding:8px 0 8px 38px;font-size:14px;line-height:1.5}
 .langkah li::before{content:counter(l);position:absolute;left:0;top:7px;width:26px;height:26px;border-radius:50%;background:var(--hijau);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center}
@@ -213,6 +205,7 @@ footer img{height:44px;display:block;margin:0 auto 8px}
   <section id="pesan">
     <h2>Pesan bukunya</h2>
     <p class="ket" id="ketPesan">Isi data di bawah, lalu ketuk tombol hijau. Admin akan mengirim invoice (harga buku + ongkir) ke WhatsApp Anda.</p>
+    <div class="tutup-po" id="janganTf" style="margin:0 0 16px"><b>Jangan transfer dulu.</b> Total pembayaran baru pasti setelah ongkir dihitung. Admin mengirim invoice lewat WhatsApp; transfer setelah invoice diterima, ke rekening yang tertulis di invoice itu.</div>
     <div class="tutup-po" id="tutupPO" hidden></div>
     <div class="kartu" id="sukses" hidden></div>
     <form class="kartu" id="form" novalidate>
@@ -251,11 +244,11 @@ footer img{height:44px;display:block;margin:0 auto 8px}
     <h2>Alur pemesanan</h2>
     <ol class="langkah">
       <li>Kirim pesanan lewat formulir di atas.</li>
-      <li>Admin mengirim invoice ke WhatsApp Anda: harga buku, ongkir J&amp;T, dan packing.</li>
-      <li>Transfer sesuai invoice ke salah satu rekening di bawah, lalu kirim bukti transfernya di chat WhatsApp tersebut.</li>
+      <li>Admin mengirim invoice ke WhatsApp Anda: harga buku, ongkir J&amp;T, dan packing, lengkap dengan nomor rekening.</li>
+      <li><b>Setelah invoice diterima</b>, transfer sesuai total di invoice, lalu kirim bukti transfernya di chat WhatsApp tersebut. Mohon jangan transfer sebelum invoice datang.</li>
       <li>Setelah pembayaran diterima, Anda mendapat invoice lunas. Buku dikirim setelah masa cetak selesai<span id="estimasi"></span>; admin mengabari saat buku siap dikirim.</li>
     </ol>
-    <div class="kartu" id="rekening"><p class="catatan" style="margin:0">Memuat nomor rekening…</p></div>
+    <p class="catatan" style="margin-top:12px">Nomor rekening hanya tertulis di invoice, supaya transfer tidak terkirim sebelum totalnya pasti.</p>
   </section>
 
   <section>
@@ -315,6 +308,7 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       f.hidden = true; $('ketPesan').hidden = true;
     }
     $('estimasi').textContent = I.estimasi ? ' (perkiraan: ' + I.estimasi + ')' : '';
+    $('janganTf').hidden = I.fase !== 'buka';
     $('grupKirim').hidden = !I.ambil;
     if (!I.ambil) document.querySelector('input[name=kirim][value=kirim]').checked = true;
     aturKirim();
@@ -358,8 +352,8 @@ footer img{height:44px;display:block;margin:0 auto 8px}
     var am = ambilDipilih();
     $('grupAlamat').hidden = am; $('ketAmbil').hidden = !am;
     $('ketAmbil').innerHTML = am ? 'Diambil di <b>' + esc(I.ambilAlamat || '') + '</b>. Tanpa ongkir dan packing; pembayaran tetap lewat transfer.' : '';
-    $('catPacking').innerHTML = am ? 'Admin mengirim invoice lewat WhatsApp, dan mengabari saat buku siap diambil.' :
-      'Belum termasuk ongkos kirim (J&amp;T) dan packing' + (I.packing ? ' ' + rp(I.packing) : '') + '. Totalnya tertulis di invoice yang dikirim admin lewat WhatsApp.';
+    $('catPacking').innerHTML = am ? 'Admin mengirim invoice lewat WhatsApp, dan mengabari saat buku siap diambil. Mohon transfer setelah invoice diterima.' :
+      'Belum termasuk ongkos kirim (J&amp;T) dan packing' + (I.packing ? ' ' + rp(I.packing) : '') + '. Totalnya tertulis di invoice yang dikirim admin lewat WhatsApp. <b>Mohon transfer setelah invoice diterima.</b>';
   }
   document.querySelectorAll('input[name=kirim]').forEach(function (r) { r.addEventListener('change', aturKirim); });
   function hitung() { $('qty').textContent = qty; $('rinci').textContent = qty + ' × ' + rp(harga); $('total').textContent = rp(qty * harga); }
@@ -386,12 +380,13 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       selesai();
       if (!j || !j.ok) return toast((j && j.error) || 'Pesanan belum terkirim. Coba lagi.');
       var d = j.data, kabar = 'Assalamu’alaikum, saya sudah memesan buku ' + I.judul + ' lewat halaman pemesanan.\nNo. pesanan: ' + d.no + '\nNama: ' + nama;
-      $('form').hidden = true; $('ketPesan').hidden = true;
+      $('form').hidden = true; $('ketPesan').hidden = true; $('janganTf').hidden = true;
       var su = $('sukses'); su.hidden = false;
       su.innerHTML = '<div class="sukses"><div class="ceklis"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>' +
         '<h3>Jazakumullahu khairan</h3><div>Pesanan Anda sudah tercatat.</div><div class="no">' + esc(d.no) + '</div>' +
         '<p>' + qty + ' buku × ' + rp(harga) + ' = <b>' + rp(d.total) + '</b>' + (d.ambil ? ' · diambil sendiri, tanpa ongkir.' : ' (belum termasuk ongkir dan packing).') + '</p>' +
-        '<p>Admin KHOBAR akan mengirim <b>invoice</b> ke WhatsApp <b>' + esc(hp) + '</b>. Mohon simpan nomor <b>0813-2098-4388</b> agar pesannya mudah ditemukan, lalu kirim bukti transfer di chat tersebut.</p>' +
+        '<p>Admin KHOBAR akan mengirim <b>invoice</b> ke WhatsApp <b>' + esc(hp) + '</b>. Mohon simpan nomor <b>0813-2098-4388</b> agar pesannya mudah ditemukan.</p>' +
+        '<div class="tutup-po" style="text-align:left;margin-top:14px"><b>Mohon jangan transfer dulu.</b> Tunggu invoice dari admin: di dalamnya ada total akhir dan nomor rekening. Setelah transfer, kirim bukti transfernya di chat WhatsApp itu.</div>' +
         '<a class="tombol hijau penuh" style="margin-top:14px" href="' + waUrl(kabar) + '" target="_blank" rel="noopener">Kabari admin lewat WhatsApp</a>' +
         '<p style="font-size:12.5px">Tidak wajib. Ketuk bila ingin invoice lebih cepat diproses.</p></div>';
       su.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -402,27 +397,11 @@ footer img{height:44px;display:block;margin:0 auto 8px}
   };
   ['nama', 'hp', 'alamat'].forEach(function (id) { $(id).addEventListener('input', function () { this.classList.remove('galat'); }); });
 
-  /* rekening */
-  function salinBtn(no) { return '<button class="salin" type="button" data-salin="' + esc(no) + '">Salin</button>'; }
-  function tampilRek(r) {
-    var h = '';
-    if (r && r.no) h += '<div class="rek"><div><div class="lbl">' + esc(r.bank || 'Bank Syariah Indonesia') + '</div><div class="no">' + esc(r.no) + '</div><div class="an">a.n. ' + esc(r.nama || '') + '</div></div>' + salinBtn(r.no) + '</div>';
-    if (r && r.danaNo) h += '<div class="rek"><div><div class="lbl">DANA</div><div class="no">' + esc(r.danaNo) + '</div><div class="an">a.n. ' + esc(r.danaNama || '') + '</div></div>' + salinBtn(r.danaNo) + '</div>';
-    if (r && r.qris) h += '<div class="qris"><div class="lbl" style="font-size:12px;font-weight:600;letter-spacing:1px;color:var(--emas)">QRIS</div><img src="' + esc(r.qris) + '" alt="QRIS"></div>';
-    if (!h) h = '<p class="catatan" style="margin:0">Nomor rekening tertulis di invoice yang dikirim admin lewat WhatsApp.</p>';
-    $('rekening').innerHTML = h;
-    $('rekening').querySelectorAll('[data-salin]').forEach(function (b) {
-      b.onclick = function () {
-        var t = b.getAttribute('data-salin');
-        (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Nomor disalin: ' + t); }, function () { toast(t); });
-      };
-    });
-  }
   api('bukuInfo').then(function (j) {
     if (!j || !j.ok) throw 0;
     var d = j.data; Object.keys(d).forEach(function (k) { I[k] = d[k]; });
-    tampilHarga(); tampilFase(); tampilRek(d.rekening);
-  }).catch(function () { tampilFase(); tampilRek(null); });
+    tampilHarga(); tampilFase();
+  }).catch(function () { tampilFase(); });
 
   /* bilah melayang */
   var ml = $('melayang'), lihatPesan = false, lewatHero = false;

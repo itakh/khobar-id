@@ -51,7 +51,7 @@ VIEW.pesananBuku = function (el) {
         .map(function (t) { return '<button data-tab-b="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       (list.length ? '<div class="kartu adm-grup">' + list.map(function (x) {
         return '<button class="adm-baris" data-pesanan="' + h(x.id) + '"><span class="adm-baris-isi"><b>' + h(x.nama) + ' <span class="hint" style="font-weight:400">· ' + h(x.no) + '</span></b>' +
-          '<small>' + x.jumlah + ' buku · ' + (x.ambil ? 'ambil sendiri · ' : '') + (x.total === null ? 'ongkir belum diisi' : rupiah(x.total)) + ' · ' + h(tglKecil(x.waktu)) + '</small></span>' + chipPesanan(x.status) + '</button>';
+          '<small>' + x.jumlah + ' buku · ' + (x.ambil ? 'ambil sendiri · ' : '') + (x.total === null ? 'ongkir belum diisi' : rupiah(x.total)) + (x.dibayar ? ' · sudah bayar ' + rupiah(x.dibayar) : '') + ' · ' + h(tglKecil(x.waktu)) + '</small></span>' + chipPesanan(x.status) + '</button>';
       }).join('') + '</div>' : kosongHtml('tas', tab === 'semua' ? 'Belum ada pesanan' : 'Tidak ada pesanan di sini', 'Pesanan dari halaman pemesanan muncul di sini.'));
     $('[data-atur]', isi).onclick = function () { lembarAturBuku(a, ulang); };
     $('[data-salin-tautan]', isi).onclick = function () { salin(new URL(URL_BUKU, location.href).href); };
@@ -69,12 +69,18 @@ function teksRekening(r) {
   if (r && r.danaNo) t.push('• DANA ' + r.danaNo + (r.danaNama ? ' a.n. ' + r.danaNama : ''));
   return t.join('\n');
 }
+/* Pembeli kadang transfer sebelum invoice (ongkir belum pasti): nominalnya dicatat admin di "Sudah dibayar". */
+function perluBayar(x) { return !(x.dibayar && x.kurang !== null && x.kurang <= 0); }
+function teksSisa(x) {
+  if (!x.dibayar || x.kurang === null) return '';
+  return '\nSudah kami terima: ' + rupiah(x.dibayar) + (x.kurang > 0 ? '\n*Sisa yang perlu dibayar: ' + rupiah(x.kurang) + '*' : x.kurang < 0 ? '\nKelebihan transfer: ' + rupiah(-x.kurang) + ' (mohon kabari: dijadikan infak atau dikembalikan?)' : '\nPembayaran sudah pas.');
+}
 function pesanBuku(jenis, x, d) {
   var judul = d.atur.judul, salam = 'Assalamu’alaikum, ' + x.nama + '.\n\n';
   if (jenis === 'invoice') return salam + 'Terima kasih telah memesan buku *' + judul + '*.\n\n' +
-    'No. pesanan: ' + x.no + '\n' + x.jumlah + ' buku × ' + rupiah(x.harga) + ' = ' + rupiah(x.subtotal) + (x.ambil ? '\nPengambilan: diambil sendiri (tanpa ongkir dan packing)' : '\nOngkir: ' + rupiah(x.ongkir) + '\nPacking: ' + rupiah(x.packing)) + '\n*Total: ' + rupiah(x.total) + '*\n\n' +
-    (teksRekening(d.rekening) ? 'Pembayaran ke salah satu rekening berikut:\n' + teksRekening(d.rekening) + '\n\n' : '') +
-    'Invoice terlampir. Setelah transfer, mohon kirimkan bukti transfernya di chat ini. Jazakumullahu khairan.';
+    'No. pesanan: ' + x.no + '\n' + x.jumlah + ' buku × ' + rupiah(x.harga) + ' = ' + rupiah(x.subtotal) + (x.ambil ? '\nPengambilan: diambil sendiri (tanpa ongkir dan packing)' : '\nOngkir: ' + rupiah(x.ongkir) + '\nPacking: ' + rupiah(x.packing)) + '\n*Total: ' + rupiah(x.total) + '*' + teksSisa(x) + '\n\n' +
+    (perluBayar(x) ? (teksRekening(d.rekening) ? 'Pembayaran ke salah satu rekening berikut:\n' + teksRekening(d.rekening) + '\n\n' : '') +
+    'Invoice terlampir. Setelah transfer, mohon kirimkan bukti transfernya di chat ini. Jazakumullahu khairan.' : 'Invoice terlampir. Pembayaran Anda sudah kami terima. Jazakumullahu khairan.');
   if (jenis === 'lunas') return salam + 'Pembayaran pesanan ' + x.no + ' sebesar ' + rupiah(x.total) + ' sudah kami terima. Jazakumullahu khairan. Invoice lunas terlampir.\n\n' +
     'Buku sedang dalam masa cetak' + (d.atur.estimasi ? ' (perkiraan selesai: ' + d.atur.estimasi + ')' : '') + '. Mohon ditunggu; kami akan mengabari Anda begitu buku siap ' + (x.ambil ? 'diambil' : 'dikirim') + '.';
   if (jenis === 'dikirim' && x.ambil) return salam + 'Alhamdulillah, buku *' + judul + '* pesanan ' + x.no + ' sudah selesai dicetak dan siap diambil di ' + (d.atur.ambilAlamat || 'tempat pengambilan') + '.\n\nMohon kabari kami sebelum datang mengambil. Jazakumullahu khairan.';
@@ -113,7 +119,12 @@ function lembarPesanan(x, d, ulang) {
         am ? '<div style="display:flex;justify-content:space-between"><span class="hint" style="margin:0">Ongkir &amp; packing</span><span>– (diambil sendiri)</span></div>' :
         '<div style="display:flex;justify-content:space-between"><span class="hint" style="margin:0">Ongkir</span><span>' + rupiah(x.ongkir) + '</span></div>') +
       (am ? '' : '<div style="display:flex;justify-content:space-between"><span class="hint" style="margin:0">Packing</span><span>' + rupiah(x.packing) + '</span></div>') +
-      '<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:16px"><b>Total</b><b id="total-psn">' + (x.ongkir === null ? '–' : rupiah(x.total)) + '</b></div></div>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:16px"><b>Total</b><b id="total-psn">' + (x.ongkir === null ? '–' : rupiah(x.total)) + '</b></div>' +
+      (x.dibayar ? '<div style="display:flex;justify-content:space-between;margin-top:6px"><span class="hint" style="margin:0">Sudah dibayar</span><span>' + rupiah(x.dibayar) + '</span></div>' +
+        (x.kurang === null ? '<p class="hint" style="margin:4px 0 0">Ongkir belum diisi, sisa belum bisa dihitung.</p>' :
+          '<div style="display:flex;justify-content:space-between;margin-top:4px"><b style="color:' + (x.kurang > 0 ? 'var(--merah)' : 'var(--hijau)') + '">' + (x.kurang > 0 ? 'Kurang' : x.kurang < 0 ? 'Kelebihan' : 'Pas') + '</b><b style="color:' + (x.kurang > 0 ? 'var(--merah)' : 'var(--hijau)') + '">' + (x.kurang === 0 ? '✓' : rupiah(Math.abs(x.kurang))) + '</b></div>') : '') +
+      (['baru', 'invoice'].indexOf(x.status) >= 0 ? '<div class="field" style="margin:14px 0 0"><label>Sudah ditransfer pembeli (Rp)</label><div style="display:flex;gap:8px"><input class="input" name="dibayar" inputmode="numeric" placeholder="mis. 79000" value="' + (x.dibayar || '') + '"><button class="btn btn-garis" data-simpan-bayar style="flex:none">Simpan</button></div>' +
+        '<p class="hint" style="margin:6px 0 0">Isi bila pembeli sudah transfer sebelum invoice dikirim. Kosongkan bila belum. Invoice dan pesan WA otomatis menulis sisanya.</p></div>' : '') + '</div>' +
     '<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">' + langkah + '</div>' +
     '<div style="display:flex;gap:16px;justify-content:center;margin-top:16px"><button class="btn-teks-kecil" data-ubah-psn>Ubah data pesanan</button>' +
       (['baru', 'invoice'].indexOf(x.status) >= 0 ? '<button class="btn-teks-kecil" data-status="batal" style="color:var(--merah)">Batalkan pesanan</button>' : '') + '</div>',
@@ -133,6 +144,8 @@ function lembarPesanan(x, d, ulang) {
         if (!inOng.value.trim()) return toast('Isi ongkir dulu.', 'galat');
         proses(bs, function () { return ubah({ ongkir: inOng.value }, 'Ongkir tersimpan'); }).catch(function () {});
       };
+      var inBy = l.$('[name=dibayar]'), bb = l.$('[data-simpan-bayar]');
+      if (bb) bb.onclick = function () { proses(bb, function () { return ubah({ dibayar: inBy.value }, 'Tersimpan'); }).catch(function () {}); };
       var sa = l.$('[data-salin-alamat]'); if (sa) sa.onclick = function () { salin(x.nama + '\n' + fWa(x.wa) + '\n' + x.alamat); };
       l.$$('[data-inv]').forEach(function (b) { b.onclick = function () { proses(b, function () { return unduhInvoice(x, d); }).catch(function () {}); }; });
       l.$$('[data-wa]').forEach(function (a) {
@@ -143,7 +156,7 @@ function lembarPesanan(x, d, ulang) {
       });
       l.$$('[data-status]').forEach(function (b) {
         b.onclick = function () {
-          var s = b.dataset.status, tanya = { lunas: ['Tandai lunas?', 'Pastikan transfer ' + rupiah(x.total) + ' dari ' + h(x.nama) + ' sudah masuk ke rekening.', 'Tandai lunas'],
+          var s = b.dataset.status, tanya = { lunas: ['Tandai lunas?', x.dibayar ? 'Tercatat sudah dibayar ' + rupiah(x.dibayar) + ' dari total ' + rupiah(x.total) + '. Pastikan dana dari ' + h(x.nama) + ' sudah masuk ke rekening.' : 'Pastikan transfer ' + rupiah(x.total) + ' dari ' + h(x.nama) + ' sudah masuk ke rekening.', 'Tandai lunas'],
             selesai: [am ? 'Buku sudah diambil?' : 'Paket sudah sampai?', 'Pesanan ' + h(x.no) + ' ditandai selesai.', am ? 'Ya, sudah diambil' : 'Ya, sudah sampai'], batal: ['Batalkan pesanan?', 'Pesanan ' + h(x.no) + ' atas nama ' + h(x.nama) + ' dibatalkan. Bisa dipulihkan lagi nanti.', 'Batalkan'],
             baru: ['Pulihkan pesanan?', 'Pesanan kembali berstatus baru.', 'Pulihkan'] }[s];
           konfirmasi({ judul: tanya[0], pesan: tanya[1], ya: tanya[2], bahaya: s === 'batal' }).then(function (ya) {
@@ -218,7 +231,12 @@ function unduhInvoice(x, d) {
       kol('', rupiah(x.harga), String(x.jumlah), rupiah(x.subtotal), F(0, 28)); y = yJ + 70;
       (x.ambil ? [['Diambil sendiri · tanpa ongkir & packing', 'Rp0']] : [['Ongkos kirim (J&T)', rupiah(x.ongkir)], ['Packing', rupiah(x.packing)]]).forEach(function (r) { kol(r[0], '', '', r[1], F(0, 28)); y += 58; });
       g.fillStyle = '#E4E8E6'; g.fillRect(M, y - 20, W - 2 * M, 2); y += 46;
-      teks('Total', 680, y, F(1, 32)); teks(rupiah(x.total), W - M, y, F(1, 44), TUA, 'right'); y += 110;
+      teks('Total', 680, y, F(1, 32)); teks(rupiah(x.total), W - M, y, F(1, 44), TUA, 'right');
+      if (x.dibayar && !lunas) {
+        y += 58; teks('Sudah dibayar', 680, y, F(0, 28)); teks('− ' + rupiah(x.dibayar), W - M, y, F(0, 28), TINTA, 'right');
+        y += 62; teks(x.kurang > 0 ? 'Sisa bayar' : x.kurang < 0 ? 'Kelebihan' : 'Pas', 680, y, F(1, 32)); teks(x.kurang === 0 ? '✓' : rupiah(Math.abs(x.kurang)), W - M, y, F(1, 44), TUA, 'right');
+      }
+      y += 110;
       if (lunas) {
         g.save(); g.translate(M + 150, y + 40); g.rotate(-0.12); g.strokeStyle = HJ; g.lineWidth = 6; g.strokeRect(-140, -64, 280, 118);
         teks('LUNAS', 0, 22, F(1, 64), HJ, 'center'); g.restore();
@@ -226,11 +244,13 @@ function unduhInvoice(x, d) {
         y += 180;
       } else {
         teks('BELUM LUNAS', M, y, F(1, 30), '#B8661A'); y += 54;
-        teks('Transfer ke salah satu rekening berikut:', M, y, F(0, 26), ABU); y += 50;
-        var r = d.rekening || {};
-        if (r.no) { teks((r.bank || 'BSI') + '  ' + r.no, M, y, F(1, 30)); teks(r.nama ? 'a.n. ' + r.nama : '', M, y + 40, F(0, 24), ABU); y += 96; }
-        if (r.danaNo) { teks('DANA  ' + r.danaNo, M, y, F(1, 30)); teks(r.danaNama ? 'a.n. ' + r.danaNama : '', M, y + 40, F(0, 24), ABU); y += 96; }
-        teks('Kirim bukti transfer ke WhatsApp admin KHOBAR.', M, y, F(0, 26), ABU); y += 60;
+        if (perluBayar(x)) {
+          teks(x.dibayar ? 'Kekurangan ditransfer ke salah satu rekening berikut:' : 'Transfer ke salah satu rekening berikut:', M, y, F(0, 26), ABU); y += 50;
+          var r = d.rekening || {};
+          if (r.no) { teks((r.bank || 'BSI') + '  ' + r.no, M, y, F(1, 30)); teks(r.nama ? 'a.n. ' + r.nama : '', M, y + 40, F(0, 24), ABU); y += 96; }
+          if (r.danaNo) { teks('DANA  ' + r.danaNo, M, y, F(1, 30)); teks(r.danaNama ? 'a.n. ' + r.danaNama : '', M, y + 40, F(0, 24), ABU); y += 96; }
+          teks('Kirim bukti transfer ke WhatsApp admin KHOBAR.', M, y, F(0, 26), ABU); y += 60;
+        } else { teks('Pembayaran sudah kami terima. Menunggu konfirmasi admin.', M, y, F(0, 26), ABU); y += 60; }
       }
       var yb = H - 150;
       if (d.atur.estimasi) teks('Pre-order · perkiraan buku selesai dicetak: ' + d.atur.estimasi, M, yb - 50, F(0, 24), ABU);

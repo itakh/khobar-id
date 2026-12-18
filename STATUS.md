@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.53.0**, tampilan `khobar-online-1.63.0` (17 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.54.0**, tampilan `khobar-online-1.64.0` (19 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 19 Des 2026, Claude (claude.ai) — **Buku: cegah transfer sebelum ongkir pasti** (laporan Ustadz: beberapa pemesan transfer sendiri sebelum invoice). Sebab: halaman `buku/sharaf/` menampilkan rekening + harga Rp79.000 di satu tempat, dan tidak ada kalimat "jangan transfer dulu". **Halaman pemesanan**: rekening/DANA/QRIS dihapus dari halaman (nomor hanya di invoice); kotak "Jangan transfer dulu" di atas formulir, di catatan bawah formulir, dan di layar sukses; alur bernomor langkah 3 = "Setelah invoice diterima, transfer…". `bukuInfo` tidak lagi mengirim `rekening`. **Admin (Pesanan buku)**: kolom baru PesananBuku `dibayar`; isian "Sudah ditransfer pembeli (Rp)" di pesanan Baru/Invoice; lembar menampilkan Sudah dibayar + Kurang/Kelebihan/Pas; daftar menulis "sudah bayar Rp…"; pesan WA invoice dan gambar invoice menulis "Sudah kami terima" + "Sisa yang perlu dibayar" (bila lebih: tanya infak atau dikembalikan; bila pas: rekening tidak ditulis); Tandai lunas **ditolak bila `dibayar` terisi dan masih kurang** (kosong = dianggap lunas penuh, cara lama). Pesanan yang sudah telanjur transfer: buka pesanannya, isi nominalnya, kirim ulang invoice. Uji `uji17` (+9, semua OK), `e2e40` OK, `e2e47` baru (6 OK). **Kode.gs 1.54.0**, tampilan `khobar-online-1.64.0`; **Kode.gs perlu dipasang ulang? YA** (halaman pemesanan sudah jalan tanpa itu, tetapi kolom Sudah dibayar dan penghapusan rekening dari `bukuInfo` butuh Kode.gs baru; tanpa itu isian Sudah dibayar galat/tidak tersimpan).
 
 - 17 Des 2026, Claude (claude.ai) — **Gangguan 21.38 WIB: tidak bisa masuk.** Membaca lancar, tetapi tidak ada tulisan masuk ke Sheet sejak 21.38.22. Dugaan kuat (belum dipastikan dari halaman Eksekusi Apps Script): antrean tulis macet karena tab Log membengkak (47.868 baris, ±75% isi file) dan tiap HP mengirim log saat aplikasi dibuka/ditutup; sejak 1.61.0 log yang tidak lagi menumpang justru lebih sering dikirim sendiri lewat `logKirim` yang menunggu kunci sampai 25 detik. Perbaikan: login tanpa `kunciTulis_` (`terakhir_masuk` tidak ditulis lagi), `logKirim` tidak mengantre, hanya galat yang dicatat (HP: ≤ 1 kiriman/10 menit), menu KHOBAR → Rampingkan data memindah Log > 1 hari ke file Sheet terpisah (`arsipkanLog_`). Juga: galat klik tombol grup WA (`data-grup`) dan `bukaUnit` saat data Beranda tidak lengkap. Uji `uji20`. **Kode.gs 1.53.0**, tampilan `khobar-online-1.63.0`; **Kode.gs perlu dipasang ulang? YA**, lalu jalankan Rampingkan data sekali.
 

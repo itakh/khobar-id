@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.53.0';
+var VERSI = '1.54.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -33,7 +33,7 @@ var TABEL = {
   PesanKirim: ['angkatan_id', 'kunci', 'jk', 'waktu'],
   Log: ['waktu', 'id_akun', 'angkatan', 'unit', 'langkah', 'status', 'pesan', 'perangkat', 'versi_tampilan'],
   Kendala: ['waktu', 'id_akun', 'angkatan', 'pilihan', 'isian', 'perangkat'],
-  PesananBuku: ['id', 'no', 'waktu', 'nama', 'no_wa', 'alamat', 'jumlah', 'harga', 'ongkir', 'packing', 'total', 'cara_bayar', 'catatan', 'status', 'invoice_pada', 'lunas_pada', 'dikirim_pada', 'selesai_pada', 'catatan_admin', 'kirim'],
+  PesananBuku: ['id', 'no', 'waktu', 'nama', 'no_wa', 'alamat', 'jumlah', 'harga', 'ongkir', 'packing', 'total', 'cara_bayar', 'catatan', 'status', 'invoice_pada', 'lunas_pada', 'dikirim_pada', 'selesai_pada', 'catatan_admin', 'kirim', 'dibayar'],
   Notif: ['token', 'akun_id', 'perangkat', 'dibuat_pada', 'terakhir', 'aktif']
 };
 /* Tabel yang jarang berubah: disimpan sementara di cache (dibersihkan otomatis saat Sheet diedit). */
@@ -2599,8 +2599,9 @@ function bukuAtur_() {
 /** Harga yang berlaku sekarang: harga PO selama masa PO, harga normal di luar itu. Pesanan hanya diterima selama masa PO. */
 function bukuHarga_(b) { return b.fase === 'buka' && b.hargaPO ? b.hargaPO : b.harga; }
 AKSI.bukuInfo = function () {
-  var b = bukuAtur_(), r = AKSI.rekening();
-  b.hargaBerlaku = bukuHarga_(b); b.rekening = r;
+  var b = bukuAtur_();
+  b.hargaBerlaku = bukuHarga_(b);
+  /* Rekening sengaja tidak dikirim ke halaman pemesanan: nomornya hanya di invoice, supaya pembeli tidak transfer sebelum ongkir pasti. */
   return b;
 };
 AKSI.bukuPesan = function (d) {
@@ -2630,8 +2631,9 @@ AKSI.bukuPesan = function (d) {
 };
 function pesananPublik_(x) {
   var ongkir = x.ongkir === '' || x.ongkir === undefined ? null : +x.ongkir, sub = (+x.jumlah || 0) * (+x.harga || 0), pk = +x.packing || 0;
+  var total = ongkir === null ? null : sub + ongkir + pk, dibayar = Math.max(0, +x.dibayar || 0);
   return { id: x.id, no: x.no, waktu: +x.waktu || 0, nama: x.nama, wa: normalWa_(x.no_wa), alamat: x.alamat, jumlah: +x.jumlah || 0, harga: +x.harga || 0,
-    ongkir: ongkir, packing: pk, subtotal: sub, total: ongkir === null ? null : sub + ongkir + pk, caraBayar: x.cara_bayar, catatan: x.catatan, status: x.status || 'baru', ambil: x.kirim === 'ambil',
+    ongkir: ongkir, packing: pk, subtotal: sub, total: total, dibayar: dibayar, kurang: total === null || !dibayar ? null : total - dibayar, caraBayar: x.cara_bayar, catatan: x.catatan, status: x.status || 'baru', ambil: x.kirim === 'ambil',
     invoicePada: +x.invoice_pada || 0, lunasPada: +x.lunas_pada || 0, dikirimPada: +x.dikirim_pada || 0, selesaiPada: +x.selesai_pada || 0, catatanAdmin: x.catatan_admin || '' };
 }
 AKSI.adminPesananBuku = function (d, saya) {
@@ -2650,6 +2652,11 @@ AKSI.adminPesananUbah = function (d, saya) {
       if (!(ong >= 0) || ong > 5e6) throw Galat('Ongkir belum benar.');
       patch.ongkir = ong;
     }
+    if (d.dibayar !== undefined) {
+      var byr = String(d.dibayar).replace(/\D/g, '') === '' ? 0 : Math.round(+String(d.dibayar).replace(/\D/g, ''));
+      if (!(byr >= 0) || byr > 5e7) throw Galat('Nominal yang sudah dibayar belum benar.');
+      patch.dibayar = byr;
+    }
     if (d.jumlah !== undefined) { var j = Math.floor(+d.jumlah); if (j < 1 || j > 200) throw Galat('Jumlah belum benar.'); patch.jumlah = j; }
     if (d.kirim === 'ambil' || d.kirim === 'kirim') {
       var at = bukuAtur_();
@@ -2662,6 +2669,13 @@ AKSI.adminPesananUbah = function (d, saya) {
       if (STATUS_PESANAN.indexOf(d.status) < 0) throw Galat('Status tidak dikenal.');
       var ong2 = patch.ongkir !== undefined ? patch.ongkir : x.ongkir;
       if (['invoice', 'lunas', 'dikirim', 'selesai'].indexOf(d.status) >= 0 && (ong2 === '' || ong2 === undefined)) throw Galat('Isi ongkir dulu.');
+      if (d.status === 'lunas') {
+        /* Bila nominal yang sudah dibayar dicatat dan masih kurang dari total, belum boleh lunas. Kosong = dianggap dibayar penuh (cara lama). */
+        var byr2 = patch.dibayar !== undefined ? patch.dibayar : (+x.dibayar || 0);
+        var jml2 = patch.jumlah !== undefined ? patch.jumlah : +x.jumlah, pk2 = patch.packing !== undefined ? patch.packing : (+x.packing || 0);
+        var tot2 = jml2 * (+x.harga || 0) + (+ong2 || 0) + pk2;
+        if (byr2 > 0 && byr2 < tot2) throw Galat('Pembayaran masih kurang Rp' + String(tot2 - byr2).replace(/\B(?=(\d{3})+$)/g, '.') + '. Catat transfer berikutnya dulu, atau kosongkan "sudah dibayar" bila memang lunas.');
+      }
       patch.status = d.status;
       var cap = { invoice: 'invoice_pada', lunas: 'lunas_pada', dikirim: 'dikirim_pada', selesai: 'selesai_pada' }[d.status];
       if (cap && !+x[cap]) patch[cap] = kini;

@@ -1,0 +1,32 @@
+// Uji: catat "Sudah dibayar" pada pesanan buku (pembeli transfer sebelum ongkir pasti). Restart server2.js dulu. Jalankan: node uji/e2e47.js
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const API = 'http://localhost:8800/exec', api = async (aksi, data, token) => (await (await fetch(API, { method: 'POST', body: JSON.stringify({ aksi, data, token }) })).json());
+const ok = (c, m) => console.log((c ? 'OK   ' : 'SALAH') + ' ' + m);
+const jam = (t, j) => fetch('http://localhost:8800/jam?t=' + t + '&j=' + j);
+(async () => {
+  const TA = (await api('login', { wa: '0811111111', password: 'rahasia' })).data.token;
+  await api('adminPengaturanSimpan', { bankNama: 'BSI', rekeningNo: '7123456789', rekeningNama: 'KHOBAR', danaNo: '081320984388', danaNama: 'Iqbal T' }, TA);
+  await jam('2026-12-15', '09:00');
+  await api('bukuPesan', { nama: 'Abdullah Hakim', wa: '081234567890', alamat: 'Jl. Sinarjaya RT 01 RW 16, Batujajar, Kab. Bandung Barat 40561', jumlah: 1, caraBayar: 'Transfer BSI' });
+  const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const err = [];
+  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const pa = await ctx.newPage(); pa.on('pageerror', e => err.push(e.message));
+  await pa.goto('http://localhost:8800/'); await pa.waitForSelector('#f-masuk'); await pa.fill('[name=wa]', '0811111111'); await pa.fill('[name=password]', 'rahasia'); await pa.click('#f-masuk button[type=submit]');
+  await pa.waitForTimeout(1500);
+  await pa.click('[data-v=lainnya] >> visible=true'); await pa.waitForTimeout(800);
+  await pa.click('[data-ln-buku]'); await pa.waitForTimeout(1500);
+  await pa.click('[data-pesanan]'); await pa.waitForTimeout(600);
+  ok(await pa.$('.lembar [name=dibayar]') !== null, 'isian "Sudah ditransfer pembeli" ada di pesanan baru');
+  await pa.fill('.lembar [name=dibayar]', '79000'); await pa.click('.lembar [data-simpan-bayar]'); await pa.waitForTimeout(1500);
+  ok((await pa.textContent('.lembar')).includes('Sudah dibayar'), 'nominal tercatat tampil');
+  await pa.fill('.lembar [name=ongkir]', '18000'); await pa.click('.lembar [data-simpan-ongkir]'); await pa.waitForTimeout(1500);
+  const t = await pa.textContent('.lembar');
+  ok(t.includes('Kurang') && t.includes('Rp21.000'), 'kurang = ongkir + packing = Rp21.000');
+  await pa.screenshot({ path: '/tmp/d1_lembar.png', fullPage: true });
+  const href = decodeURIComponent(await pa.getAttribute('.lembar [data-wa=invoice]', 'href'));
+  ok(href.includes('Sudah kami terima: Rp79.000') && href.includes('Sisa yang perlu dibayar: Rp21.000'), 'pesan WA menulis sisa Rp21.000');
+  const [dl] = await Promise.all([pa.waitForEvent('download'), pa.click('.lembar [data-inv]')]); await dl.saveAs('/tmp/d_inv.png'); ok(true, 'invoice terunduh');
+  await pa.click('.lembar [data-status=lunas]').catch(() => {}); 
+  ok(err.length === 0, 'tanpa galat JS ' + err.join('|'));
+  await br.close();
+})();

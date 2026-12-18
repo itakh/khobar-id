@@ -1,4 +1,4 @@
-// Uji penjualan buku pre-order (bukuInfo, bukuPesan, adminPesananBuku, adminPesananUbah, adminBukuAtur; Kode.gs 1.48.0). Jalankan: node uji/uji17.js
+// Uji penjualan buku pre-order (bukuInfo, bukuPesan, adminPesananBuku, adminPesananUbah, adminBukuAtur; Kode.gs 1.48.0; sudah dibayar sejak 1.54.0). Jalankan: node uji/uji17.js
 const buat = require('./gas');
 const W = (s, j) => Date.parse(s + 'T' + (j || '08:00') + ':00+07:00');
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'SALAH') + ' ' + m); if (!c) process.exitCode = 1; };
@@ -40,6 +40,18 @@ r = g.api('bukuPesan', { nama: 'Ali', wa: '081355500012', jumlah: 1, ambil: true
 ok(g.api('bukuInfo', {}).data.ambil === false, 'bukuInfo: ambil false');
 A('adminBukuAtur', { ambil: '1', ambilAlamat: 'Kontrakan Al-Barkah, Batujajar' }); g.ctx.MEMO = {}; g.ctx.bersihkanCache();
 ok(g.api('bukuInfo', {}).data.ambilAlamat === 'Kontrakan Al-Barkah, Batujajar', 'alamat pengambilan bisa diubah');
+// --- sudah dibayar (Kode.gs 1.54.0): pembeli transfer sebelum ongkir pasti
+ok(!('rekening' in g.api('bukuInfo', {}).data), 'bukuInfo tidak lagi mengirim rekening ke halaman pemesanan');
+const p2 = A('adminPesananBuku', {}).data.pesanan.filter(x => x.no === 'SHF-0002')[0];
+r = A('adminPesananUbah', { id: p2.id, dibayar: '79.000' }); ok(r.ok && r.data.dibayar === 79000 && r.data.kurang === null, 'dibayar tercatat sebelum ongkir; kurang belum bisa dihitung');
+r = A('adminPesananUbah', { id: p2.id, ongkir: '18000' }); ok(r.ok && r.data.total === 100000 && r.data.kurang === 21000, 'kurang = ongkir + packing: ' + (r.data && r.data.kurang));
+r = A('adminPesananUbah', { id: p2.id, status: 'lunas' }); ok(!r.ok && /kurang/i.test(r.error), 'lunas ditolak selama masih kurang: ' + r.error);
+r = A('adminPesananUbah', { id: p2.id, dibayar: '100000' }); ok(r.ok && r.data.kurang === 0, 'dibayar pas: kurang 0');
+r = A('adminPesananUbah', { id: p2.id, dibayar: '120000' }); ok(r.ok && r.data.kurang === -20000, 'kelebihan tercatat: ' + (r.data && r.data.kurang));
+r = A('adminPesananUbah', { id: p2.id, status: 'lunas' }); ok(r.ok && r.data.status === 'lunas', 'lunas boleh bila dibayar ≥ total');
+const p3 = g.api('bukuPesan', Object.assign({}, psn, { nama: 'Zainab', wa: '081300000003', jumlah: 1 })); ok(p3.ok, 'pesanan 3');
+r = A('adminPesananUbah', { id: p3.data.id, ongkir: '10000', status: 'lunas' }); ok(r.ok && r.data.dibayar === 0 && r.data.kurang === null, 'tanpa catatan dibayar: lunas seperti cara lama');
+r = A('adminPesananUbah', { id: p3.data.id, dibayar: '' }); ok(r.ok && r.data.dibayar === 0, 'dibayar dikosongkan = 0');
 g.setJam(W('2026-12-21', '23:59')); segar(); ok(g.api('bukuInfo', {}).data.fase === 'buka', 'Senin 21 Des 23.59 masih buka');
 g.setJam(W('2026-12-22', '00:00')); segar(); r = g.api('bukuInfo', {}); ok(r.data.fase === 'lewat' && r.data.hargaBerlaku === 89000, 'Selasa 22 Des 00.00 tutup');
 r = g.api('bukuPesan', Object.assign({}, psn, { wa: '081399999999' })); ok(!r.ok && r.kode === 'PO_LEWAT', 'pesan setelah PO ditolak');
