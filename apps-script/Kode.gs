@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.54.0';
+var VERSI = '1.55.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -33,7 +33,7 @@ var TABEL = {
   PesanKirim: ['angkatan_id', 'kunci', 'jk', 'waktu'],
   Log: ['waktu', 'id_akun', 'angkatan', 'unit', 'langkah', 'status', 'pesan', 'perangkat', 'versi_tampilan'],
   Kendala: ['waktu', 'id_akun', 'angkatan', 'pilihan', 'isian', 'perangkat'],
-  PesananBuku: ['id', 'no', 'waktu', 'nama', 'no_wa', 'alamat', 'jumlah', 'harga', 'ongkir', 'packing', 'total', 'cara_bayar', 'catatan', 'status', 'invoice_pada', 'lunas_pada', 'dikirim_pada', 'selesai_pada', 'catatan_admin', 'kirim', 'dibayar'],
+  PesananBuku: ['id', 'no', 'waktu', 'nama', 'no_wa', 'alamat', 'jumlah', 'harga', 'ongkir', 'packing', 'total', 'cara_bayar', 'catatan', 'status', 'invoice_pada', 'lunas_pada', 'dikirim_pada', 'selesai_pada', 'catatan_admin', 'kirim', 'dibayar', 'produk', 'harga_ebook', 'setuju_pada', 'ebook_mulai', 'ebook_unduh', 'ebook_unduh_pada'],
   Notif: ['token', 'akun_id', 'perangkat', 'dibuat_pada', 'terakhir', 'aktif']
 };
 /* Tabel yang jarang berubah: disimpan sementara di cache (dibersihkan otomatis saat Sheet diedit). */
@@ -152,7 +152,7 @@ function pulihkanNoWaMenu() {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function Galat(pesan, kode) { var e = new Error(pesan); e.galat = true; e.kode = kode || ''; return e; }
 
-var PUBLIK = { status: 1, setup: 1, daftar: 1, login: 1, sertifikatCek: 1, landing: 1, logKirim: 1, rekening: 1, bukuInfo: 1, bukuPesan: 1 };
+var PUBLIK = { status: 1, setup: 1, daftar: 1, login: 1, sertifikatCek: 1, landing: 1, logKirim: 1, rekening: 1, bukuInfo: 1, bukuPesan: 1, ebookMulai: 1, ebookBagian: 1 };
 var AKSI = {};
 function jalankan_(aksi, d, token) {
   var f = AKSI[aksi];
@@ -2582,7 +2582,9 @@ AKSI.adminNotifKirim = function (d, saya) {
    setelah dicetak admin mengabari "dikirim" → "selesai" bila paket sampai. "batal" untuk pesanan yang dibatalkan.
    Pengaturan (tab Pengaturan, bisa diubah dari admin): buku_judul, buku_harga, buku_harga_po, buku_po_buka, buku_po_tutup, buku_packing. */
 var BUKU_BAWAAN = { buku_judul: 'Pengantar Ilmu Sharaf · Edisi Lengkap', buku_harga: '89000', buku_harga_po: '79000',
-  buku_po_buka: '2026-12-15', buku_po_tutup: '2026-12-21', buku_packing: '3000', buku_estimasi: '',
+  buku_po_buka: '2026-12-23', buku_po_tutup: '2026-12-31', buku_packing: '3000', buku_estimasi: '',
+  /* ebook: harga promo berlaku s.d. tanggal promo, lalu harga normal; 'tambah' = harga ebook dalam paket / bagi pembeli buku cetak yang sudah lunas */
+  buku_ebook: '0', buku_ebook_harga: '49000', buku_ebook_promo: '39000', buku_ebook_promo_sampai: '2026-12-31', buku_ebook_tambah: '15000', buku_ebook_file: '',
   buku_ambil: '1', buku_ambil_alamat: 'Kontrakan Al-Barkah, Kp. Sinarjaya, Ds. Batujajar Timur, Kec. Batujajar, Kab. Bandung Barat' };
 var STATUS_PESANAN = ['baru', 'invoice', 'lunas', 'dikirim', 'selesai', 'batal'];
 function tglAtur_(v) { var t = String(v || '').trim(); return /^\d{12,}$/.test(t) ? tglDariMs_(+t) : tgl_(t); }
@@ -2591,7 +2593,11 @@ function bukuAtur_() {
   Object.keys(BUKU_BAWAAN).forEach(function (k) { o[k] = p[k] !== undefined && p[k] !== '' ? p[k] : BUKU_BAWAAN[k]; });
   var buka = tglAtur_(o.buku_po_buka), tutup = tglAtur_(o.buku_po_tutup), kini = Date.now();
   var fase = buka && kini < msTgl_(buka, '00:00') ? 'belum' : tutup && kini >= msTgl_(geser_(tutup, 1), '00:00') ? 'lewat' : 'buka';
-  return { judul: o.buku_judul, harga: +o.buku_harga || 0, hargaPO: +o.buku_harga_po || 0, packing: +o.buku_packing || 0, estimasi: String(o.buku_estimasi || ''),
+  var promoS = tglAtur_(o.buku_ebook_promo_sampai), eN = +o.buku_ebook_harga || 0, eP = +o.buku_ebook_promo || 0;
+  var promo = eP > 0 && eP < eN && !!promoS && kini < msTgl_(geser_(promoS, 1), '00:00');
+  return { ebook: String(o.buku_ebook) === '1' && !!idDrive_(String(o.buku_ebook_file || '')), ebookHarga: promo ? eP : eN, ebookNormal: eN, ebookPromo: eP, ebookPromoSampai: promoS,
+    ebookPromoLabel: promo ? labelTgl_(promoS, true) : '', ebookTambah: +o.buku_ebook_tambah || 0,
+    judul: o.buku_judul, harga: +o.buku_harga || 0, hargaPO: +o.buku_harga_po || 0, packing: +o.buku_packing || 0, estimasi: String(o.buku_estimasi || ''),
     poBuka: buka, poTutup: tutup, poBukaLabel: buka ? labelTgl_(buka, true) : '', poTutupLabel: tutup ? labelTgl_(tutup, true) : '',
     poTutupMs: tutup ? msTgl_(geser_(tutup, 1), '00:00') : 0, fase: fase,
     ambil: String(o.buku_ambil) === '1' || o.buku_ambil === true, ambilAlamat: String(o.buku_ambil_alamat || '') };
@@ -2607,40 +2613,57 @@ AKSI.bukuInfo = function () {
 AKSI.bukuPesan = function (d) {
   d = d || {};
   var b = bukuAtur_();
-  if (b.fase === 'belum') throw Galat('Pre-order dibuka ' + b.poBukaLabel + '.', 'PO_BELUM');
-  if (b.fase === 'lewat') throw Galat('Masa pre-order sudah berakhir. Silakan hubungi admin KHOBAR lewat WhatsApp.', 'PO_LEWAT');
-  var ambil = !!d.ambil;
+  var produk = PRODUK_BUKU.indexOf(d.produk) >= 0 ? d.produk : 'cetak', adaEbook = produk !== 'cetak', cetak = produk !== 'ebook';
+  if (adaEbook && !b.ebook) throw Galat('Ebook belum tersedia.');
+  if (adaEbook && !d.setuju) throw Galat('Mohon centang persetujuan pemakaian ebook dulu.');
+  if (cetak && b.fase === 'belum') throw Galat('Pre-order dibuka ' + b.poBukaLabel + '.', 'PO_BELUM');
+  if (cetak && b.fase === 'lewat') throw Galat('Masa pre-order sudah berakhir. Silakan hubungi admin KHOBAR lewat WhatsApp.', 'PO_LEWAT');
+  var ambil = cetak && !!d.ambil;
   if (ambil && !b.ambil) throw Galat('Pengambilan sendiri sedang tidak tersedia. Pilih dikirim.');
-  var nama = teks_(d.nama).slice(0, 80), wa = normalWa_(d.wa), alamat = ambil ? 'Diambil sendiri: ' + b.ambilAlamat : teks_(d.alamat).slice(0, 400), jumlah = Math.floor(+d.jumlah || 0);
+  var nama = teks_(d.nama).slice(0, 80), wa = normalWa_(d.wa), alamat = !cetak ? 'Ebook (tanpa pengiriman)' : ambil ? 'Diambil sendiri: ' + b.ambilAlamat : teks_(d.alamat).slice(0, 400), jumlah = cetak ? Math.floor(+d.jumlah || 0) : 0;
   var cara = ['Transfer BSI', 'DANA'].indexOf(d.caraBayar) >= 0 ? d.caraBayar : 'Transfer BSI';
   if (nama.length < 2) throw Galat('Mohon isi nama penerima.');
   if (wa.length < 10 || wa.length > 15) throw Galat('Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.');
   if (alamat.length < 15) throw Galat('Mohon tulis alamat pengiriman lengkap.');
-  if (jumlah < 1 || jumlah > 50) throw Galat('Jumlah buku 1 sampai 50. Untuk pesanan lebih banyak, hubungi admin.');
+  if (cetak && (jumlah < 1 || jumlah > 50)) throw Galat('Jumlah buku 1 sampai 50. Untuk pesanan lebih banyak, hubungi admin.');
   return kunciTulis_(function () {
     var semua = baca_('PesananBuku', true), kini = Date.now();
-    var kembar = semua.filter(function (x) { return normalWa_(x.no_wa) === wa && +x.jumlah === jumlah && teks_(x.alamat) === alamat && kini - (+x.waktu || 0) < 10 * 60e3; })[0];
-    if (kembar) return { id: kembar.id, no: kembar.no, ulang: true, total: +kembar.jumlah * +kembar.harga };
+    var kembar = semua.filter(function (x) { return normalWa_(x.no_wa) === wa && x.status !== 'batal' && produk_(x) === produk && +x.jumlah === jumlah && teks_(x.alamat) === alamat && kini - (+x.waktu || 0) < 10 * 60e3; })[0];
+    if (kembar) return { id: kembar.id, no: kembar.no, ulang: true, total: +kembar.jumlah * +kembar.harga + (+kembar.harga_ebook || 0), produk: produk, hargaEbook: +kembar.harga_ebook || 0, ambil: kembar.kirim === 'ambil', rekening: cetak ? null : AKSI.rekening() };
     var maks = 0; semua.forEach(function (x) { var m = String(x.no || '').match(/(\d+)$/); if (m) maks = Math.max(maks, +m[1]); });
-    var no = 'SHF-' + ('000' + (maks + 1)).slice(-4), harga = bukuHarga_(b);
-    var o = { id: idBaru_('PB'), no: no, waktu: kini, nama: nama, no_wa: wa, alamat: alamat, jumlah: jumlah, harga: harga, ongkir: ambil ? 0 : '', packing: ambil ? 0 : b.packing,
-      total: ambil ? jumlah * harga : '', cara_bayar: cara, catatan: teks_(d.catatan).slice(0, 200), status: 'baru', kirim: ambil ? 'ambil' : 'kirim' };
+    var no = 'SHF-' + ('000' + (maks + 1)).slice(-4), harga = cetak ? bukuHarga_(b) : 0;
+    var hEbook = !adaEbook ? 0 : cetak ? b.ebookTambah : hargaEbook_(b, semua, wa), langsung = ambil || !cetak;
+    var o = { id: idBaru_('PB'), no: no, waktu: kini, nama: nama, no_wa: wa, alamat: alamat, jumlah: jumlah, harga: harga, ongkir: langsung ? 0 : '', packing: langsung ? 0 : b.packing,
+      total: langsung ? jumlah * harga + hEbook : '', cara_bayar: cara, catatan: teks_(d.catatan).slice(0, 200), status: 'baru', kirim: !cetak ? 'ebook' : ambil ? 'ambil' : 'kirim',
+      produk: produk, harga_ebook: hEbook, setuju_pada: adaEbook ? kini : '' };
     tambah_('PesananBuku', o);
-    return { id: o.id, no: no, total: jumlah * harga, ambil: ambil };
+    /* Ebook saja: tanpa ongkir, totalnya pasti, jadi rekening boleh langsung ditampilkan. Buku cetak/paket tetap menunggu invoice. */
+    return { id: o.id, no: no, total: jumlah * harga + hEbook, ambil: ambil, produk: produk, hargaEbook: hEbook, rekening: cetak ? null : AKSI.rekening() };
   });
 };
+var PRODUK_BUKU = ['cetak', 'ebook', 'paket'], STATUS_LUNAS = ['lunas', 'dikirim', 'selesai'];
+function produk_(x) { return PRODUK_BUKU.indexOf(x.produk) >= 0 ? x.produk : 'cetak'; }
+/** Harga ebook satuan: pembeli buku cetak yang sudah lunas (nomor WA sama) mendapat harga tambahan paket, satu kali; selain itu harga yang berlaku. */
+function hargaEbook_(b, semua, wa) {
+  var punya = semua.filter(function (x) { return normalWa_(x.no_wa) === wa && x.status !== 'batal'; });
+  var cetakLunas = punya.some(function (x) { return produk_(x) === 'cetak' && STATUS_LUNAS.indexOf(x.status) >= 0; });
+  var sudahEbook = punya.some(function (x) { return produk_(x) !== 'cetak'; });
+  return cetakLunas && !sudahEbook ? Math.min(b.ebookTambah, b.ebookHarga) : b.ebookHarga;
+}
 function pesananPublik_(x) {
-  var ongkir = x.ongkir === '' || x.ongkir === undefined ? null : +x.ongkir, sub = (+x.jumlah || 0) * (+x.harga || 0), pk = +x.packing || 0;
-  var total = ongkir === null ? null : sub + ongkir + pk, dibayar = Math.max(0, +x.dibayar || 0);
+  var ongkir = x.ongkir === '' || x.ongkir === undefined ? null : +x.ongkir, hE = +x.harga_ebook || 0, sub = (+x.jumlah || 0) * (+x.harga || 0), pk = +x.packing || 0;
+  var total = ongkir === null ? null : sub + hE + ongkir + pk, dibayar = Math.max(0, +x.dibayar || 0);
   return { id: x.id, no: x.no, waktu: +x.waktu || 0, nama: x.nama, wa: normalWa_(x.no_wa), alamat: x.alamat, jumlah: +x.jumlah || 0, harga: +x.harga || 0,
     ongkir: ongkir, packing: pk, subtotal: sub, total: total, dibayar: dibayar, kurang: total === null || !dibayar ? null : total - dibayar, caraBayar: x.cara_bayar, catatan: x.catatan, status: x.status || 'baru', ambil: x.kirim === 'ambil',
+    produk: produk_(x), hargaEbook: hE, unduh: +x.ebook_unduh || 0, unduhPada: +x.ebook_unduh_pada || 0, ebookBatas: produk_(x) === 'cetak' ? 0 : batasEbook_(x), unduhMaks: EBOOK_MAKS,
     invoicePada: +x.invoice_pada || 0, lunasPada: +x.lunas_pada || 0, dikirimPada: +x.dikirim_pada || 0, selesaiPada: +x.selesai_pada || 0, catatanAdmin: x.catatan_admin || '' };
 }
 AKSI.adminPesananBuku = function (d, saya) {
   wajibAdmin_(saya);
   var list = baca_('PesananBuku', true).map(pesananPublik_).sort(function (a, b) { return b.waktu - a.waktu || String(b.no).localeCompare(String(a.no)); });
-  return { pesanan: list, atur: bukuAtur_(), rekening: AKSI.rekening() };
+  return { pesanan: list, atur: bukuAturAdmin_(), rekening: AKSI.rekening() };
 };
+function bukuAturAdmin_() { var a = bukuAtur_(); a.ebookAktif = pengaturan_().buku_ebook === '1'; a.ebookFile = pengaturan_().buku_ebook_file || ''; return a; }
 AKSI.adminPesananUbah = function (d, saya) {
   wajibAdmin_(saya);
   return kunciTulis_(function () {
@@ -2657,13 +2680,20 @@ AKSI.adminPesananUbah = function (d, saya) {
       if (!(byr >= 0) || byr > 5e7) throw Galat('Nominal yang sudah dibayar belum benar.');
       patch.dibayar = byr;
     }
-    if (d.jumlah !== undefined) { var j = Math.floor(+d.jumlah); if (j < 1 || j > 200) throw Galat('Jumlah belum benar.'); patch.jumlah = j; }
-    if (d.kirim === 'ambil' || d.kirim === 'kirim') {
+    /* cetak ↔ paket hanya sebelum lunas; setelah lunas pembeli memesan ebook sendiri (harga khusus otomatis) */
+    if (d.produk !== undefined && d.produk !== produk_(x)) {
+      if (produk_(x) === 'ebook' || ['cetak', 'paket'].indexOf(d.produk) < 0) throw Galat('Jenis pesanan ini tidak bisa diubah.');
+      if (['baru', 'invoice'].indexOf(x.status) < 0) throw Galat('Jenis pesanan hanya bisa diubah sebelum lunas.');
+      patch.produk = d.produk; patch.harga_ebook = d.produk === 'paket' ? bukuAtur_().ebookTambah : 0;
+    }
+    if (d.ebookUlang && produk_(x) !== 'cetak') { patch.ebook_mulai = kini; patch.ebook_unduh = 0; }
+    if (d.jumlah !== undefined && produk_(x) !== 'ebook') { var j = Math.floor(+d.jumlah); if (j < 1 || j > 200) throw Galat('Jumlah belum benar.'); patch.jumlah = j; }
+    if (produk_(x) !== 'ebook' && (d.kirim === 'ambil' || d.kirim === 'kirim')) {
       var at = bukuAtur_();
       if (d.kirim === 'ambil' && x.kirim !== 'ambil') { patch.kirim = 'ambil'; patch.ongkir = 0; patch.packing = 0; if (d.alamat === undefined) patch.alamat = 'Diambil sendiri: ' + at.ambilAlamat; }
       if (d.kirim === 'kirim' && x.kirim === 'ambil') { patch.kirim = 'kirim'; patch.ongkir = ''; patch.packing = at.packing; patch.total = ''; }
     }
-    ['nama', 'alamat', 'catatanAdmin'].forEach(function (k) { if (d[k] !== undefined) patch[k === 'catatanAdmin' ? 'catatan_admin' : k] = teks_(d[k]).slice(0, 400); });
+    ['nama', 'alamat', 'catatanAdmin'].forEach(function (k) { if (d[k] !== undefined && !(k === 'alamat' && produk_(x) === 'ebook')) patch[k === 'catatanAdmin' ? 'catatan_admin' : k] = teks_(d[k]).slice(0, 400); });
     if (d.wa !== undefined) { var w = normalWa_(d.wa); if (w.length < 10) throw Galat('Nomor WA belum benar.'); patch.no_wa = w; }
     if (d.status) {
       if (STATUS_PESANAN.indexOf(d.status) < 0) throw Galat('Status tidak dikenal.');
@@ -2673,16 +2703,17 @@ AKSI.adminPesananUbah = function (d, saya) {
         /* Bila nominal yang sudah dibayar dicatat dan masih kurang dari total, belum boleh lunas. Kosong = dianggap dibayar penuh (cara lama). */
         var byr2 = patch.dibayar !== undefined ? patch.dibayar : (+x.dibayar || 0);
         var jml2 = patch.jumlah !== undefined ? patch.jumlah : +x.jumlah, pk2 = patch.packing !== undefined ? patch.packing : (+x.packing || 0);
-        var tot2 = jml2 * (+x.harga || 0) + (+ong2 || 0) + pk2;
+        var tot2 = jml2 * (+x.harga || 0) + (+(patch.harga_ebook !== undefined ? patch.harga_ebook : x.harga_ebook) || 0) + (+ong2 || 0) + pk2;
         if (byr2 > 0 && byr2 < tot2) throw Galat('Pembayaran masih kurang Rp' + String(tot2 - byr2).replace(/\B(?=(\d{3})+$)/g, '.') + '. Catat transfer berikutnya dulu, atau kosongkan "sudah dibayar" bila memang lunas.');
       }
       patch.status = d.status;
       var cap = { invoice: 'invoice_pada', lunas: 'lunas_pada', dikirim: 'dikirim_pada', selesai: 'selesai_pada' }[d.status];
       if (cap && !+x[cap]) patch[cap] = kini;
       if (d.status === 'lunas' && !+x.invoice_pada) patch.invoice_pada = kini;
+      if (d.status === 'lunas' && !+x.ebook_mulai) patch.ebook_mulai = kini;
     }
     var gab = {}; Object.keys(x).forEach(function (k) { gab[k] = x[k]; }); Object.keys(patch).forEach(function (k) { gab[k] = patch[k]; });
-    if (gab.ongkir !== '' && gab.ongkir !== undefined && gab.ongkir !== null) patch.total = (+gab.jumlah) * (+gab.harga) + (+gab.ongkir) + (+gab.packing || 0);
+    if (gab.ongkir !== '' && gab.ongkir !== undefined && gab.ongkir !== null) patch.total = (+gab.jumlah) * (+gab.harga) + (+gab.harga_ebook || 0) + (+gab.ongkir) + (+gab.packing || 0);
     ubah_('PesananBuku', x, patch);
     return pesananPublik_(x);
   });
@@ -2691,21 +2722,91 @@ AKSI.adminBukuAtur = function (d, saya) {
   wajibAdmin_(saya);
   var o = {};
   if (d.judul !== undefined) o.buku_judul = teks_(d.judul).slice(0, 120);
-  ['harga', 'hargaPO', 'packing'].forEach(function (k) {
+  ['harga', 'hargaPO', 'packing', 'ebookNormal', 'ebookPromo', 'ebookTambah'].forEach(function (k) {
     if (d[k] === undefined) return; var v = +String(d[k]).replace(/\D/g, '') || 0;
-    o[{ harga: 'buku_harga', hargaPO: 'buku_harga_po', packing: 'buku_packing' }[k]] = String(v);
+    o[{ harga: 'buku_harga', hargaPO: 'buku_harga_po', packing: 'buku_packing', ebookNormal: 'buku_ebook_harga', ebookPromo: 'buku_ebook_promo', ebookTambah: 'buku_ebook_tambah' }[k]] = String(v);
   });
   ['poBuka', 'poTutup'].forEach(function (k) {
     if (d[k] === undefined) return; var t = tgl_(d[k]); if (d[k] && !t) throw Galat('Tanggal belum benar.');
     o[k === 'poBuka' ? 'buku_po_buka' : 'buku_po_tutup'] = t;
   });
+  if (d.ebookPromoSampai !== undefined) { var tp = tgl_(d.ebookPromoSampai); if (d.ebookPromoSampai && !tp) throw Galat('Tanggal promo belum benar.'); o.buku_ebook_promo_sampai = tp; }
+  if (d.ebookFile !== undefined) { o.buku_ebook_file = idDrive_(teks_(d.ebookFile)); if (teks_(d.ebookFile) && !o.buku_ebook_file) throw Galat('Tautan PDF induk di Drive tidak dikenali.'); }
+  if (d.ebookAktif !== undefined) o.buku_ebook = (d.ebookAktif === true || d.ebookAktif === '1') ? '1' : '0';
+  /* Ebook hanya boleh dijual bila PDF induknya terbaca dan punya celah watermark. */
+  if (o.buku_ebook === '1') { var fInduk = o.buku_ebook_file !== undefined ? o.buku_ebook_file : idDrive_(pengaturan_().buku_ebook_file || ''); if (!fInduk) throw Galat('Isi dulu tautan PDF induk ebook.'); isiEbook_(fInduk, 'UJI', 'UJI'); }
   if (d.estimasi !== undefined) o.buku_estimasi = teks_(d.estimasi).slice(0, 120);
   if (d.ambil !== undefined) o.buku_ambil = (d.ambil === true || d.ambil === '1' || d.ambil === 'ya') ? '1' : '0';
   if (d.ambilAlamat !== undefined) o.buku_ambil_alamat = teks_(d.ambilAlamat).slice(0, 200);
   var kini0 = bukuAtur_(), b0 = o.buku_po_buka !== undefined ? o.buku_po_buka : kini0.poBuka, t0 = o.buku_po_tutup !== undefined ? o.buku_po_tutup : kini0.poTutup;
   if (b0 && t0 && t0 < b0) throw Galat('Tanggal tutup PO tidak boleh sebelum tanggal buka.');
   kunciTulis_(function () { simpanPengaturan_(o); });
-  return bukuAtur_();
+  return bukuAturAdmin_();
+};
+/* ---------- ebook: watermark per pembeli + unduhan terbatas ----------
+   PDF induk disimpan PRIVAT di Drive pemilik (jangan di repo). Induk sudah berisi celah kosong berposisi kelipatan 3 byte,
+   sehingga nama & kode cukup diisikan pada teks base64-nya (tanpa pustaka PDF, ringan). Berkas dikirim per bagian lewat tiket 1 jam. */
+var EBOOK_MAKS = 5, EBOOK_HARI = 14, EBOOK_POTONG = 3000000; /* panjang potongan base64, harus kelipatan 4 */
+var CELAH_A = '%KHOBARSLOTA', PANJANG_A = 180, CELAH_B = 'KHOBARSLOTB_', PANJANG_B = 24;
+var LEBAR_HELV = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+function lebarTeks_(t, ukuran) { var n = 0; for (var i = 0; i < t.length; i++) n += LEBAR_HELV[t.charCodeAt(i) - 32] || 556; return n * ukuran / 1000; }
+/** Nama untuk watermark: hanya huruf latin dasar (huruf berdiakritik disederhanakan), maks. 48 huruf. */
+function namaEbook_(nama) { return teks_(nama).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019\u02bb\u02bc]/g, "'").replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 48).trim(); }
+function genap_(t, n) { if (t.length > n) throw Galat('Teks watermark terlalu panjang.'); while (t.length < n) t += ' '; return t; }
+function b64Teks_(t) { return Utilities.base64Encode(t); }
+function isiEbook_(idBerkas, nama, no) {
+  var s;
+  try { s = Utilities.base64Encode(DriveApp.getFileById(idBerkas).getBlob().getBytes()); } catch (e) { console.error('ebook', e); throw Galat('PDF induk ebook tidak bisa dibuka. Mohon hubungi admin KHOBAR.'); }
+  var nm = namaEbook_(nama), kiri = 'Ebook ini milik: ' + (nm ? nm + '  ' : ''), kanan = '  ' + no, lebar = lebarTeks_(kiri + kanan, 6.5) + 278 * 6.5 / 1000;
+  var aman = function (t) { return t.replace(/([\\()])/g, '\\$1'); };
+  var a = '1 0 0 1 ' + ((419.53 - lebar) / 2).toFixed(2) + ' 11 Tm (' + aman(kiri) + '\\267' + aman(kanan) + ') Tj';
+  var isi = function (tanda, panjang, teks) {
+    var cari = b64Teks_(tanda), ganti = b64Teks_(genap_(teks, panjang)), P = panjang / 3 * 4, i = 0, n = 0, bag = [], dari = 0;
+    while ((i = s.indexOf(cari, i)) >= 0) { if (i % 4) { i++; continue; } bag.push(s.slice(dari, i), ganti); dari = i = i + P; n++; }
+    bag.push(s.slice(dari)); s = bag.join('');
+    return n;
+  };
+  if (!isi(CELAH_A, PANJANG_A, a) || !isi(CELAH_B, PANJANG_B, no)) throw Galat('PDF induk ebook belum disiapkan untuk watermark.');
+  return s;
+}
+function batasEbook_(x) { var m = +x.ebook_mulai || +x.lunas_pada || 0; return m ? m + EBOOK_HARI * 864e5 : 0; }
+function tiketEbook_(x) { var t = Utilities.getUuid().replace(/-/g, ''); CacheService.getScriptCache().put('eb_' + t, JSON.stringify({ nama: x.nama, no: x.no }), 3600); return t; }
+AKSI.ebookMulai = function (d) {
+  d = d || {};
+  var c = CacheService.getScriptCache(), no = teks_(d.no).toUpperCase().replace(/\s/g, ''), wa = normalWa_(d.wa), m = no.match(/^(?:SHF-?)?(\d{1,6})$/);
+  if (!m || wa.length < 10) throw Galat('Isi nomor pesanan dan nomor WhatsApp yang dipakai saat memesan.');
+  no = 'SHF-' + ('000' + (+m[1])).slice(-Math.max(4, String(+m[1]).length));
+  var kg = 'ebg_' + no, gagal = +c.get(kg) || 0;
+  if (gagal >= 8) throw Galat('Terlalu banyak percobaan. Coba lagi 15 menit lagi.');
+  return kunciTulis_(function () {
+    var x = baca_('PesananBuku', true).filter(function (r) { return r.no === no; })[0], kini = Date.now();
+    if (!x || normalWa_(x.no_wa) !== wa || produk_(x) === 'cetak' || x.status === 'batal') { c.put(kg, String(gagal + 1), 900); throw Galat('Pesanan ebook tidak ditemukan. Periksa nomor pesanan dan nomor WhatsApp-nya.'); }
+    if (STATUS_LUNAS.indexOf(x.status) < 0) throw Galat('Pembayaran pesanan ini belum dikonfirmasi admin.', 'BELUM_LUNAS');
+    if (!+x.setuju_pada && !d.setuju) return { perluSetuju: true };
+    if (kini >= batasEbook_(x)) throw Galat('Masa unduh ' + EBOOK_HARI + ' hari sudah berakhir. Hubungi admin KHOBAR untuk membukanya lagi.', 'HABIS');
+    var pakai = +x.ebook_unduh || 0;
+    /* mengulang dalam 15 menit (sinyal putus, halaman dimuat ulang) tidak dihitung lagi */
+    if (pakai > 0 && kini - (+x.ebook_unduh_pada || 0) < 15 * 60e3) pakai--;
+    else if (pakai >= EBOOK_MAKS) throw Galat('Batas ' + EBOOK_MAKS + ' kali unduh sudah tercapai. Hubungi admin KHOBAR untuk membukanya lagi.', 'HABIS');
+    var f = idDrive_(pengaturan_().buku_ebook_file || ''); if (!f) throw Galat('Ebook belum siap diunduh. Mohon hubungi admin KHOBAR.');
+    var patch = { ebook_unduh: pakai + 1 }; if (pakai + 1 !== (+x.ebook_unduh || 0)) patch.ebook_unduh_pada = kini; if (!+x.setuju_pada) patch.setuju_pada = kini;
+    ubah_('PesananBuku', x, patch);
+    return { tiket: tiketEbook_(x), nama: x.nama, no: no, sisa: EBOOK_MAKS - pakai - 1 };
+  });
+};
+AKSI.ebookBagian = function (d) {
+  var t = String(d && d.tiket || ''), raw = /^[0-9a-f]{32}$/.test(t) ? CacheService.getScriptCache().get('eb_' + t) : null, i = Math.floor(+(d && d.i) || 0);
+  if (!raw) throw Galat('Tautan unduh sudah kedaluwarsa. Muat ulang halaman lalu coba lagi.', 'TIKET');
+  var x = JSON.parse(raw), s = isiEbook_(idDrive_(pengaturan_().buku_ebook_file || ''), x.nama, x.no), n = Math.ceil(s.length / EBOOK_POTONG);
+  if (i < 0 || i >= n) throw Galat('Bagian tidak ditemukan.');
+  return { i: i, n: n, b64: s.slice(i * EBOOK_POTONG, (i + 1) * EBOOK_POTONG) };
+};
+/** Admin mengunduh salinan milik satu pembeli (untuk dikirim manual); tidak mengurangi jatah pembeli. */
+AKSI.adminEbookTiket = function (d, saya) {
+  wajibAdmin_(saya);
+  var x = baca_('PesananBuku', true).filter(function (r) { return r.id === d.id; })[0];
+  if (!x || produk_(x) === 'cetak') throw Galat('Pesanan ebook tidak ditemukan.');
+  return { tiket: tiketEbook_(x), no: x.no, nama: x.nama };
 };
 /** Berkas (bukti transfer) disimpan di tab Berkas, dipecah per 40.000 karakter. */
 function simpanBerkas_(kunci, data) {

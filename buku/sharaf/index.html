@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pengantar Ilmu Sharaf · Edisi Lengkap — KHOBAR</title>
-<meta name="description" content="Pre-order buku Pengantar Ilmu Sharaf Edisi Lengkap karya Iqbal Tawakal, B.A. Jilid 1 & 2 dalam satu kitab, 162 + vi halaman.">
+<meta name="description" content="Pre-order buku Pengantar Ilmu Sharaf Edisi Lengkap karya Iqbal Tawakal, B.A. Jilid 1 & 2 dalam satu kitab, 200 + vii halaman.">
 <meta property="og:title" content="Pengantar Ilmu Sharaf · Edisi Lengkap">
 <meta property="og:description" content="Jilid 1 & 2 dalam satu kitab. Pre-order sekarang.">
 <meta property="og:image" content="https://itakh.github.io/khobar-id/buku/sharaf/depan.webp">
@@ -110,6 +110,19 @@ textarea{resize:vertical;min-height:84px}
 .total span{font-size:13.5px;color:var(--abu)}
 .total b{font-size:22px;color:var(--tua)}
 .catatan{font-size:12.5px;color:var(--abu);margin:8px 0 16px;line-height:1.5}
+.produk{display:grid;gap:10px}
+.produk label{margin:0;display:flex;align-items:center;gap:12px;border:1.5px solid #D9D4C6;border-radius:12px;padding:12px;cursor:pointer;font-weight:500}
+.produk input,.setuju input{width:auto;flex:none;accent-color:var(--hijau)}
+.produk span{flex:1;min-width:0}.produk b{display:block;font-weight:600}.produk small{display:block;font-size:12px;line-height:1.4}
+.produk em{font-style:normal;font-weight:600;font-size:14px;color:var(--tua);white-space:nowrap;text-align:right}.produk em s{display:block;font-weight:400;font-size:11.5px;color:var(--abu)}
+.produk label:has(input:checked){border-color:var(--hijau);background:#EEF6F4}
+.setuju{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:500;border:1.5px solid transparent;border-radius:10px;cursor:pointer}
+.setuju input{margin-top:3px;width:18px;height:18px}.setuju.galat{padding:8px}
+.syarat{margin:8px 0 0 30px;font-size:13px;line-height:1.55;color:var(--teks)}.syarat li{padding:2px 0}
+.rek{border:1px solid var(--garis);border-radius:12px;padding:12px 14px;margin-top:10px;text-align:left}.rek b{font-size:17px;color:var(--tua)}.rek small{display:block;color:var(--abu);font-size:12.5px}
+#grupKirim>label:first-child,#grupAlamat>label:first-child,#grupJumlah>label:first-child,#grupSetuju>label:first-child{margin-top:14px}
+#lblNama{margin-top:14px}
+.toast:empty{display:none}
 /* bayar */
 .langkah{counter-reset:l;list-style:none;margin-top:6px}
 .langkah li{counter-increment:l;position:relative;padding:8px 0 8px 38px;font-size:14px;line-height:1.5}
@@ -173,7 +186,7 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       <div class="ar">عَلَّمَ · تَعَلَّمَ · اِسْتَعْلَمَ · مُعَلِّمٌ · مُتَعَلِّمٌ</div>
     </div>
     <div class="spek">
-      <div><b>162 + vi</b><span>halaman</span></div>
+      <div><b>200 + vii</b><span>halaman</span></div>
       <div><b>30 bab</b><span>+ 4 lembar muraja’ah</span></div>
       <div><b>A5</b><span>softcover</span></div>
       <div><b>Iqbal Tawakal, B.A.</b><span>penulis</span></div>
@@ -187,6 +200,7 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       <li>Rumus pola fi’il empat, lima, dan enam huruf</li>
       <li>Mashdar, isim fa’il, isim maf’ul, serta isim zaman, makan, dan alat</li>
       <li>Fi’il amr, nahyi, dan majhul dengan rumus yang tetap</li>
+      <li>Halaman ilustrasi alur rumus dan Kamus Mini</li>
       <li>30 bab dan 4 lembar muraja’ah, lengkap dengan latihan dan contoh ayat Al-Qur’an</li>
     </ul>
     <p class="ket" style="color:var(--abu);font-size:14px;margin-top:10px">Cocok untuk pelajar, santri, dan siapa saja yang ingin memahami bahasa Al-Qur’an, dari dasar hingga tuntas.</p>
@@ -209,7 +223,16 @@ footer img{height:44px;display:block;margin:0 auto 8px}
     <div class="tutup-po" id="tutupPO" hidden></div>
     <div class="kartu" id="sukses" hidden></div>
     <form class="kartu" id="form" novalidate>
-      <label for="nama">Nama penerima</label>
+      <div id="grupProduk" hidden>
+      <label>Pilihan</label>
+      <div class="produk">
+        <label data-pr="cetak"><input type="radio" name="produk" value="cetak" checked><span><b>Buku cetak</b><small>Softcover A5, dikirim setelah masa cetak</small></span><em id="hgCetak"></em></label>
+        <label data-pr="ebook"><input type="radio" name="produk" value="ebook"><span><b>Ebook</b><small>PDF, diunduh setelah pembayaran dikonfirmasi</small></span><em id="hgEbook"></em></label>
+        <label data-pr="paket"><input type="radio" name="produk" value="paket"><span><b>Paket cetak + ebook</b><small>Baca ebooknya dulu sambil menunggu buku</small></span><em id="hgPaket"></em></label>
+      </div>
+      </div>
+      <p class="catatan" id="ketKhusus" hidden style="margin:10px 0 14px"></p>
+      <label for="nama" id="lblNama">Nama penerima</label>
       <input id="nama" autocomplete="name" placeholder="Nama lengkap">
       <label for="hp">Nomor WhatsApp</label>
       <input id="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xx-xxxx-xxxx">
@@ -225,8 +248,10 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       <label for="alamat">Alamat pengiriman <small>(jalan, RT/RW, kelurahan, kecamatan, kota, provinsi, kode pos)</small></label>
       <textarea id="alamat" autocomplete="street-address" placeholder="Alamat lengkap"></textarea>
       </div>
+      <div id="grupJumlah">
       <label>Jumlah buku</label>
       <div class="jumlah"><button type="button" id="kurang" aria-label="Kurangi">−</button><output id="qty">1</output><button type="button" id="tambah" aria-label="Tambah">+</button></div>
+      </div>
       <label>Cara bayar</label>
       <div class="pilih">
         <label><input type="radio" name="bayar" value="Transfer BSI" checked> Transfer BSI</label>
@@ -234,6 +259,17 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       </div>
       <label for="cat">Catatan <small>(boleh kosong)</small></label>
       <input id="cat" placeholder="Mis. dikirim ke kantor">
+      <div id="grupSetuju" hidden>
+      <label>Persetujuan pemakaian ebook</label>
+      <label class="setuju" id="kotakSetuju"><input type="checkbox" id="setuju"><span>Saya memahami dan menyetujui ketentuan berikut:</span></label>
+      <ol class="syarat">
+        <li>Ebook ini untuk pemakaian pribadi saya, dan boleh saya cetak satu eksemplar untuk dipakai sendiri.</li>
+        <li>Saya tidak membagikan, mengunggah, atau menjual filenya, <b>baik berbayar maupun gratis</b>, tanpa izin penulis.</li>
+        <li>Isinya boleh dipelajari, diajarkan, dan dikutip dengan menyebut sumber.</li>
+        <li>Setiap file memuat nama dan kode pembeli.</li>
+      </ol>
+      <p class="catatan" style="margin:6px 0 0">Semoga Allah memberkahi ilmu dan amanah kita.</p>
+      </div>
       <div class="total"><span id="rinci">1 × Rp79.000</span><b id="total">Rp79.000</b></div>
       <p class="catatan" id="catPacking">Belum termasuk ongkos kirim (J&amp;T) dan packing. Totalnya tertulis di invoice yang dikirim admin lewat WhatsApp.</p>
       <button class="tombol hijau penuh" type="submit" id="kirim"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Kirim pesanan</button>
@@ -242,13 +278,22 @@ footer img{height:44px;display:block;margin:0 auto 8px}
 
   <section id="bayar">
     <h2>Alur pemesanan</h2>
+    <div id="alurEbook" hidden>
+    <p class="ket" style="font-size:14px;margin-top:10px"><b>Ebook</b></p>
     <ol class="langkah">
+      <li>Pilih Ebook di formulir, centang persetujuan, lalu kirim pesanan.</li>
+      <li>Total dan nomor rekening langsung tampil. Transfer, lalu kirim buktinya lewat WhatsApp.</li>
+      <li>Setelah dikonfirmasi admin, unduh di <a href="unduh.html" style="color:var(--hijau);font-weight:600">halaman unduh</a> dengan nomor pesanan dan nomor WhatsApp Anda: maksimal 5 kali dalam 14 hari.</li>
+    </ol>
+    <p class="ket" style="font-size:14px;margin-top:18px"><b>Buku cetak dan paket</b></p>
+    </div>
+    <ol class="langkah" id="alurCetak">
       <li>Kirim pesanan lewat formulir di atas.</li>
       <li>Admin mengirim invoice ke WhatsApp Anda: harga buku, ongkir J&amp;T, dan packing, lengkap dengan nomor rekening.</li>
       <li><b>Setelah invoice diterima</b>, transfer sesuai total di invoice, lalu kirim bukti transfernya di chat WhatsApp tersebut. Mohon jangan transfer sebelum invoice datang.</li>
       <li>Setelah pembayaran diterima, Anda mendapat invoice lunas. Buku dikirim setelah masa cetak selesai<span id="estimasi"></span>; admin mengabari saat buku siap dikirim.</li>
     </ol>
-    <p class="catatan" style="margin-top:12px">Nomor rekening hanya tertulis di invoice, supaya transfer tidak terkirim sebelum totalnya pasti.</p>
+    <p class="catatan" style="margin-top:12px" id="ketRek">Untuk buku cetak dan paket, nomor rekening hanya tertulis di invoice, supaya transfer tidak terkirim sebelum totalnya pasti.</p>
   </section>
 
   <section>
@@ -279,14 +324,22 @@ footer img{height:44px;display:block;margin:0 auto 8px}
     return fetch(BUKU.api, { method: 'POST', body: JSON.stringify({ aksi: aksi, data: data || {} }), redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); });
   };
   /* keadaan: diisi dari server (bukuInfo); sebelum datang memakai cadangan BUKU */
-  var I = { judul: BUKU.judul, harga: BUKU.hargaNormal, hargaPO: BUKU.hargaPO, hargaBerlaku: BUKU.hargaPO || BUKU.hargaNormal, fase: 'buka', packing: 3000 };
+  var I = { judul: BUKU.judul, harga: BUKU.hargaNormal, hargaPO: BUKU.hargaPO, hargaBerlaku: BUKU.hargaPO || BUKU.hargaNormal, fase: 'buka', packing: 3000, ebook: false };
+  function produk() { if (!I.ebook) return 'cetak'; if (I.fase !== 'buka') return 'ebook'; var x = document.querySelector('input[name=produk]:checked'); return x ? x.value : 'cetak'; }
+  function terima() { return I.fase === 'buka' || I.ebook; } /* masih bisa memesan sesuatu */
   var harga = I.hargaBerlaku, qty = 1;
 
   function tampilHarga() {
     var po = I.fase === 'buka' && I.hargaPO > 0 && I.hargaPO < I.harga;
     harga = I.hargaBerlaku;
+    var hanyaEbook = I.ebook && I.fase !== 'buka', eC = I.ebookNormal > I.ebookHarga;
+    if (hanyaEbook) {
+      $('hargaHero').innerHTML = '<small>HARGA EBOOK (PDF)</small><div class="besar"><sup>Rp</sup>' + I.ebookHarga.toLocaleString('id-ID') + '</div>' + (eC ? '<div class="coret">Harga normal <s>' + rp(I.ebookNormal) + '</s></div>' : '');
+      $('mlHarga').textContent = rp(I.ebookHarga); $('mlLabel').textContent = 'Ebook (PDF)'; $('chipPO').textContent = 'EBOOK'; $('chipPO').style.display = '';
+      return hitung();
+    }
     $('hargaHero').innerHTML = '<small>' + (po ? 'HARGA PRE-ORDER' : 'HARGA') + '</small><div class="besar"><sup>Rp</sup>' + harga.toLocaleString('id-ID') + '</div>' +
-      (po ? '<div class="coret">Harga normal <s>' + rp(I.harga) + '</s></div>' : '');
+      (po ? '<div class="coret">Harga normal <s>' + rp(I.harga) + '</s></div>' : '') + (I.ebook ? '<div class="coret">Ebook ' + rp(I.ebookHarga) + ' · Paket ' + rp(harga + I.ebookTambah) + '</div>' : '');
     $('mlHarga').textContent = rp(harga); $('mlLabel').textContent = po ? 'Harga pre-order' : 'Harga';
     $('chipPO').style.display = I.fase === 'lewat' ? 'none' : '';
     hitung();
@@ -307,9 +360,17 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       tp.hidden = false; tp.innerHTML = '<b>Masa pre-order sudah berakhir.</b> Untuk menanyakan ketersediaan buku, silakan <a href="' + waUrl('Assalamu’alaikum, saya ingin bertanya tentang buku ' + I.judul + '.') + '" style="color:inherit;font-weight:600">hubungi admin KHOBAR lewat WhatsApp</a>.';
       f.hidden = true; $('ketPesan').hidden = true;
     }
+    if (I.ebook && I.fase !== 'buka') {
+      tp.hidden = false; f.hidden = false; $('ketPesan').hidden = false;
+      tp.innerHTML = I.fase === 'lewat' ? '<b>Masa pre-order buku cetak sudah berakhir.</b> Ebook tetap bisa dipesan di bawah ini.' : '<b>Buku cetak bisa dipesan mulai ' + esc(I.poBukaLabel) + '.</b> Ebook sudah bisa dipesan sekarang.';
+      if (I.fase === 'lewat') st.textContent = 'Tersedia dalam bentuk ebook';
+    }
+    $('grupProduk').hidden = !(I.ebook && I.fase === 'buka'); $('alurEbook').hidden = !I.ebook;
+    if (I.ebook) {
+      var ck = function (a, b) { return (a > b ? '<s>' + rp(a) + '</s>' : '') + rp(b); };
+      $('hgCetak').innerHTML = ck(I.harga, I.hargaBerlaku); $('hgEbook').innerHTML = ck(I.ebookNormal, I.ebookHarga); $('hgPaket').innerHTML = rp(I.hargaBerlaku + I.ebookTambah);
+    }
     $('estimasi').textContent = I.estimasi ? ' (perkiraan: ' + I.estimasi + ')' : '';
-    $('janganTf').hidden = I.fase !== 'buka';
-    $('grupKirim').hidden = !I.ambil;
     if (!I.ambil) document.querySelector('input[name=kirim][value=kirim]').checked = true;
     aturKirim();
   }
@@ -349,42 +410,65 @@ footer img{height:44px;display:block;margin:0 auto 8px}
   /* jumlah & total */
   function ambilDipilih() { var r = document.querySelector('input[name=kirim]:checked'); return !!(I.ambil && r && r.value === 'ambil'); }
   function aturKirim() {
-    var am = ambilDipilih();
+    var am = ambilDipilih(), pr = produk(), eb = pr === 'ebook';
+    $('janganTf').hidden = I.fase !== 'buka' || eb; $('grupKirim').hidden = !I.ambil || eb; $('grupJumlah').hidden = eb; $('grupSetuju').hidden = pr === 'cetak';
+    $('lblNama').innerHTML = pr === 'cetak' ? 'Nama penerima' : eb ? 'Nama lengkap <small>(tercetak di ebook)</small>' : 'Nama penerima <small>(juga tercetak di ebook)</small>';
+    $('ketKhusus').hidden = !eb; $('ketKhusus').innerHTML = 'Sudah membeli buku cetaknya? Harga ebook menjadi <b>' + rp(I.ebookTambah) + '</b>, otomatis bila nomor WhatsApp-nya sama dengan pesanan buku yang sudah lunas.';
+    $('ketPesan').textContent = eb ? 'Isi data di bawah, lalu ketuk tombol hijau. Total dan nomor rekening langsung tampil.' : 'Isi data di bawah, lalu ketuk tombol hijau. Admin akan mengirim invoice (harga + ongkir) ke WhatsApp Anda.';
+    $('cat').placeholder = eb ? '' : 'Mis. dikirim ke kantor';
+    if (eb) { $('grupAlamat').hidden = true; $('ketAmbil').hidden = true; $('catPacking').textContent = 'Tanpa ongkir. Nomor rekening tampil setelah pesanan dikirim.'; hitung(); return; }
+    hitung();
     $('grupAlamat').hidden = am; $('ketAmbil').hidden = !am;
     $('ketAmbil').innerHTML = am ? 'Diambil di <b>' + esc(I.ambilAlamat || '') + '</b>. Tanpa ongkir dan packing; pembayaran tetap lewat transfer.' : '';
     $('catPacking').innerHTML = am ? 'Admin mengirim invoice lewat WhatsApp, dan mengabari saat buku siap diambil. Mohon transfer setelah invoice diterima.' :
       'Belum termasuk ongkos kirim (J&amp;T) dan packing' + (I.packing ? ' ' + rp(I.packing) : '') + '. Totalnya tertulis di invoice yang dikirim admin lewat WhatsApp. <b>Mohon transfer setelah invoice diterima.</b>';
   }
   document.querySelectorAll('input[name=kirim]').forEach(function (r) { r.addEventListener('change', aturKirim); });
-  function hitung() { $('qty').textContent = qty; $('rinci').textContent = qty + ' × ' + rp(harga); $('total').textContent = rp(qty * harga); }
+  document.querySelectorAll('input[name=produk]').forEach(function (r) { r.addEventListener('change', aturKirim); });
+  $('setuju').addEventListener('change', function () { $('kotakSetuju').classList.remove('galat'); });
+  function hitung() { $('qty').textContent = qty; var pr = produk(); $('rinci').textContent = pr === 'ebook' ? '1 ebook' : qty + ' × ' + rp(harga) + (pr === 'paket' ? ' + ebook ' + rp(I.ebookTambah) : ''); $('total').textContent = rp(pr === 'ebook' ? I.ebookHarga : qty * harga + (pr === 'paket' ? I.ebookTambah : 0)); }
   $('kurang').onclick = function () { if (qty > 1) { qty--; hitung(); } };
   $('tambah').onclick = function () { if (qty < 50) { qty++; hitung(); } };
   tampilHarga();
 
   function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('tampil'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('tampil'); }, 3200); }
 
+  /* ebook saja: total pasti, rekening langsung tampil */
+  function suksesEbook(su, d, nama, bayar) {
+    var k = d.rekening || {}, rek = [];
+    if (k.no) rek.push(['Transfer BSI', k.bank || 'BSI', k.no, k.nama]); if (k.danaNo) rek.push(['DANA', 'DANA', k.danaNo, k.danaNama]);
+    rek.sort(function (a) { return a[0] === bayar ? -1 : 1; });
+    var bukti = 'Assalamu’alaikum, saya sudah memesan ebook ' + I.judul + '.\nNo. pesanan: ' + d.no + '\nNama: ' + nama + '\nTotal: ' + rp(d.total) + '\n\nBerikut bukti transfernya:';
+    su.innerHTML = '<div class="sukses"><h3>Jazakumullahu khairan</h3><div>Pesanan ebook Anda sudah tercatat.</div><div class="no">' + esc(d.no) + '</div>' +
+      '<p>Total yang ditransfer: <b>' + rp(d.total) + '</b>' + (d.total < I.ebookHarga ? '<br>Harga khusus pembeli buku cetak.' : '') + '</p>' +
+      (rek.length ? rek.map(function (r) { return '<div class="rek"><small>' + esc(r[1]) + '</small><b>' + esc(r[2]) + '</b><small>a.n. ' + esc(r[3] || '') + '</small></div>'; }).join('') : '<p>Nomor rekening akan dikirim admin lewat WhatsApp.</p>') +
+      '<a class="tombol hijau penuh" style="margin-top:14px" href="' + waUrl(bukti) + '" target="_blank" rel="noopener">Kirim bukti transfer lewat WhatsApp</a>' +
+      '<p style="font-size:13px">Setelah dikonfirmasi admin, ebook diunduh di <a href="unduh.html?no=' + esc(d.no) + '" style="color:var(--hijau);font-weight:600">halaman unduh</a>. Simpan nomor pesanan Anda.</p></div>';
+  }
   /* kirim pesanan ke server */
   $('form').onsubmit = function (ev) {
     ev.preventDefault();
     var tombol = $('kirim'); if (tombol.disabled) return;
     var nama = $('nama').value.trim(), hp = $('hp').value.trim(), alamat = $('alamat').value.trim(), cat = $('cat').value.trim();
     var bayar = document.querySelector('input[name=bayar]:checked').value, kurang = [];
-    var am = ambilDipilih();
-    [['nama', nama.length >= 2], ['hp', hp.replace(/\D/g, '').length >= 10], ['alamat', am || alamat.length >= 15]].forEach(function (c) {
+    var pr = produk(), eb = pr === 'ebook', am = !eb && ambilDipilih();
+    [['nama', nama.length >= 2], ['hp', hp.replace(/\D/g, '').length >= 10], ['alamat', eb || am || alamat.length >= 15]].forEach(function (c) {
       $(c[0]).classList.toggle('galat', !c[1]); if (!c[1]) kurang.push(c[0]);
     });
     if (kurang.length) { $(kurang[0]).focus(); toast(kurang[0] === 'alamat' ? 'Mohon tulis alamat pengiriman lengkap.' : kurang[0] === 'hp' ? 'Mohon isi nomor WhatsApp yang aktif.' : 'Mohon isi nama penerima.'); return; }
+    if (pr !== 'cetak' && !$('setuju').checked) { $('kotakSetuju').classList.add('galat'); $('kotakSetuju').scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast('Mohon centang persetujuan pemakaian ebook dulu.'); }
     var asli = tombol.innerHTML; tombol.disabled = true; tombol.textContent = 'Mengirim pesanan…';
     var selesai = function () { tombol.disabled = false; tombol.innerHTML = asli; };
-    api('bukuPesan', { nama: nama, wa: hp, alamat: am ? '' : alamat, jumlah: qty, caraBayar: bayar, catatan: cat, ambil: am }).then(function (j) {
+    api('bukuPesan', { nama: nama, wa: hp, alamat: am || eb ? '' : alamat, jumlah: eb ? 0 : qty, caraBayar: bayar, catatan: cat, ambil: am, produk: pr, setuju: pr !== 'cetak' }).then(function (j) {
       selesai();
       if (!j || !j.ok) return toast((j && j.error) || 'Pesanan belum terkirim. Coba lagi.');
-      var d = j.data, kabar = 'Assalamu’alaikum, saya sudah memesan buku ' + I.judul + ' lewat halaman pemesanan.\nNo. pesanan: ' + d.no + '\nNama: ' + nama;
+      var d = j.data, kabar = 'Assalamu’alaikum, saya sudah memesan ' + (eb ? 'ebook ' : 'buku ') + I.judul + ' lewat halaman pemesanan.\nNo. pesanan: ' + d.no + '\nNama: ' + nama;
       $('form').hidden = true; $('ketPesan').hidden = true; $('janganTf').hidden = true;
       var su = $('sukses'); su.hidden = false;
+      if (eb) { suksesEbook(su, d, nama, bayar); return su.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       su.innerHTML = '<div class="sukses"><div class="ceklis"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>' +
         '<h3>Jazakumullahu khairan</h3><div>Pesanan Anda sudah tercatat.</div><div class="no">' + esc(d.no) + '</div>' +
-        '<p>' + qty + ' buku × ' + rp(harga) + ' = <b>' + rp(d.total) + '</b>' + (d.ambil ? ' · diambil sendiri, tanpa ongkir.' : ' (belum termasuk ongkir dan packing).') + '</p>' +
+        '<p>' + qty + ' buku × ' + rp(harga) + (pr === 'paket' ? ' + ebook ' + rp(d.hargaEbook) : '') + ' = <b>' + rp(d.total) + '</b>' + (d.ambil ? ' · diambil sendiri, tanpa ongkir.' : ' (belum termasuk ongkir dan packing).') + '</p>' +
         '<p>Admin KHOBAR akan mengirim <b>invoice</b> ke WhatsApp <b>' + esc(hp) + '</b>. Mohon simpan nomor <b>0813-2098-4388</b> agar pesannya mudah ditemukan.</p>' +
         '<div class="tutup-po" style="text-align:left;margin-top:14px"><b>Mohon jangan transfer dulu.</b> Tunggu invoice dari admin: di dalamnya ada total akhir dan nomor rekening. Setelah transfer, kirim bukti transfernya di chat WhatsApp itu.</div>' +
         '<a class="tombol hijau penuh" style="margin-top:14px" href="' + waUrl(kabar) + '" target="_blank" rel="noopener">Kabari admin lewat WhatsApp</a>' +
@@ -405,7 +489,7 @@ footer img{height:44px;display:block;margin:0 auto 8px}
 
   /* bilah melayang */
   var ml = $('melayang'), lihatPesan = false, lewatHero = false;
-  var atur = function () { ml.classList.toggle('tampil', lewatHero && !lihatPesan && I.fase === 'buka'); };
+  var atur = function () { ml.classList.toggle('tampil', lewatHero && !lihatPesan && terima()); };
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (e) { lewatHero = !e[0].isIntersecting; atur(); }).observe(document.querySelector('.harga-hero'));
     new IntersectionObserver(function (e) { lihatPesan = e.some(function (x) { return x.isIntersecting; }); atur(); }).observe($('pesan'));

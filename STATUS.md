@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.54.0**, tampilan `khobar-online-1.64.0` (19 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.55.0**, tampilan `khobar-online-1.65.0` (23 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 23 Des 2026, Claude (claude.ai) — **Buku: PO gelombang kedua + ebook + paket** (disetujui Ustadz). PO cetak 23–31 Des 2026, Rp79.000; halaman menulis 200 + vii. **Harga ebook**: promo Rp39.000 s.d. 31 Des 2026, lalu normal Rp49.000; paket = harga cetak + Rp15.000; pembeli buku cetak yang sudah lunas (nomor WA sama) mendapat ebook Rp15.000, satu kali. Setelah PO tutup hanya ebook yang bisa dipesan. **Server**: kolom baru PesananBuku `produk` (cetak/ebook/paket; kosong = cetak), `harga_ebook`, `setuju_pada`, `ebook_mulai`, `ebook_unduh`, `ebook_unduh_pada`; Pengaturan `buku_ebook*`; `bukuPesan` menerima `produk` + `setuju` (rekening hanya dikirim untuk ebook saja, karena totalnya pasti); aksi publik `ebookMulai` (no. pesanan + WA, maks. 5 unduhan / 14 hari, 8 tebakan salah = kunci 15 menit) dan `ebookBagian` (tiket 1 jam, berkas dikirim per bagian); `adminEbookTiket`. **Watermark** tanpa pustaka PDF: PDF induk sudah berisi celah kosong, server mengisinya pada teks base64 (`isiEbook_`). PDF induk disimpan PRIVAT di Drive, **jangan pernah ditaruh di repo ini**; skrip penyiapnya ada di dokumen proyek Ustadz, bukan di sini. **Tampilan**: pilihan produk + persetujuan di `buku/sharaf/`, halaman baru `buku/sharaf/unduh.html`, admin: status ebook, kirim tautan unduh, buka lagi jatah, unduh salinan, Atur → Ebook. Uji `uji21` (baru), `e2e48` (baru, 19 OK), `uji17`, `e2e40`, `e2e47` OK. **Belum diuji di Apps Script sungguhan** (kecepatan mengirim ±11 MB). **Kode.gs 1.55.0**, tampilan `khobar-online-1.65.0`; **Kode.gs perlu dipasang ulang? YA** (tanpa itu halaman tetap jalan seperti biasa, tanpa pilihan ebook).
 
 - 19 Des 2026, Claude (claude.ai) — **Buku: akar kata memakai mashdar** (permintaan Ustadz; prinsip kelas: asal kata adalah mashdar, bukan fi'il). `buku/sharaf/index.html`: "Dari akar kata عَلِمَ" → "عِلْمًا". Hanya satu kata di halaman pemesanan; aplikasi tidak berubah, jadi `CACHE` tidak dinaikkan (halaman diambil dari jaringan dulu). Kode.gs tidak perlu dipasang ulang.
 

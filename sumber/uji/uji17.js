@@ -7,6 +7,7 @@ g.ctx.siapkanSheet();
 g.api('setup', { nama: 'Admin', wa: '0811111111', password: 'rahasia', ulang: 'rahasia' });
 const TA = g.api('login', { wa: '0811111111', password: 'rahasia' }).data.token;
 const A = (aksi, data) => g.api(aksi, data, TA);
+A('adminBukuAtur', { poBuka: '2026-12-15', poTutup: '2026-12-21' }); // gelombang pertama
 const segar = () => { g.ctx.MEMO = {}; g.ctx.bersihkanCache(); };
 const psn = { nama: 'Abdullah', wa: '0812 3456 7890', alamat: 'Jl. Contoh No. 1, Batujajar, Bandung Barat 40561', jumlah: 2, caraBayar: 'DANA' };
 let r = g.api('bukuInfo', {}); ok(r.ok && r.data.fase === 'belum' && r.data.hargaBerlaku === 89000, 'sebelum PO: fase belum, harga normal ' + JSON.stringify(r.data && [r.data.fase, r.data.hargaBerlaku, r.data.poBukaLabel]));

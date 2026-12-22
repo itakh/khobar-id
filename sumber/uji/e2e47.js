@@ -6,6 +6,7 @@ const jam = (t, j) => fetch('http://localhost:8800/jam?t=' + t + '&j=' + j);
 (async () => {
   const TA = (await api('login', { wa: '0811111111', password: 'rahasia' })).data.token;
   await api('adminPengaturanSimpan', { bankNama: 'BSI', rekeningNo: '7123456789', rekeningNama: 'KHOBAR', danaNo: '081320984388', danaNama: 'Iqbal T' }, TA);
+  await api('adminBukuAtur', { poBuka: '2026-12-15', poTutup: '2026-12-21' }, TA);
   await jam('2026-12-15', '09:00');
   await api('bukuPesan', { nama: 'Abdullah Hakim', wa: '081234567890', alamat: 'Jl. Sinarjaya RT 01 RW 16, Batujajar, Kab. Bandung Barat 40561', jumlah: 1, caraBayar: 'Transfer BSI' });
   const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const err = [];

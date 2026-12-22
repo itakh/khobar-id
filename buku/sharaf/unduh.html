@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unduh Ebook — KHOBAR</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#095249">
+<link rel="icon" type="image/png" href="../../favicon-48.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+:root{--hijau:#095249;--tua:#06362F;--krem:#F6EFDD;--teks:#1E2A28;--abu:#5E6B68;--garis:#E4E0D4;--latar:#FBF8F1}
+body{font-family:Poppins,system-ui,sans-serif;color:var(--teks);background:var(--latar);line-height:1.55;-webkit-font-smoothing:antialiased}
+header{background:var(--hijau);padding:16px 20px;text-align:center}header img{height:44px}
+main{max-width:480px;margin:0 auto;padding:28px 20px 40px}
+h1{font-family:'Crimson Text',Georgia,serif;font-size:32px;line-height:1.1;color:var(--tua)}
+p{font-size:14px;color:var(--abu);margin-top:8px}
+.kartu{background:#fff;border:1px solid var(--garis);border-radius:18px;padding:18px;margin-top:18px}
+label{display:block;font-size:13px;font-weight:600;color:var(--tua);margin:14px 0 6px}label:first-child{margin-top:0}
+input[type=text],input[type=tel]{width:100%;border:1.5px solid #D9D4C6;border-radius:12px;padding:12px 13px;font:400 16px Poppins,sans-serif;background:#FFFDF8}
+input:focus{outline:0;border-color:var(--hijau);box-shadow:0 0 0 3px rgba(9,82,73,.12)}
+.tombol{display:flex;align-items:center;justify-content:center;width:100%;border:0;border-radius:14px;padding:14px;margin-top:18px;font:600 15px Poppins,sans-serif;background:var(--hijau);color:#fff;text-decoration:none;cursor:pointer}
+.tombol:disabled{opacity:.6}
+.pesan{margin-top:14px;font-size:13.5px;color:#A3263B}
+.bilah{height:8px;border-radius:9px;background:#E9E5DA;overflow:hidden;margin-top:14px}.bilah i{display:block;height:100%;width:4%;background:var(--hijau);transition:width .4s}
+ol{margin:8px 0 0 20px;font-size:13px}ol li{padding:2px 0}
+.setuju{display:flex;gap:10px;font-weight:500;margin-top:16px}.setuju input{width:18px;height:18px;flex:none;margin-top:2px;accent-color:var(--hijau)}
+a{color:var(--hijau);font-weight:600}
+</style>
+</head>
+<body>
+<header><img src="logo-krem.png" alt="KHOBAR"></header>
+<main>
+  <h1>Unduh ebook</h1>
+  <p>Pengantar Ilmu Sharaf · Edisi Lengkap. Untuk pembeli yang pembayarannya sudah dikonfirmasi admin.</p>
+  <form class="kartu" id="form" novalidate>
+    <label for="no">Nomor pesanan</label>
+    <input type="text" id="no" placeholder="SHF-0000" autocomplete="off" autocapitalize="characters">
+    <label for="hp">Nomor WhatsApp <span style="font-weight:400;color:var(--abu)">(yang dipakai saat memesan)</span></label>
+    <input type="tel" id="hp" placeholder="08xx-xxxx-xxxx" autocomplete="tel">
+    <div id="syarat" hidden>
+      <label class="setuju"><input type="checkbox" id="setuju"><span>Saya memahami dan menyetujui ketentuan berikut:</span></label>
+      <ol>
+        <li>Ebook ini untuk pemakaian pribadi saya, dan boleh saya cetak satu eksemplar untuk dipakai sendiri.</li>
+        <li>Saya tidak membagikan, mengunggah, atau menjual filenya, <b>baik berbayar maupun gratis</b>, tanpa izin penulis.</li>
+        <li>Isinya boleh dipelajari, diajarkan, dan dikutip dengan menyebut sumber.</li>
+        <li>Setiap file memuat nama dan kode pembeli.</li>
+      </ol>
+    </div>
+    <button class="tombol" id="mulai" type="submit">Siapkan ebook saya</button>
+    <div id="proses" hidden><div class="bilah"><i id="isi"></i></div><p id="ket"></p></div>
+    <div class="pesan" id="pesan" role="alert" hidden></div>
+  </form>
+  <div class="kartu" id="jadi" hidden>
+    <b id="judulJadi"></b>
+    <a class="tombol" id="simpan" style="color:#fff">Simpan PDF</a>
+    <p id="ketSisa"></p>
+  </div>
+  <p style="margin-top:18px">Ukurannya ±11 MB, jadi sebaiknya memakai sinyal yang baik. Bila halaman ini terbuka di dalam Instagram atau aplikasi lain dan file tidak tersimpan, buka lewat Chrome atau Safari.</p>
+  <p>Ada kendala? <a href="https://wa.me/6281320984388">Hubungi admin KHOBAR</a>.</p>
+</main>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbwh_vSq5Nq_M7Vu6DSsccxxdM6ow7V3NXmf_AUpLFc919io_JXWOwyaDGQSW1TF1sYsTA/exec';
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) API = location.origin + '/exec'; /* uji lokal */
+  var $ = function (id) { return document.getElementById(id); }, tiket = null, url = null;
+  var q = new URLSearchParams(location.search).get('no'); if (q) $('no').value = q.slice(0, 12);
+  function api(aksi, data) {
+    return fetch(API, { method: 'POST', body: JSON.stringify({ aksi: aksi, data: data }), redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok) return j.data;
+      var e = new Error((j && j.error) || 'Terjadi kesalahan. Coba lagi.'); e.server = !!(j && j.kode !== 'SERVER'); throw e;
+    });
+  }
+  function bagian(t, i, ke) { /* sinyal putus: coba lagi sampai 4 kali, tidak mengurangi jatah unduh */
+    return api('ebookBagian', { tiket: t, i: i }).catch(function (e) {
+      if (e.server || ke >= 3) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 1500 * (ke + 1)); }).then(function () { return bagian(t, i, ke + 1); });
+    });
+  }
+  function byte(b64) { var s = atob(b64), n = s.length, u = new Uint8Array(n); for (var i = 0; i < n; i++) u[i] = s.charCodeAt(i); return u; }
+  function maju(p, t) { $('isi').style.width = Math.max(4, p) + '%'; $('ket').textContent = t; }
+  function galat(t) { $('pesan').textContent = t; $('pesan').hidden = !t; }
+  $('form').onsubmit = function (ev) {
+    ev.preventDefault(); var b = $('mulai'); if (b.disabled) return;
+    galat(''); if (!$('no').value.trim() || $('hp').value.replace(/\D/g, '').length < 10) return galat('Isi nomor pesanan dan nomor WhatsApp yang dipakai saat memesan.');
+    if (!$('syarat').hidden && !$('setuju').checked) return galat('Mohon centang persetujuan dulu.');
+    b.disabled = true; $('proses').hidden = false; maju(4, 'Memeriksa pesanan…');
+    var info, potong = [];
+    api('ebookMulai', { no: $('no').value, wa: $('hp').value, setuju: $('setuju').checked }).then(function (d) {
+      if (d.perluSetuju) { $('syarat').hidden = false; $('proses').hidden = true; return null; }
+      info = d; maju(8, 'Menyiapkan ebook atas nama ' + d.nama + '…');
+      var lanjut = function (i) {
+        return bagian(d.tiket, i, 0).then(function (r) {
+          potong.push(byte(r.b64)); maju(8 + 92 * (i + 1) / r.n, 'Mengunduh… bagian ' + (i + 1) + ' dari ' + r.n);
+          return i + 1 < r.n ? lanjut(i + 1) : true;
+        });
+      };
+      return lanjut(0);
+    }).then(function (ok) {
+      b.disabled = false; if (!ok) return;
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(new Blob(potong, { type: 'application/pdf' }));
+      var a = $('simpan'); a.href = url; a.download = 'Pengantar Ilmu Sharaf - ' + info.no + '.pdf';
+      $('judulJadi').textContent = 'Ebook siap, ' + info.nama + '.';
+      $('ketSisa').textContent = 'Ketuk tombol di atas untuk menyimpan. Sisa kesempatan unduh: ' + info.sisa + ' kali. Simpan juga salinannya di tempat yang aman.';
+      $('form').hidden = true; $('jadi').hidden = false; a.click();
+    }).catch(function (e) {
+      b.disabled = false; $('proses').hidden = true;
+      galat(e.server ? e.message : 'Unduhan terputus. Periksa sinyal, lalu ketuk lagi tombolnya. Jatah unduh tidak berkurang bila diulang dalam 15 menit.');
+    });
+  };
+})();
+</script>
+</body>
+</html>

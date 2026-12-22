@@ -9,6 +9,7 @@ const jam = (t, j) => fetch('http://localhost:8800/jam?t=' + t + '&j=' + j);
   await api('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', grupIkhwan: 'https://chat.whatsapp.com/I', grupAkhawat: 'https://chat.whatsapp.com/A' }, TA);
   await api('adminPengaturanSimpan', { bankNama: 'BSI', rekeningNo: '7123456789', rekeningNama: 'KHOBAR', danaNo: '081320984388', danaNama: 'Iqbal T' }, TA);
   const rp = await api('daftar', { nama: 'Peserta Satu', jk: 'L', wa: '081200000021', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', email: 'a@y.id' });
+  await api('adminBukuAtur', { poBuka: '2026-12-15', poTutup: '2026-12-21' }, TA);
   await jam('2026-12-15', '09:00');
   for (const [n, w, j] of [['Abdullah Hakim', '081234567890', 2], ['Fatimah Az-Zahra', '081300000001', 1], ['Umar', '081300000002', 3]])
     await api('bukuPesan', { nama: n, wa: w, alamat: 'Jl. Sinarjaya RT 01 RW 16, Batujajar, Kab. Bandung Barat 40561', jumlah: j, caraBayar: 'Transfer BSI' });
