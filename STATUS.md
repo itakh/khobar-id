@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.55.0**, tampilan `khobar-online-1.66.0` (23 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.56.0**, tampilan `khobar-online-1.67.0` (23 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 23 Des 2026, Claude (claude.ai) — **Pesanan buku: dipisah per gelombang + rincian uang** (permintaan Ustadz). Admin → Pesanan buku: tab Gelombang 2 / Gelombang 1 / Di luar PO / Semua (angka dan daftar ikut tersaring); kartu "Rincian uang" dari pesanan lunas: uang masuk − ongkir − packing = hasil penjualan, − modal = perkiraan laba bersih. "Masih perlu disimpan" = ongkir/packing pesanan lunas yang belum berstatus Sampai. **Server**: kolom baru PesananBuku `gelombang` (0 = di luar PO; kosong = pesanan lama, dikenali dari tanggal, batas 22 Des 2026), Pengaturan `buku_gelombang` (naikkan saat PO berikutnya) dan `buku_modal` (JSON per gelombang, hanya admin), aksi `adminBukuModal`. Label banner peserta kini mengikuti nomor gelombang. Uji `uji22` (baru), `uji17`, `uji21`, `e2e40`, `e2e47`, `e2e48` OK. **Kode.gs 1.56.0**, tampilan `khobar-online-1.67.0`; **Kode.gs perlu dipasang ulang? YA** (tanpa itu pemisahan gelombang dan ongkir sudah tampil, tetapi modal dan laba belum).
 
 - 23 Des 2026, Claude (claude.ai) — **Banner buku di Beranda peserta: gelombang kedua + ebook** (permintaan Ustadz). `sumber/buku.js`: label `LABEL_PO` "PO GELOMBANG KEDUA"; bila ebook sudah diaktifkan admin, tampil baris harga "Ebook baru" (dari `bukuInfo`). Sebelum ebook aktif, hanya buku cetak yang diiklankan. Tampilan `khobar-online-1.66.0`; Kode.gs tidak berubah sejak 1.55.0.
 

@@ -6798,6 +6798,22 @@ var URL_BUKU = 'buku/sharaf/';
 /* produk (Kode.gs 1.55.0): cetak / ebook / paket. Pesanan lama tanpa kolom produk = cetak. */
 function isiPesanan(x) { return x.produk === 'ebook' ? 'Ebook' : x.jumlah + ' buku' + (x.produk === 'paket' ? ' + ebook' : ''); }
 function rinciHarga(x) { return x.produk === 'ebook' ? '1 ebook = ' + rupiah(x.hargaEbook) : x.jumlah + ' buku × ' + rupiah(x.harga) + ' = ' + rupiah(x.subtotal) + (x.produk === 'paket' ? '\nEbook: ' + rupiah(x.hargaEbook) : ''); }
+/* gelombang PO (Kode.gs 1.56.0): 1, 2, dst.; 0 = di luar masa PO. Server lama: dikenali dari tanggal. */
+function gelPesanan(x) { return x.gelombang !== undefined ? x.gelombang : x.waktu < Date.parse('2026-12-22T00:00:00+07:00') ? 1 : 2; }
+function namaGel(g) { return g === 0 ? 'Di luar PO' : 'Gelombang ' + g; }
+/** Rincian uang dari pesanan yang sudah lunas. Laba null bila modal per buku ada yang belum diisi. */
+function hitungUang(lunas, modal) {
+  var u = { masuk: 0, ongkir: 0, ongkirSimpan: 0, packing: 0, packingSimpan: 0, jual: 0, buku: 0, ebook: 0, modalBuku: 0, lain: 0, kurang: [], laba: null }, gel = {};
+  lunas.forEach(function (x) {
+    var g = gelPesanan(x), m = modal[g], simpan = x.status !== 'selesai';
+    gel[g] = 1; u.masuk += x.total || 0; u.ongkir += x.ongkir || 0; u.packing += x.packing || 0; u.jual += x.subtotal + (x.hargaEbook || 0); u.buku += x.jumlah; if (x.produk && x.produk !== 'cetak') u.ebook++;
+    if (simpan) { u.ongkirSimpan += x.ongkir || 0; u.packingSimpan += x.packing || 0; }
+    if (x.jumlah) { if (m && m.buku) u.modalBuku += x.jumlah * m.buku; else if (u.kurang.indexOf(g) < 0) u.kurang.push(g); }
+  });
+  Object.keys(gel).forEach(function (g) { u.lain += (modal[g] && modal[g].lain) || 0; });
+  if (!u.kurang.length) u.laba = u.jual - u.modalBuku - u.lain;
+  return u;
+}
 function urlUnduh(x) { return new URL(URL_BUKU + 'unduh.html?no=' + x.no, location.href).href; }
 function teksUnduh(x) { return 'Ebook bisa diunduh di:\n' + urlUnduh(x) + '\nMasukkan nomor pesanan ' + x.no + ' dan nomor WhatsApp ini. Batasnya ' + (x.unduhMaks || 5) + ' kali unduh dalam 14 hari.\n\nEbook ini khusus untuk Anda dan memuat nama Anda di setiap halaman. Mohon tidak dibagikan.'; }
 var LABEL_PESANAN = { baru: ['Pesanan baru', 'aksen'], invoice: ['Menunggu bayar', 'oranye'], lunas: ['Lunas', 'hijau'], dikirim: ['Siap dikirim', 'merek'], selesai: ['Sampai', ''], batal: ['Dibatalkan', 'merah'] };
@@ -6825,10 +6841,17 @@ VIEW.pesananBuku = function (el) {
   var isi = $('#isi-buku', el);
   var ulang = function () { hapusLokal(); VIEW.pesananBuku(el); };
   muatSegar(isi, 'adminPesananBuku', {}, function (d) {
-    var p = d.pesanan, a = d.atur, aktif = p.filter(function (x) { return x.status !== 'batal'; });
+    var semua = d.pesanan, a = d.atur, gels = [];
+    semua.forEach(function (x) { var g = gelPesanan(x); if (gels.indexOf(g) < 0) gels.push(g); });
+    var gKini = a.gelombang || 2; if (gels.indexOf(gKini) < 0) gels.push(gKini);
+    gels.sort(function (m, n) { return (n || -1) - (m || -1); }); /* terbaru dulu, "di luar PO" paling akhir */
+    var gSel = S.gelBuku === undefined ? gKini : S.gelBuku; if (gSel !== 'semua' && gels.indexOf(gSel) < 0) gSel = gKini;
+    var p = gSel === 'semua' ? semua : semua.filter(function (x) { return gelPesanan(x) === gSel; }), aktif = p.filter(function (x) { return x.status !== 'batal'; });
     var hitung = function (s) { return p.filter(function (x) { return x.status === s; }).length; };
     var lunas = aktif.filter(function (x) { return ['lunas', 'dikirim', 'selesai'].indexOf(x.status) >= 0; });
     var nEb = function (l) { var n = l.filter(function (x) { return x.produk && x.produk !== 'cetak'; }).length; return n ? ' · ' + n + ' ebook' : ''; };
+    var uang = hitungUang(lunas, a.modal || {});
+    var brsUang = function (k, v, o) { o = o || {}; return '<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px' + (o.tebal ? ';font-weight:600;border-top:1px solid var(--garis);margin-top:4px;padding-top:9px' : '') + '"><span>' + k + (o.ket ? '<small class="hint" style="display:block;margin:0;font-weight:400">' + o.ket + '</small>' : '') + '</span><span style="white-space:nowrap">' + v + '</span></div>'; };
     var tab = S.tabBuku || (hitung('baru') ? 'baru' : 'semua');
     var grup = { baru: ['baru'], invoice: ['invoice'], lunas: ['lunas'], dikirim: ['dikirim', 'selesai'] };
     var list = tab === 'semua' ? p : p.filter(function (x) { return grup[tab].indexOf(x.status) >= 0; });
@@ -6839,21 +6862,32 @@ VIEW.pesananBuku = function (el) {
         '<button class="btn btn-garis btn-kecil" data-atur>' + ik('gir', 'mini') + 'Atur</button></div>' +
         '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn btn-garis btn-kecil" href="' + URL_BUKU + '" target="_blank" rel="noopener">' + ik('luar', 'mini') + 'Halaman pemesanan</a>' +
         '<button class="btn btn-garis btn-kecil" data-salin-tautan>Salin tautan</button></div></div>' +
+      '<div class="tab-seg" style="margin:12px 0">' + gels.concat(['semua']).map(function (g) { return '<button data-gel="' + g + '" class="' + (gSel === g ? 'on' : '') + '">' + (g === 'semua' ? 'Semua' : namaGel(g)) + '</button>'; }).join('') + '</div>' +
       '<div class="kartu adm-angka-grid testi-angka">' +
         '<div class="adm-angka"><small>Pesanan</small><b>' + aktif.length + '</b><span>' + aktif.reduce(function (s, x) { return s + x.jumlah; }, 0) + ' buku' + nEb(aktif) + '</span></div>' +
         '<div class="adm-angka"><small>Lunas</small><b>' + lunas.length + '</b><span>' + lunas.reduce(function (s, x) { return s + x.jumlah; }, 0) + ' buku' + nEb(lunas) + '</span></div>' +
         '<div class="adm-angka"><small>Uang masuk</small><b style="font-size:17px">' + rupiah(lunas.reduce(function (s, x) { return s + (x.total || 0); }, 0)) + '</b><span>termasuk ongkir</span></div></div>' +
+      '<div class="kartu"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px"><b style="font-size:15px">Rincian uang</b>' + (a.modal && gSel !== 'semua' ? '<button class="btn btn-garis btn-kecil" data-modal>' + ik('pensil', 'mini') + (uang.kurang.length ? 'Isi modal' : 'Modal') + '</button>' : '') + '</div>' +
+        brsUang('Uang masuk', rupiah(uang.masuk), { ket: 'pesanan yang sudah lunas' }) +
+        brsUang('Ongkir', '− ' + rupiah(uang.ongkir), { ket: uang.ongkir ? 'masih perlu disimpan: <b>' + rupiah(uang.ongkirSimpan) + '</b>' : '' }) +
+        brsUang('Packing', '− ' + rupiah(uang.packing), { ket: uang.packing ? 'masih perlu disimpan: <b>' + rupiah(uang.packingSimpan) + '</b>' : '' }) +
+        brsUang('Hasil penjualan', rupiah(uang.jual), { tebal: 1, ket: uang.buku + ' buku' + (uang.ebook ? ' · ' + uang.ebook + ' ebook' : '') }) +
+        (uang.modalBuku ? brsUang('Modal buku', '− ' + rupiah(uang.modalBuku)) : '') + (uang.lain ? brsUang('Biaya lain', '− ' + rupiah(uang.lain)) : '') +
+        (uang.laba !== null ? brsUang('Perkiraan laba bersih', '<span style="color:' + (uang.laba < 0 ? 'var(--merah)' : 'var(--merek)') + ';font-size:17px">' + (uang.laba < 0 ? '− ' : '') + rupiah(Math.abs(uang.laba)) + '</span>', { tebal: 1 }) :
+          '<div class="info" style="margin:10px 0 0">' + ik('jam') + '<span>' + (a.modal ? 'Laba bersih tampil setelah modal per buku diisi (' + uang.kurang.map(namaGel).join(', ') + ').' : 'Laba bersih tampil setelah Kode.gs versi terbaru dipasang.') + '</span></div>') + '</div>' +
       '<div class="tab-seg" style="margin:12px 0">' + [['baru', 'Baru ' + hitung('baru')], ['invoice', 'Invoice ' + hitung('invoice')], ['lunas', 'Lunas ' + hitung('lunas')], ['dikirim', 'Dikirim ' + (hitung('dikirim') + hitung('selesai'))], ['semua', 'Semua']]
         .map(function (t) { return '<button data-tab-b="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       (list.length ? '<div class="kartu adm-grup">' + list.map(function (x) {
         return '<button class="adm-baris" data-pesanan="' + h(x.id) + '"><span class="adm-baris-isi"><b>' + h(x.nama) + ' <span class="hint" style="font-weight:400">· ' + h(x.no) + '</span></b>' +
-          '<small>' + isiPesanan(x) + ' · ' + (x.ambil ? 'ambil sendiri · ' : '') + (x.total === null ? 'ongkir belum diisi' : rupiah(x.total)) + (x.dibayar ? ' · sudah bayar ' + rupiah(x.dibayar) : '') + ' · ' + h(tglKecil(x.waktu)) + '</small></span>' + chipPesanan(x.status, false, x.produk === 'ebook') + '</button>';
+          '<small>' + (gSel === 'semua' ? namaGel(gelPesanan(x)) + ' · ' : '') + isiPesanan(x) + ' · ' + (x.ambil ? 'ambil sendiri · ' : '') + (x.total === null ? 'ongkir belum diisi' : rupiah(x.total) + (x.ongkir ? ' (ongkir ' + rupiah(x.ongkir) + ')' : '')) + (x.dibayar ? ' · sudah bayar ' + rupiah(x.dibayar) : '') + ' · ' + h(tglKecil(x.waktu)) + '</small></span>' + chipPesanan(x.status, false, x.produk === 'ebook') + '</button>';
       }).join('') + '</div>' : kosongHtml('tas', tab === 'semua' ? 'Belum ada pesanan' : 'Tidak ada pesanan di sini', 'Pesanan dari halaman pemesanan muncul di sini.'));
     $('[data-atur]', isi).onclick = function () { lembarAturBuku(a, ulang); };
     $('[data-salin-tautan]', isi).onclick = function () { salin(new URL(URL_BUKU, location.href).href); };
+    $$('[data-gel]', isi).forEach(function (b) { b.onclick = function () { S.gelBuku = b.dataset.gel === 'semua' ? 'semua' : +b.dataset.gel; S.tabBuku = 'semua'; VIEW.pesananBuku(el); }; });
+    var bm = $('[data-modal]', isi); if (bm) bm.onclick = function () { lembarModal(gSel, (a.modal || {})[gSel] || {}, ulang); };
     $$('[data-tab-b]', isi).forEach(function (b) { b.onclick = function () { S.tabBuku = b.dataset.tabB; VIEW.pesananBuku(el); }; });
     $$('[data-pesanan]', isi).forEach(function (b) {
-      b.onclick = function () { lembarPesanan(p.filter(function (x) { return x.id === b.dataset.pesanan; })[0], d, ulang); };
+      b.onclick = function () { lembarPesanan(semua.filter(function (x) { return x.id === b.dataset.pesanan; })[0], d, ulang); };
     });
   });
 };
@@ -6990,7 +7024,7 @@ function unduhSalinanEbook(x) {
 function lembarUbahPesanan(x, simpan) {
   var eb = x.produk === 'ebook', awal = ['baru', 'invoice'].indexOf(x.status) >= 0;
   lembar({ judul: 'Ubah data ' + x.no, tanpaFokus: true, isi: '<form>' + fld(eb ? 'Nama (tercetak di ebook)' : 'Nama penerima', 'nama', x.nama, { wajib: 1 }) + fld('Nomor WhatsApp', 'wa', fWa(x.wa), { wajib: 1, mode: 'tel' }) +
-      (eb ? '' : (awal ? fld('Jenis pesanan', 'produk', x.produk || 'cetak', { pilihan: [{ v: 'cetak', t: 'Buku cetak' }, { v: 'paket', t: 'Paket cetak + ebook' }] }) : '') + fld('Alamat pengiriman', 'alamat', x.alamat, { tipe: 'textarea', wajib: 1 }) + fld('Jumlah buku', 'jumlah', x.jumlah, { mode: 'numeric', wajib: 1 }) + fld('Pengiriman', 'kirim', x.ambil ? 'ambil' : 'kirim', { pilihan: [{ v: 'kirim', t: 'Dikirim (J&T)' }, { v: 'ambil', t: 'Diambil sendiri' }] })) + fld('Catatan admin (tidak dilihat pembeli)', 'catatanAdmin', x.catatanAdmin, { tipe: 'textarea' }) + '</form>',
+      (eb ? '' : (awal ? fld('Jenis pesanan', 'produk', x.produk || 'cetak', { pilihan: [{ v: 'cetak', t: 'Buku cetak' }, { v: 'paket', t: 'Paket cetak + ebook' }] }) : '') + fld('Alamat pengiriman', 'alamat', x.alamat, { tipe: 'textarea', wajib: 1 }) + fld('Jumlah buku', 'jumlah', x.jumlah, { mode: 'numeric', wajib: 1 }) + fld('Pengiriman', 'kirim', x.ambil ? 'ambil' : 'kirim', { pilihan: [{ v: 'kirim', t: 'Dikirim (J&T)' }, { v: 'ambil', t: 'Diambil sendiri' }] })) + (x.gelombang !== undefined ? fld('Gelombang', 'gelombang', String(x.gelombang), { pilihan: [0, 1, 2, 3, 4, 5].concat(x.gelombang > 5 ? [x.gelombang] : []).map(function (g) { return { v: String(g), t: namaGel(g) }; }) }) : '') + fld('Catatan admin (tidak dilihat pembeli)', 'catatanAdmin', x.catatanAdmin, { tipe: 'textarea' }) + '</form>',
     kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-ok>Simpan</button>',
     pasang: function (l) {
       l.$('[data-ok]').onclick = function () {
@@ -6999,10 +7033,19 @@ function lembarUbahPesanan(x, simpan) {
       };
     } });
 }
+function lembarModal(g, m, ulang) {
+  lembar({ judul: 'Modal ' + namaGel(g).toLowerCase(), tanpaFokus: true, isi: '<form>' +
+      fld('Modal per buku', 'buku', m.buku || '', { mode: 'numeric', hint: 'Biaya cetak satu buku, sudah termasuk pembatas dan poster A3.' }) +
+      fld('Biaya lain (total)', 'lain', m.lain || '', { mode: 'numeric', hint: 'Boleh kosong. Misalnya ongkos dari percetakan atau iklan.' }) +
+      '<p class="hint">Modal dihitung dari buku yang terjual. Buku yang dicetak lebih tetapi belum terjual tidak ikut dihitung.</p></form>',
+    kaki: '<button class="btn btn-garis" data-batal>Batal</button><button class="btn btn-utama" data-ok>Simpan</button>',
+    pasang: function (l) { l.$('[data-ok]').onclick = function () { var v = nilaiForm(l.$('form')); v.gelombang = g; proses(this, function () { return call('adminBukuModal', v); }).then(function () { l.tutup(true); toast('Tersimpan', 'sukses'); ulang(); }, function () {}); }; } });
+}
 function lembarAturBuku(a, ulang) {
   lembar({ judul: 'Atur pre-order', tanpaFokus: true, isi: '<form>' + fld('Judul buku', 'judul', a.judul, { wajib: 1 }) +
       '<div class="grid2">' + fld('Harga PO', 'hargaPO', a.hargaPO, { mode: 'numeric' }) + fld('Harga normal', 'harga', a.harga, { mode: 'numeric' }) + '</div>' +
       '<div class="grid2">' + fld('PO dibuka', 'poBuka', a.poBuka, { tipe: 'date' }) + fld('PO ditutup (s.d. 23.59)', 'poTutup', a.poTutup, { tipe: 'date' }) + '</div>' +
+      (a.modal ? fld('Gelombang ke', 'gelombang', a.gelombang, { mode: 'numeric', hint: 'Dicatat di setiap pesanan baru. Naikkan angkanya saat membuka PO berikutnya.' }) : '') +
       fld('Biaya packing per pesanan', 'packing', a.packing, { mode: 'numeric' }) +
       fld('Boleh diambil sendiri (tanpa ongkir & packing)', 'ambil', a.ambil ? '1' : '0', { pilihan: [{ v: '1', t: 'Ya, tampilkan pilihan ambil sendiri' }, { v: '0', t: 'Tidak' }] }) +
       fld('Tempat pengambilan', 'ambilAlamat', a.ambilAlamat, { tipe: 'textarea' }) +
@@ -7100,11 +7143,11 @@ function ambilBukuInfo() {
   if (BUKU_INFO && Date.now() - BUKU_INFO_PADA < 10 * 60e3) return Promise.resolve(BUKU_INFO);
   return kirim('bukuInfo', {}).then(function (r) { if (r && r.ok) { BUKU_INFO = r.data; BUKU_INFO_PADA = Date.now(); } return BUKU_INFO; }, function () { return null; });
 }
-var LABEL_PO = 'PO GELOMBANG KEDUA'; /* ganti bila ada PO berikutnya */
+function labelPo(b) { var n = b.gelombang || 2; return 'PO GELOMBANG ' + (['', 'PERTAMA', 'KEDUA', 'KETIGA', 'KEEMPAT', 'KELIMA', 'KEENAM'][n] || n); }
 function kartuPromoBuku(b) {
   var sisa = Math.ceil((b.poTutupMs - kini()) / 864e5);
   return '<div class="promo-buku"><a class="pb-sampul" href="' + URL_BUKU + '" target="_blank" rel="noopener" aria-label="Lihat buku"><img src="' + URL_BUKU + 'depan.webp" alt="" loading="lazy"></a>' +
-    '<span class="pb-isi"><small>' + LABEL_PO + '</small><b>' + h(b.judul) + '</b>' +
+    '<span class="pb-isi"><small>' + labelPo(b) + '</small><b>' + h(b.judul) + '</b>' +
     '<span class="pb-harga">' + (b.ebook ? '<i>Buku cetak</i> ' : '') + rupiah(b.hargaBerlaku) + (b.harga > b.hargaBerlaku ? ' <s>' + rupiah(b.harga) + '</s>' : '') + '</span>' +
     (b.ebook ? '<span class="pb-harga"><i>Ebook baru</i> ' + rupiah(b.ebookHarga) + (b.ebookNormal > b.ebookHarga ? ' <s>' + rupiah(b.ebookNormal) + '</s>' : '') + '</span>' : '') +
     '<span class="pb-kaki"><span>' + (sisa <= 1 ? 'Hari terakhir PO' : 'Sisa ' + sisa + ' hari · s.d. ' + h(b.poTutupLabel.replace(/^\w+, /, '').replace(/ \d{4}$/, '').replace(/ Desember/, ' Des'))) + '</span>' +

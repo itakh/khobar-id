@@ -1,0 +1,27 @@
+// Uji gelombang PO, modal, dan rincian uang (Kode.gs 1.56.0). Jalankan: node uji/uji22.js
+const buat = require('./gas'), fs = require('fs'), vm = require('vm');
+const W = (s, j) => Date.parse(s + 'T' + (j || '08:00') + ':00+07:00');
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'SALAH') + ' ' + m); if (!c) process.exitCode = 1; };
+const g = buat({ kini: W('2026-12-16') });
+g.ctx.siapkanSheet(); g.api('setup', { nama: 'Admin', wa: '0811111111', password: 'rahasia', ulang: 'rahasia' });
+const TA = g.api('login', { wa: '0811111111', password: 'rahasia' }).data.token, A = (a, d) => g.api(a, d, TA);
+const alamat = 'Jl. Contoh No. 1, Batujajar, Bandung Barat 40561', segar = () => { g.ctx.MEMO = {}; g.ctx.bersihkanCache(); };
+const pesan = o => g.api('bukuPesan', Object.assign({ nama: 'Ahmad', wa: '081200000001', alamat, jumlah: 1, setuju: true }, o)), ubah = (id, d) => A('adminPesananUbah', Object.assign({ id }, d));
+A('adminBukuAtur', { poBuka: '2026-12-15', poTutup: '2026-12-21', gelombang: 1 });
+let r = pesan({ jumlah: 2 }); const p1 = r.data.id; ubah(p1, { ongkir: 18000, status: 'lunas' }); ubah(p1, { status: 'dikirim' }); ubah(p1, { status: 'selesai' });
+g.setJam(W('2026-12-23')); segar(); A('adminBukuAtur', { poBuka: '2026-12-23', poTutup: '2026-12-31', gelombang: 2 });
+r = pesan({ wa: '081200000002' }); const p2 = r.data.id; ubah(p2, { ongkir: 10000, status: 'lunas' });
+r = pesan({ wa: '081200000003' }); ubah(r.data.id, { ongkir: 99000, status: 'invoice' });
+let d = A('adminPesananBuku', {}).data; const cari = id => d.pesanan.find(x => x.id === id);
+ok(cari(p1).gelombang === 1 && cari(p2).gelombang === 2, 'pesanan tercatat di gelombangnya');
+ok(g.ctx.gelombang_({ waktu: W('2026-12-20') }) === 1 && g.ctx.gelombang_({ waktu: W('2026-12-23'), gelombang: '' }) === 2 && g.ctx.gelombang_({ waktu: 1, gelombang: 0 }) === 0, 'pesanan lama dikenali dari tanggal; 0 = di luar PO');
+const c = { ongkir: 0 }; vm.createContext(c); const src = fs.readFileSync(__dirname + '/../buku.js', 'utf8');
+['gelPesanan', 'namaGel', 'hitungUang'].forEach(n => { const i = src.indexOf('function ' + n), e = n === 'hitungUang' ? src.indexOf('\n}\n', i) + 3 : src.indexOf('\n', i); vm.runInContext(src.slice(i, e), c); });
+const L = d.pesanan.filter(x => ['lunas', 'dikirim', 'selesai'].includes(x.status));
+let u = c.hitungUang(L, d.atur.modal); ok(u.laba === null && u.kurang.length === 2, 'modal belum diisi → laba tidak ditampilkan');
+ok(u.ongkir === 28000 && u.ongkirSimpan === 10000 && u.packing === 6000 && u.jual === 3 * 79000 && u.masuk === u.ongkir + u.packing + u.jual, 'ongkir 28.000, masih disimpan 10.000; masuk = ongkir + packing + penjualan');
+r = A('adminBukuModal', { gelombang: 1, buku: '45.000', lain: '20000' }); r = A('adminBukuModal', { gelombang: 2, buku: 50000 }); ok(r.ok && r.data.modal[1].buku === 45000 && r.data.modal[2].buku === 50000, 'modal tersimpan per gelombang');
+d = A('adminPesananBuku', {}).data; u = c.hitungUang(L, d.atur.modal); ok(u.laba === 237000 - 90000 - 50000 - 20000, 'laba bersih = 237.000 − 140.000 − 20.000 = ' + u.laba);
+u = c.hitungUang(L.filter(x => x.gelombang === 2), d.atur.modal); ok(u.laba === 29000, 'laba gelombang 2 saja 29.000');
+ok(!/modal/.test(JSON.stringify(g.api('bukuInfo', {}).data)) && !g.api('adminBukuModal', { gelombang: 1, buku: 1 }).ok, 'modal tidak bocor ke publik');
+r = ubah(p2, { gelombang: '1' }); ok(r.data.gelombang === 1, 'gelombang bisa dibetulkan admin'); r = ubah(p2, { gelombang: '0' }); d = A('adminPesananBuku', {}).data; ok(cari(p2).gelombang === 0, '0 tetap terbaca 0');
