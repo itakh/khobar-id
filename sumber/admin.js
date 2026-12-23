@@ -46,36 +46,6 @@ function persenKuota(q) {
   return Math.min(100, Math.round((q.terisi || 0) * 100 / q.kuota));
 }
 
-function berandaAdmin(el) {
-  muatSegar(el, 'adminRingkas', {}, function (d) {
-    S.adminRingkas = d;
-    el.innerHTML = '<div class="sapa"><small>' + sapaan() + '</small><h2>' + h(S.boot.saya.nama) + '</h2></div>' +
-      '<div class="stat-grid">' + stat('kartu', 'var(--merek-muda)', 'var(--merek)', d.akun, 'akun peserta') + stat('jam', 'var(--aksen-muda)', 'var(--aksen-tua)', d.antre, 'daftar tunggu') + '</div>' +
-      '<div id="pesan-hari"></div>' +
-      '<div class="judul-bag"><h2>Angkatan</h2><button class="btn btn-utama btn-kecil" id="b-ak-baru">' + ik('tambah', 'mini') + 'Angkatan baru</button></div>' +
-      (d.angkatan.length ? '<div class="daftar">' + d.angkatan.map(function (a) {
-        var penuh = penuhKuota(a.info), pct = persenKuota(a.info);
-        var teksDaftar = teksStatusDaftar(a);
-        var warnaTitik = a.fase !== 'selesai' && a.status === 'buka' ? 'hijau' : (penuh ? 'oranye' : '');
-        return '<div class="kartu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:15px">' + h(a.nama) + '</b><div class="hint">' + h(a.kelas) + '</div></div>' + chipFase(a.fase) + '</div>' +
-          '<div class="hint" style="margin-top:6px">Mulai ' + h(a.mulaiLabel) + (a.normalLabel ? ' · normal s.d. ' + h(a.normalLabel) : '') + '</div>' +
-          '<div class="adm-meta"><span><b style="color:var(--ink)">' + teksKuota(a.info) + '</b>' + (penuh ? ' · <span style="color:var(--oranye);font-weight:600">' + h(labelPenuh(a.info)) + '</span>' : '') + '</span>' +
-          '<span><i class="titik ' + warnaTitik + '"></i>' + h(teksDaftar) + '</span>' +
-          (a.jumlah && (a.grupIkhwan || a.grupAkhawat) && a.fase !== 'selesai' ? '<span>' + a.diGrup + '/' + a.jumlah + ' hadir di grup</span>' : '') + '</div>' +
-          (pct !== null ? '<div class="adm-bar-kuota' + (penuh ? ' penuh' : '') + '"><i style="width:' + pct + '%"></i></div>' : '') +
-          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn btn-utama btn-kecil" data-dash="' + a.id + '">' + ik('grafik', 'mini') + 'Dashboard</button><button class="btn btn-garis btn-kecil" data-ubah-ak="' + a.id + '">' + ik('pensil', 'mini') + 'Ubah</button>' +
-          (penuh && d.antre ? '<button class="btn-teks-kecil" style="margin-left:auto" data-lihat-antre>' + d.antre + ' di daftar tunggu ›</button>' : '') + '</div></div>';
-      }).join('') + '</div>' : kosongHtml('lapis', 'Belum ada angkatan', 'Buat angkatan pertama untuk membuka pendaftaran.')) +
-      '<p class="hint" style="margin-top:16px"><a href="' + h(d.urlSheet) + '" target="_blank" rel="noopener">Buka Google Sheet data</a> (cadangan; semua pengaturan sudah bisa dari aplikasi).</p>';
-    muatPesanHari($('#pesan-hari', el));
-    $('#b-ak-baru', el).onclick = function () { formAngkatan(null, d, function () { VIEW.beranda(el); }); };
-    var sa = $$('.stat-grid .stat', el)[1];
-    $$('[data-lihat-antre]', el).forEach(function (b) { b.onclick = function () { lembarAntrean(function () { VIEW.beranda(el); }); }; });
-    if (sa) { sa.classList.add('stat-ketuk'); sa.insertAdjacentHTML('beforeend', ik('kanan', 'mini')); sa.onclick = function () { lembarAntrean(function () { VIEW.beranda(el); }); }; }
-    $$('[data-dash]', el).forEach(function (b) { b.onclick = function () { S.akId = b.dataset.dash; buka('angkatan'); }; });
-    $$('[data-ubah-ak]', el).forEach(function (b) { b.onclick = function () { formAngkatan(d.angkatan.filter(function (a) { return a.id === b.dataset.ubahAk; })[0], d, function () { VIEW.beranda(el); }); }; });
-  });
-}
 function formAngkatan(a, ringkas, selesai) {
   var baru = !a; a = a || { kelasId: (ringkas.kelas[0] || {}).id, status: 'draf' };
   lembar({ judul: baru ? 'Angkatan baru' : 'Ubah ' + a.nama, isi: '<form>' +

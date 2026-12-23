@@ -23,7 +23,7 @@ const jam = (t, j) => fetch('http://localhost:8800/jam?t=' + t + '&j=' + j);
   const br = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const err = [];
   const pa = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage(); pa.on('pageerror', e => err.push(e.message));
   await pa.goto('http://localhost:8800/'); await pa.waitForSelector('#f-masuk'); await pa.fill('[name=wa]', '0811111111'); await pa.fill('[name=password]', 'rahasia'); await pa.click('#f-masuk button[type=submit]'); await pa.waitForTimeout(4000);
-  await pa.click('[data-tindak=ceklis]'); await pa.waitForTimeout(900); await pa.screenshot({ path: '/tmp/q1_ceklis.png' });
+  await pa.click('#tindak .adm-baris:has-text("masih di grup WA")'); await pa.waitForTimeout(900); await pa.screenshot({ path: '/tmp/q1_ceklis.png' });
   ok((await pa.$$('.lembar [data-pulih]')).length === 2, 'dua tombol Pulihkan');
   await pa.click('.lembar [data-pulih]'); await pa.waitForTimeout(500); await pa.screenshot({ path: '/tmp/q2_konfirmasi.png' });
   const tombol = await pa.$$('button'); for (const t of tombol.reverse()) { if ((await t.textContent()).trim() === 'Pulihkan' && !(await t.getAttribute('data-pulih'))) { await t.click(); break; } }

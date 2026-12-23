@@ -33,27 +33,32 @@ var PESAN_DATA = null;
 function sapaanPesan(d) { return d.sapaan || 'Ikhwah wa akhawat fillah'; }
 function jamKirim(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); }
 
-/** Kartu di Beranda admin. */
+/** Kartu ringkas di Beranda admin: satu kartu per angkatan yang punya pesan hari ini; isi lengkapnya di "Baca / ubah". */
 function muatPesanHari(box) {
   if (!box) return;
-  call('adminPesanGrup', {}).then(function (d) {
-    PESAN_DATA = d;
-    if (!d.angkatan.length) { box.innerHTML = ''; return; }
-    box.innerHTML = d.angkatan.map(function (g, i) {
-      var s = g.jadwal.slot, hari = s.filter(function (x) { return x.tgl === d.hariIni; })[0], berikut = s.filter(function (x) { return x.tgl > d.hariIni; })[0];
-      var kepala = '<div class="pesan-kepala">' + ik('pesan', 'mini') + '<b>Pesan grup hari ini</b></div><div class="pesan-sub">' + h(g.angkatan.kelas) + ' · ' + h(g.angkatan.nama) + (hari ? ' · ' + h(hari.jenis) + (hari.diubah ? ' (diubah)' : '') : '') + '</div>';
-      if (!hari) return '<div class="kartu kartu-pesan">' + kepala + '<p class="hint" style="margin:6px 0 10px">Tidak ada pesan terjadwal hari ini.' + (berikut ? ' Berikutnya: <b>' + h(berikut.label) + '</b> (' + h(berikut.jenis.toLowerCase()) + ').' : '') + '</p>' +
-        '<button class="btn btn-garis btn-kecil" data-pesan-semua="' + i + '">Semua pesan (' + s.length + ') ' + ik('kanan', 'mini') + '</button></div>';
-      return '<div class="kartu kartu-pesan">' + kepala +
-        '<div class="pratinjau-wa pendek">' + htmlPesanWa(isiPesan(hari.teks, hari, g, sapaanPesan(d))) + '</div>' +
-        '<button class="btn-teks-kecil" data-pesan-buka="' + i + '" style="margin:4px 0 10px">Baca lengkap / ubah ›</button>' +
-        tombolKirim(g, hari, i) +
-        '<div style="margin-top:10px"><button class="btn btn-teks btn-kecil" data-pesan-semua="' + i + '">Semua pesan (' + s.length + ') ' + ik('kanan', 'mini') + '</button></div></div>';
-    }).join('');
-    pasangKirim(box, d, null);
-    $$('[data-pesan-semua]', box).forEach(function (b) { b.onclick = function () { lembarSemuaPesan(d.angkatan[+b.dataset.pesanSemua], d, function () { muatPesanHari(box); }); }; });
-    $$('[data-pesan-buka]', box).forEach(function (b) { b.onclick = function () { var g = d.angkatan[+b.dataset.pesanBuka]; lembarPesan(g, g.jadwal.slot.filter(function (x) { return x.tgl === d.hariIni; })[0], d, function () { muatPesanHari(box); }); }; });
-  }, function () { box.innerHTML = ''; });
+  call('adminPesanGrup', {}).then(function (d) { PESAN_DATA = d; gambarPesanHari(box, d); }, function () { box.innerHTML = ''; });
+}
+function gambarPesanHari(box, d) {
+  var semua = function (g, i) { return '<button class="btn-teks-kecil" data-pesan-semua="' + i + '">Semua pesan (' + g.jadwal.slot.length + ')</button>'; };
+  var hariIni = function (g) { return g.jadwal.slot.filter(function (x) { return x.tgl === d.hariIni; })[0]; };
+  box.innerHTML = d.angkatan.map(function (g, i) {
+    var hari = hariIni(g), berikut = g.jadwal.slot.filter(function (x) { return x.tgl > d.hariIni; })[0], nama = h(g.angkatan.nama);
+    if (!hari) return berikut ? '<div class="kartu kartu-pesan"><div class="pr-kepala"><b>Pesan grup ' + nama + '</b>' + semua(g, i) + '</div><p class="hint" style="margin:0">Tidak ada pesan hari ini. Berikutnya ' + h(berikut.label) + '.</p></div>' : '';
+    var t = hari.terkirim.G;
+    return '<div class="kartu kartu-pesan"><div class="pr-kepala"><b>Pesan grup hari ini</b>' + semua(g, i) + '</div>' +
+      '<p class="hint" style="margin:0 0 12px">' + nama + ' · ' + h(hari.jenis) + ' · ' + (t ? '<span style="color:var(--hijau);font-weight:600">terkirim ' + jamKirim(t) + '</span>' : 'belum dikirim') + '</p>' +
+      '<div class="pr-aksi"><button class="btn ' + (t ? 'btn-garis' : 'btn-utama') + '" data-pesan-kirim="' + i + '">' + (t ? 'Kirim lagi' : 'Kirim ke grup') + '</button><button class="btn btn-garis" data-pesan-buka="' + i + '">Baca / ubah</button></div></div>';
+  }).join('');
+  var segar = function () { if (document.body.contains(box)) gambarPesanHari(box, d); };
+  $$('[data-pesan-semua]', box).forEach(function (b) { b.onclick = function () { lembarSemuaPesan(d.angkatan[+b.dataset.pesanSemua], d, function () { muatPesanHari(box); }); }; });
+  $$('[data-pesan-buka]', box).forEach(function (b) { b.onclick = function () { var g = d.angkatan[+b.dataset.pesanBuka]; lembarPesan(g, hariIni(g), d, segar); }; });
+  $$('[data-pesan-kirim]', box).forEach(function (b) {
+    b.onclick = function () {
+      var g = d.angkatan[+b.dataset.pesanKirim], slot = hariIni(g);
+      window.open('https://wa.me/?text=' + encodeURIComponent(isiPesan(slot.teks, slot, g, sapaanPesan(d))), '_blank', 'noopener');
+      if (!slot.terkirim.G) proses(b, function () { return call('adminPesanTandai', { angkatanId: g.angkatan.id, kunci: slot.kunci, jk: 'G', kirim: true }); }).then(function (r) { slot.terkirim.G = r.waktu; segar(); }, function () {});
+    };
+  });
 }
 function tombolKirim(g, slot, i) {
   var v = i + '|' + slot.kunci + '|G', t = slot.terkirim.G;
