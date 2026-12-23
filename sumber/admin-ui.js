@@ -179,7 +179,7 @@ function berandaAdmin(el) {
       var baris = [
         nCalon ? { id: 'percobaan', ik: 'jam', w: jp.lewat ? 'merah' : 'oranye', n: nCalon, t: ' peserta belum mengerjakan tes harian', s: jp.lewat ? 'Masa percobaan sudah berakhir · tinjau & keluarkan' : 'Masa percobaan berakhir ' + jp.batasLabel } : null,
         nCeklis ? { id: 'ceklis', ik: 'keluar', w: 'merah', n: nCeklis, t: ' peserta dikeluarkan', s: 'Belum dicentang keluar dari grup WA' } : null,
-        { id: 'tertinggal', ik: 'jam', w: 'oranye', n: n(function (p) { return p.tertinggal > 3; }), t: ' peserta tertinggal > 3 hari', s: 'Kirim pengingat WA sesuai progres' },
+        { id: 'tertinggal', ik: 'jam', w: 'oranye', n: n(function (p) { return p.tertinggal > BATAS_TERTINGGAL; }), t: ' peserta tertinggal > ' + BATAS_TERTINGGAL + ' bab', s: 'Lihat daftarnya, lalu ingatkan lewat mention grup' },
         adaGrup ? { id: 'grup', ik: 'grup', w: 'oranye', n: n(function (p) { return !p.grupPada; }), t: ' belum hadir di grup WA', s: 'Email BCC, kontak .vcf, atau WA' } : null,
         { id: 'wa', ik: 'awas', w: 'merah', n: n(function (p) { return p.waTidakAktif; }), t: ' nomor WA tidak aktif', s: 'Hubungi lewat email' },
         { id: 'bayar', ik: 'kartu', w: 'oranye', n: n(function (p) { return p.bayar === 'menunggu'; }), t: ' pembayaran menunggu verifikasi', s: 'Periksa bukti transfer' },
@@ -226,7 +226,7 @@ function berandaAdmin(el) {
 function daftarRingkasPeserta(list) {
   return '<div class="kartu adm-grup adm-daftar-p">' + list.map(function (p) {
     var t = p.tertinggal || 0;
-    var k = p.status === 'lulus' ? ['ok', 'Lulus'] : p.bayar === 'menunggu' ? ['wr', 'Menunggu verifikasi'] : t > 3 ? ['bh', 'Tertinggal ' + t] : t > 0 ? ['wr', 'Tertinggal ' + t] :
+    var k = p.status === 'lulus' ? ['ok', 'Lulus'] : p.bayar === 'menunggu' ? ['wr', 'Menunggu verifikasi'] : t > BATAS_TERTINGGAL ? ['bh', 'Tertinggal ' + t] : t > 0 ? ['wr', 'Tertinggal ' + t] :
       p.babTerbuka ? ['ok', 'Sesuai jadwal'] : ['mut', (LABEL_STATUS[p.status] || [p.status])[0]];
     var pct = p.totalBab ? Math.round(p.babSelesai * 100 / p.totalBab) : 0;
     return '<button class="adm-baris" data-p="' + p.pid + '"><span class="avatar ' + (p.jk === 'P' ? '' : 'm') + '">' + h(inisial(p.nama)) + '</span>' +
@@ -390,7 +390,8 @@ bagianTemplateWa = (function (asli) {
     '.adm-daftar-akun>.baris .isi{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}' +
     '.adm-daftar-akun>.baris .isi>b{grid-column:1;min-width:0;overflow-wrap:anywhere}.adm-daftar-akun>.baris .isi>span:first-of-type{grid-column:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.adm-daftar-akun>.baris .isi>span:nth-of-type(2) .chip{height:20px;font-size:10.5px;padding:0 7px}' +
-    '.adm-daftar-akun>.baris .isi>span:nth-of-type(2){grid-column:2;grid-row:1/3;margin-top:0!important;justify-content:flex-end}';
+    '.adm-daftar-akun>.baris .isi>span:nth-of-type(2){grid-column:2;grid-row:1/3;margin-top:0!important;justify-content:flex-end}' +
+    '@media(max-width:700px){.adm-daftar-akun>.baris.banyak-label .isi>span:nth-of-type(2){grid-column:1/-1;grid-row:3;justify-content:flex-start;margin-top:4px!important}}';
   document.head.appendChild(st);
 })();
 

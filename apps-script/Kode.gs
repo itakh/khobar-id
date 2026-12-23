@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.56.0';
+var VERSI = '1.57.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -500,6 +500,55 @@ function rampingkanDataMenu() {
   ui.alert('Selesai', 'Sesi dihapus: ' + h.sesi + ' baris.\nLog dipindah ke arsip: ' + h.log + ' baris.' + (denganUji ? '\nData uji dipindah ke arsip: ' + h.uji + ' baris.' : ''), ui.ButtonSet.OK);
 }
 
+/* ================= cadangan harian =================
+   Pemicu tiap hari sekitar pukul 02.00 WIB menyalin tabel penting ke SATU dari 7 file "Cadangan KHOBAR" (satu file per hari
+   dalam sepekan) di Drive pemilik, jadi selalu ada salinan 7 hari terakhir dan file tidak menumpuk. Data utama hanya dibaca.
+   Tab disalin utuh (copyTo), sehingga format nomor WA dan tanggal ikut terbawa apa adanya. Isi file yang lama baru dibuang
+   sesudah semua salinan baru lengkap. File bersifat pribadi milik pemilik Sheet; jangan dibagikan (berisi data peserta).
+   Tidak ikut: Sesi, Notif (token perangkat) dan Log (punya arsip sendiri). */
+var CADANGAN_LEWATI = ['Sesi', 'Notif', 'Log'];
+function fileCadangan_(hari) {
+  var pr = PropertiesService.getScriptProperties(), k = 'cadangan_file_' + hari, id = pr.getProperty(k), f = null;
+  if (id) try { if (!DriveApp.getFileById(id).isTrashed()) f = SpreadsheetApp.openById(id); } catch (e) { f = null; }
+  if (!f) { f = SpreadsheetApp.create('Cadangan KHOBAR · ' + HARI[hari]); f.setSpreadsheetTimeZone(ZONA); pr.setProperty(k, f.getId()); }
+  return f;
+}
+function cadanganHarian() {
+  mulaiPermintaan_(); MEMO = {};
+  var kini = Date.now(), tgl = tglDariMs_(kini), hari = hariDari_(tgl), src = ss_(), f = fileCadangan_(hari), baru = [], AWAL = 'baru_';
+  f.getSheets().forEach(function (s) { if (s.getName().indexOf(AWAL) === 0) f.deleteSheet(s); }); /* sisa penyalinan yang terputus */
+  Object.keys(TABEL).forEach(function (n) {
+    var s = CADANGAN_LEWATI.indexOf(n) < 0 && src.getSheetByName(n); if (!s) return;
+    var awal = s.getLastRow(), x = s.copyTo(f); x.setName(AWAL + n);
+    SpreadsheetApp.flush();
+    /* data boleh bertambah selama penyalinan, tetapi tidak boleh kurang */
+    if (x.getLastRow() < awal) throw new Error('Cadangan tab ' + n + ' tidak lengkap (' + x.getLastRow() + ' dari ' + awal + ' baris). Salinan sebelumnya tidak diubah.');
+    baru.push({ n: n, s: x, baris: Math.max(0, x.getLastRow() - 1) });
+  });
+  if (!baru.length) throw new Error('Tidak ada tabel yang bisa dicadangkan.');
+  f.getSheets().forEach(function (s) { if (s.getName().indexOf(AWAL) !== 0) f.deleteSheet(s); });
+  baru.forEach(function (b) { b.s.setName(b.n); });
+  var ket = f.insertSheet('Keterangan'), isi = [['Cadangan KHOBAR Kelas Online', ''], ['Dibuat', labelTgl_(tgl, true) + ', ' + labelJam_(kini)], ['Diganti otomatis', 'setiap ' + HARI[hari]], ['', ''], ['Tabel', 'Jumlah baris']]
+    .concat(baru.map(function (b) { return [b.n, b.baris]; }));
+  ket.getRange(1, 1, isi.length, 2).setValues(isi);
+  SpreadsheetApp.flush();
+  var hasil = { waktu: kini, hari: hari, tabel: baru.length, baris: baru.reduce(function (t, b) { return t + b.baris; }, 0) };
+  PropertiesService.getScriptProperties().setProperty('cadangan_info', JSON.stringify(hasil));
+  return hasil;
+}
+/** Menu: pasang pemicu harian (yang lama diganti) lalu langsung membuat cadangan pertama. Aman dijalankan ulang kapan saja. */
+function pasangCadanganMenu() {
+  var ui = SpreadsheetApp.getUi();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'cadanganHarian') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('cadanganHarian').timeBased().everyDays(1).atHour(2).inTimezone(ZONA).create();
+  try {
+    var h = cadanganHarian();
+    ui.alert('Cadangan harian', 'Sudah dipasang. Setiap hari sekitar pukul 02.00 WIB data disalin otomatis.\n\nCadangan pertama sudah dibuat: ' + h.tabel + ' tabel, ' + h.baris + ' baris.\nLihat di Google Drive: "Cadangan KHOBAR · ' + HARI[h.hari] + '".', ui.ButtonSet.OK);
+  } catch (e) {
+    ui.alert('Cadangan harian', 'Pemicu sudah dipasang, tetapi cadangan pertama gagal: ' + (e && e.message || e) + '\n\nData utama tidak berubah. Coba jalankan menu ini sekali lagi.', ui.ButtonSet.OK);
+  }
+}
+
 /** Pemanas server: dijalankan pemicu waktu tiap 5 menit (dipasang sekali oleh Ustadz di menu Pemicu Apps Script).
  * Menjaga salinan tabel tetap (Kelas, Unit, Soal, Angkatan, Pengaturan) selalu terisi di cache, sehingga permintaan peserta
  * jarang perlu membaca Sheet dari awal, dan server tidak lama "tertidur". Tidak menulis apa pun ke Sheet.
@@ -545,6 +594,15 @@ function buatSesi_(akunId) {
   tambah_('Sesi', { token: t, akun_id: akunId, dibuat_pada: Date.now(), terakhir_pakai: Date.now() });
   CacheService.getScriptCache().put('sesi_' + t, akunId, 21600);
   return t;
+}
+/** Semua HP yang masuk dengan akun ini harus masuk ulang (dipakai saat password diatur ulang). Token `kecuali` tetap berlaku. */
+function putuskanSesi_(akunId, kecuali) {
+  var c = CacheService.getScriptCache(), n = 0;
+  baca_('Sesi', true).forEach(function (x) {
+    if (x.akun_id !== akunId || (+x.dibuat_pada || 0) <= 1 || x.token === kecuali) return;
+    ubah_('Sesi', x, { dibuat_pada: 1 }); c.remove('sesi_' + x.token); n++;
+  });
+  return n;
 }
 function akunDariToken_(token) {
   if (!token || String(token).length < 40) return null;
@@ -1319,6 +1377,7 @@ function onOpen() {
     .addItem('Pulihkan nomor WA dari salinan versi lama…', 'pulihkanNoWaMenu')
     .addItem('Rampingkan data…', 'rampingkanDataMenu')
     .addItem('Pasang pengingat otomatis (notifikasi HP)', 'pasangPengingatMenu')
+    .addItem('Pasang cadangan harian…', 'pasangCadanganMenu')
     .addToUi();
 }
 function bersihkanCacheMenu() { bersihkanCache(); SpreadsheetApp.getActive().toast('Perubahan di Sheet sudah berlaku di aplikasi.', 'KHOBAR'); }
@@ -1329,6 +1388,7 @@ function resetPasswordMenu() {
   if (!a) return ui.alert('Nomor ' + wa + ' tidak ditemukan.');
   var pw = String(Math.floor(100000 + Math.random() * 900000));
   ubah_('Akun', a, { sandi_hash: buatHash_(pw) });
+  putuskanSesi_(a.id);
   ui.alert('Password baru untuk ' + a.nama + ': ' + pw + '\n\nKirimkan ke peserta lewat WA. Peserta bisa menggantinya di menu Profil.');
 }
 
@@ -1432,7 +1492,7 @@ function nilaiKuis_(t, jw) {
 
 /* ================= admin (Fase 2) ================= */
 function wajibAdmin_(saya) { if (!isAdmin_(saya)) throw Galat('Khusus admin.'); }
-function adminAksi_(nama, fn) { AKSI[nama] = function (d, saya) { wajibAdmin_(saya); return fn(d, saya); }; }
+function adminAksi_(nama, fn) { AKSI[nama] = function (d, saya, token) { wajibAdmin_(saya); return fn(d, saya, token); }; }
 function teks_(v) { return String(v === undefined || v === null ? '' : v).trim(); }
 
 /** Ringkasan satu peserta untuk dashboard angkatan. */
@@ -2077,12 +2137,13 @@ adminAksi_('adminBatal', function (d) {
   aturAntrean_(kls);
   return true;
 });
-adminAksi_('adminResetPassword', function (d) {
+adminAksi_('adminResetPassword', function (d, saya, token) {
   return kunciTulis_(function () {
     var a = baca_('Akun').filter(function (x) { return x.id === d.akunId; })[0];
     if (!a) throw Galat('Akun tidak ditemukan.');
     var pw = String(Math.floor(100000 + Math.random() * 900000));
     ubah_('Akun', a, { sandi_hash: buatHash_(pw) });
+    putuskanSesi_(a.id, token);
     return { password: pw, nama: a.nama, wa: String(a.no_wa) };
   });
 });

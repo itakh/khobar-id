@@ -171,7 +171,7 @@ VIEW.sertifikat = function (el) {
     }).join('') + '</div>' + isi;
 
     $$('[data-tab-atur]', el).forEach(function (b) {
-      b.onclick = function () { S.tabAtur = b.dataset.tabAtur; VIEW.sertifikat(el); };
+      b.onclick = function () { jagaIsian(function () { S.tabAtur = b.dataset.tabAtur; VIEW.sertifikat(el); }); };
     });
 
     if (tab === 'akun') { VIEW.saya($('#tab-akun', el)); return; }

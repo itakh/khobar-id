@@ -10,7 +10,7 @@ function hitungTindakAk(a, d) {
   if (jp && a.fase === 'aktif' && kini() < jp.batasMs + 9 * 864e5 && calonPercobaan(d).length) n++;
   if ((d.dikeluarkan || []).some(function (p) { return !p.keluarGrup; })) n++;
   if ((a.grupIkhwan || a.grupAkhawat) && d.peserta.some(function (p) { return !p.grupPada; })) n++;
-  if (d.peserta.some(function (p) { return (p.tertinggal || 0) >= 3; })) n++;
+  if (d.peserta.some(function (p) { return (p.tertinggal || 0) > BATAS_TERTINGGAL; })) n++;
   return n;
 }
 function kepalaAngkatanV2(a, d) {
@@ -25,7 +25,7 @@ function kepalaAngkatanV2(a, d) {
 function pasangKepalaAngkatanV2(el, a, d, ulang, o) {
   var segar = function () { delete S.cache; hapusLokal(); ulang(); };
   $('#b-kembali-ak', el).onclick = function () { buka('daftarAk'); };
-  $$('[data-tab-ak]', el).forEach(function (b) { b.onclick = function () { S.tabAk = b.dataset.tabAk; ulang(); }; });
+  $$('[data-tab-ak]', el).forEach(function (b) { b.onclick = function () { S.tabAk = b.dataset.tabAk; o.saring(); }; });
   $('#b-menu-ak', el).onclick = function () {
     var opsi = S.adminRingkas ? [{ id: 'ubah', t: 'Ubah angkatan', sub: 'Nama, tanggal mulai, kuota, tautan grup' }] : [];
     if (o.adaLulus) opsi.push({ id: 'sert', t: 'Sertifikat angkatan', sub: 'Cetak sertifikat peserta yang lulus' });
@@ -40,7 +40,7 @@ function pasangKepalaAngkatanV2(el, a, d, ulang, o) {
   var tab = S.tabAk;
   if (tab === 'progres') { box.innerHTML = '<div class="memuat" style="min-height:24vh"><div><div class="spin"></div>Menghitung progres…</div></div>'; isiProgresBab(box, a, d); }
   else if (tab === 'peringkat') isiPeringkatAdm(box, a, d, segar);
-  else if (tab === 'tindak') isiTindakLanjut(box, a, d, segar);
+  else if (tab === 'tindak') isiTindakLanjut(box, a, d, segar, o.saring);
 }
 function isiPeringkatAdm(box, a, d, segar) {
   box.innerHTML = '<div class="memuat" style="min-height:24vh"><div><div class="spin"></div>Menyusun peringkat…</div></div>';
@@ -57,11 +57,11 @@ function barisAlat(id, ikon, warna, judul, sub, angka) {
   return '<button class="adm-baris" data-alat="' + id + '"><span class="adm-kotak' + (warna ? ' adm-' + warna : '') + '">' + ik(ikon) + '</span><span class="adm-baris-isi"><b>' + judul + '</b><small>' + sub + '</small></span>' +
     (angka ? '<span class="ak-angka' + (warna ? ' ' + warna : '') + '">' + angka + '</span>' : '') + ik('kanan', 'mini') + '</button>';
 }
-function isiTindakLanjut(box, a, d, segar) {
+function isiTindakLanjut(box, a, d, segar, saring) {
   var jp = a.percobaan, calon = calonPercobaan(d), sudahMulai = a.fase !== 'menunggu' && a.fase !== 'draf';
   var tampilKartu = jp && a.fase === 'aktif' && kini() < jp.batasMs + 9 * 864e5;
   var adaGrup = !!(a.grupIkhwan || a.grupAkhawat), belumGrup = d.peserta.filter(function (p) { return !p.grupPada; }).length;
-  var tert = d.peserta.filter(function (p) { return (p.tertinggal || 0) >= 3; }).length, nSaran = d.peserta.filter(function (p) { return p.saran; }).length;
+  var tert = d.peserta.filter(function (p) { return (p.tertinggal || 0) > BATAS_TERTINGGAL; }).length, nSaran = d.peserta.filter(function (p) { return p.saran; }).length;
   var nNomor = d.peserta.filter(function (p) { return p.waGrup; }).length, kel = d.dikeluarkan || [], nCek = kel.filter(function (p) { return !p.keluarGrup; }).length;
   box.innerHTML =
     (tampilKartu ? '<div class="kartu ak-percobaan' + (jp.lewat ? ' lewat' : '') + '"><p class="adm-label" style="margin:0;display:flex;gap:6px;align-items:center;color:' + (jp.lewat ? 'var(--merah)' : '#9A4D00') + '">' + ik('jam', 'mini') + 'Masa percobaan · pekan 1</p>' +
@@ -85,7 +85,7 @@ function isiTindakLanjut(box, a, d, segar) {
       if (id === 'percobaan') lembarPercobaan(a, d, segar);
       else if (id === 'mention') lembarMention(a, d);
       else if (id === 'pengingat') lembarPengingat(a, d, segar);
-      else if (id === 'progres') { S.tabAk = 'progres'; segar(); }
+      else if (id === 'progres') { S.tabAk = 'progres'; saring(); }
       else if (id === 'hadir') lembarHadir(a, d, segar);
       else if (id === 'nomor') lembarNomorGrup(a, d);
       else if (id === 'ceklis') lembarCeklisGrup(a, d, segar);
@@ -107,7 +107,7 @@ function lembarNomorGrup(a, d) {
 (function () {
   var st = document.createElement('style');
   st.textContent = '.ak-kepala{display:flex;align-items:flex-start;gap:10px;margin:2px 0 12px}.ak-kepala h2{font-size:20px;line-height:1.35;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ak-kepala .hint{margin-top:2px}' +
-    '.ak-menu{width:40px;height:40px;padding:0;flex:none}.ak-tab{margin:0 0 14px}.ak-tab button{font-size:11.5px;padding:0 4px;text-overflow:clip}.ak-badge{display:inline-block;width:7px;height:7px;background:var(--oranye);border-radius:50%;margin-left:4px;vertical-align:2px}' +
+    '.ak-menu{width:40px;height:40px;padding:0;flex:none}.ak-tab{margin:0 0 14px}.ak-tab button{font-size:11.5px;padding:0 4px;text-overflow:clip}.ak-tab button{position:relative}.ak-badge{position:absolute;top:5px;right:5px;width:7px;height:7px;background:var(--oranye);border-radius:50%}@media(min-width:700px){.ak-badge{position:static;display:inline-block;margin-left:6px;vertical-align:2px}}' +
     '.ak-angka{flex:none;font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px;background:var(--merek-muda);color:var(--merek)}.ak-angka.oranye{background:var(--oranye-muda);color:#9A4D00}.ak-angka.merah{background:var(--merah-muda);color:var(--merah)}' +
     '.ak-percobaan{border-color:#F5C89A;background:#FFFBF6;margin-bottom:6px}.ak-percobaan.lewat{border-color:#F3B9C3;background:#FFF8F9}' +
     '#tab-ak-isi .adm-label{margin:16px 2px 8px}' +

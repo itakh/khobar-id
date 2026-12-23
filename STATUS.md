@@ -4,11 +4,12 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.56.0**, tampilan `khobar-online-1.67.0` (23 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.57.0**, tampilan `khobar-online-1.68.0` (23 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
 ## Belum dikerjakan / gagasan
+- **Admin v3 "Meja Kerja"** (disetujui 23 Des): tahap 1–2 selesai. Berikutnya, satu per satu: **3** Beranda lintas angkatan + Cari; **4** halaman angkatan dengan centang + detail peserta baru; **5** laptop (menu lengkap, panel kanan), Pesanan buku, riwayat tindakan admin, hapus akun lewat arsip, status sistem. Rincian: dokumen proyek `usulan-admin-v3-meja-kerja` + kanvas https://claude.ai/artifact/4pXEJSuqmYuNiofwYJ3Sg7. Peran Asisten tidak dibuat (admin hanya Ustadz).
 - **Tampilan admin v2** (disetujui 11 Des) sudah diterapkan (1.48.0). Sisa opsional: angka "hari ke-n dari 24" (perlu dari server), kartu pesan grup gaya mockup. Rencana: dokumen proyek `rencana-admin-v2-dan-aturan-baru` + kanvas https://claude.ai/artifact/6GpkLGfJ5H14W8KBnkVnZB.
 - **Halaman peserta**: dibiarkan dulu; daftar rencana perbaikan untuk Angkatan 2 ada di dokumen proyek yang sama (bagian akhir).
 - Arsip data angkatan yang sudah ditutup (perlu sebelum Angkatan 2 berjalan bersamaan; batas aman Apps Script ±200 peserta aktif bersamaan).
@@ -19,6 +20,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 23 Des 2026, Claude (claude.ai) — **Admin v3 tahap 1 (pengaman) + tahap 2 (perbaikan cepat)** (disetujui Ustadz). **Server**: `cadanganHarian` (pemicu ±02.00 WIB; menu KHOBAR → Pasang cadangan harian…) menyalin tabel penting ke 7 file Sheet "Cadangan KHOBAR · {hari}" bergiliran; Sesi, Notif, Log tidak ikut; isi lama baru dibuang setelah salinan lengkap; hasil terakhir di Script Properties `cadangan_info`. `putuskanSesi_`: atur ulang password (admin dan menu Sheet) mengeluarkan semua HP akun itu, kecuali HP admin yang sedang dipakai. **Tampilan**: saringan, pencarian, dan tab di Angkatan serta Peserta & Alumni memakai data yang sudah ada (`saring()`), tanpa panggilan server; ambang tertinggal satu nilai `BATAS_TERTINGGAL` (> 3 bab) untuk Beranda, daftar, titik, Mention; tabel laptop tidak lagi 280 px; nama tidak terjepit bila label > 1; peringatan isian belum disimpan (lembar ber-form dan Pengaturan) di `admin-v3.js`; `VERSI_TAMPILAN` diisi otomatis dari `sw.js`. Uji `uji23`, `e2e49` (dengan `server-ramai.js`) OK; uji lama sama dengan sebelumnya (`uji11`, `e2e35`, `e2e36`, `e2e37`, `e2e43` memang sudah gagal sebelum perubahan ini karena isinya usang). **Kode.gs 1.57.0**, tampilan `khobar-online-1.68.0`; **Kode.gs perlu dipasang ulang? YA**, lalu jalankan menu cadangan sekali.
 
 - 23 Des 2026, Claude (claude.ai) — **Pesanan buku: dipisah per gelombang + rincian uang** (permintaan Ustadz). Admin → Pesanan buku: tab Gelombang 2 / Gelombang 1 / Di luar PO / Semua (angka dan daftar ikut tersaring); kartu "Rincian uang" dari pesanan lunas: uang masuk − ongkir − packing = hasil penjualan, − modal = perkiraan laba bersih. "Masih perlu disimpan" = ongkir/packing pesanan lunas yang belum berstatus Sampai. **Server**: kolom baru PesananBuku `gelombang` (0 = di luar PO; kosong = pesanan lama, dikenali dari tanggal, batas 22 Des 2026), Pengaturan `buku_gelombang` (naikkan saat PO berikutnya) dan `buku_modal` (JSON per gelombang, hanya admin), aksi `adminBukuModal`. Label banner peserta kini mengikuti nomor gelombang. Uji `uji22` (baru), `uji17`, `uji21`, `e2e40`, `e2e47`, `e2e48` OK. **Kode.gs 1.56.0**, tampilan `khobar-online-1.67.0`; **Kode.gs perlu dipasang ulang? YA** (tanpa itu pemisahan gelombang dan ongkir sudah tampil, tetapi modal dan laba belum).
 

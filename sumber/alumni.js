@@ -6,7 +6,9 @@ function badgeAlumni(a) {
   return (a.waTidakAktif ? '<span class="chip merah">WA tidak aktif</span>' : '') + (a.tahan && a.tahan.some(function (t) { return !t.berakhir; }) ? '<span class="chip merah">' + ik('kunci', 'mini') + ' Ditahan</span>' : '') + (a.kembar ? '<span class="chip oranye">Nama sama ×' + a.kembar + '</span>' : '') + (n ? '<span class="chip aksen">' + ik('piagam', 'mini') + ' Alumni' + (n > 1 ? ' ×' + n : '') + '</span>' : '') + (a.jumlahKelas > 1 ? '<span class="chip merek">Ikut ' + a.jumlahKelas + ' kelas</span>' : '') + chipKeadaan(a);
 }
 VIEW.peserta = function (el) {
-  muatSegar(el, 'adminAkun', {}, function (d) {
+  muatSegar(el, 'adminAkun', {}, function gambar(d) {
+    var saring = el._saring = function () { gambar(d); }; /* tanpa meminta ke server lagi */
+    var fokus = fokusCari('fp-cari'); if (fokus) FP.cari = fokus.nilai;
     /* tanda akun dengan nama sama (kemungkinan daftar dobel) */
     var nm = {}, kunciNama = function (a) { return String(a.nama).toLowerCase().replace(/[^a-z]/g, ''); };
     d.akun.forEach(function (a) { var k = kunciNama(a); nm[k] = (nm[k] || 0) + 1; });
@@ -61,25 +63,26 @@ VIEW.peserta = function (el) {
       (aktif.length ? '<div class="adm-chip-aktif">' + aktif.map(function (c) { return '<button class="chip" data-hapus-fp="' + c.k + '">' + h(c.t) + ik('x', 'mini') + '</button>'; }).join('') + '<button class="btn-teks-kecil" id="fp-reset-chip" style="color:var(--muted)">Reset</button></div>' : '') +
       '<div class="judul-bag"><h2>' + (terfilter ? list.length + ' dari ' + d.akun.length + ' orang' : list.length + ' orang') + '</h2><button class="btn btn-garis btn-kecil" id="fp-csv"' + (list.length ? '' : ' disabled') + '>' + ik('unduh', 'mini') + (terfilter ? 'Unduh hasil filter' : 'Unduh CSV') + '</button></div>' +
       (list.length ? '<div class="daftar adm-daftar-akun">' + list.map(function (a) {
-        return '<button class="baris" data-akun="' + a.id + '"><span class="avatar ' + (a.jk === 'P' ? '' : 'm') + '">' + h(inisial(a.nama)) + '</span><span class="isi"><b>' + h(a.nama) + '</b><span>' + (a.jk === 'P' ? 'Akhawat' : 'Ikhwan') + ' · ' + h(a.kota || '-') + ' · ' + a.riwayat.length + ' pendaftaran</span>' +
+        return '<button class="baris' + ((badgeAlumni(a).match(/class="chip/g) || []).length > 1 ? ' banyak-label' : '') + '" data-akun="' + a.id + '"><span class="avatar ' + (a.jk === 'P' ? '' : 'm') + '">' + h(inisial(a.nama)) + '</span><span class="isi"><b>' + h(a.nama) + '</b><span>' + (a.jk === 'P' ? 'Akhawat' : 'Ikhwan') + ' · ' + h(a.kota || '-') + ' · ' + a.riwayat.length + ' pendaftaran</span>' +
           (badgeAlumni(a) ? '<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">' + badgeAlumni(a) + '</span>' : '') + '</span><span class="kanan">' + ik('kanan') + '</span></button>';
       }).join('') + '</div>' : kosongHtml('kartu', 'Tidak ada yang cocok', 'Ubah filter atau kata pencarian.'));
 
     var ulang = function () { VIEW.peserta(el); };
-    var resetSemua = function () { FP = { f: 'semua', kelas: '', jk: '', kota: '', khusus: '', urut: 'bawaan', cari: '', buka: FP.buka }; ulang(); };
-    $$('[data-ff]', el).forEach(function (b) { b.onclick = function () { FP.f = b.dataset.ff; ulang(); }; });
-    $('#fp-buka-filter', el).onclick = function () { FP.buka = !FP.buka; ulang(); };
-    if ($('#fp-kelas', el)) $('#fp-kelas', el).onchange = function () { FP.kelas = this.value; ulang(); };
-    if ($('#fp-jk', el)) $('#fp-jk', el).onchange = function () { FP.jk = this.value; ulang(); };
-    if ($('#fp-kota', el)) $('#fp-kota', el).onchange = function () { FP.kota = this.value; ulang(); };
-    if ($('#fp-khusus', el)) $('#fp-khusus', el).onchange = function () { FP.khusus = this.value; ulang(); };
-    if ($('#fp-urut', el)) $('#fp-urut', el).onchange = function () { FP.urut = this.value; ulang(); };
+    var resetSemua = function () { FP = { f: 'semua', kelas: '', jk: '', kota: '', khusus: '', urut: 'bawaan', cari: '', buka: FP.buka }; lepasFokus(); saring(); };
+    $$('[data-ff]', el).forEach(function (b) { b.onclick = function () { FP.f = b.dataset.ff; saring(); }; });
+    $('#fp-buka-filter', el).onclick = function () { FP.buka = !FP.buka; saring(); };
+    if ($('#fp-kelas', el)) $('#fp-kelas', el).onchange = function () { FP.kelas = this.value; saring(); };
+    if ($('#fp-jk', el)) $('#fp-jk', el).onchange = function () { FP.jk = this.value; saring(); };
+    if ($('#fp-kota', el)) $('#fp-kota', el).onchange = function () { FP.kota = this.value; saring(); };
+    if ($('#fp-khusus', el)) $('#fp-khusus', el).onchange = function () { FP.khusus = this.value; saring(); };
+    if ($('#fp-urut', el)) $('#fp-urut', el).onchange = function () { FP.urut = this.value; saring(); };
     if ($('#fp-reset', el)) $('#fp-reset', el).onclick = resetSemua;
     if ($('#fp-reset-chip', el)) $('#fp-reset-chip', el).onclick = resetSemua;
     $$('[data-hapus-fp]', el).forEach(function (b) {
-      b.onclick = function () { var k = b.dataset.hapusFp; FP[k] = k === 'urut' ? 'bawaan' : ''; ulang(); };
+      b.onclick = function () { var k = b.dataset.hapusFp; FP[k] = k === 'urut' ? 'bawaan' : ''; saring(); };
     });
-    var tmr, ci = $('#fp-cari', el); ci.oninput = function () { clearTimeout(tmr); tmr = setTimeout(function () { FP.cari = ci.value; ulang(); var c = $('#fp-cari', el); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }, 350); };
+    var tmr, ci = $('#fp-cari', el); ci.oninput = function () { clearTimeout(tmr); tmr = setTimeout(function () { el._saring(); }, 350); };
+    fokusLagi('fp-cari', fokus);
     $$('[data-akun]', el).forEach(function (b) { b.onclick = function () { lembarAkun(d.akun.filter(function (a) { return a.id === b.dataset.akun; })[0], d, ulang); }; });
     $('#fp-csv', el).onclick = function () {
       var sel = function (v) { v = String(v === undefined || v === null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };

@@ -117,12 +117,16 @@ function teksStatusDaftar(a) {
   return a.status === 'tutup' ? 'Pendaftaran ditutup' : 'Draf';
 }
 function tglPendek(t) { var b = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], x = String(t || '').split('-'); return x.length === 3 ? +x[2] + ' ' + b[+x[1] - 1] : ''; }
-var FILTER_PESERTA = [{ v: 'semua', t: 'Semua' }, { v: 'bayar', t: 'Menunggu verifikasi' }, { v: 'tertinggal', t: 'Tertinggal > 3 hari' }, { v: 'ujian', t: 'Tinggal ujian' }, { v: 'lulus', t: 'Lulus' }, { v: 'belum', t: 'Belum lulus / tidak selesai' }];
+var BATAS_TERTINGGAL = 3; /* 'tertinggal' yang perlu ditindaklanjuti = LEBIH DARI 3 bab; dipakai sama di Beranda, daftar, dan Mention */
+var FILTER_PESERTA = [{ v: 'semua', t: 'Semua' }, { v: 'bayar', t: 'Menunggu verifikasi' }, { v: 'tertinggal', t: 'Tertinggal > ' + BATAS_TERTINGGAL + ' bab' }, { v: 'ujian', t: 'Tinggal ujian' }, { v: 'lulus', t: 'Lulus' }, { v: 'belum', t: 'Belum lulus / tidak selesai' }];
 VIEW.angkatan = function (el) {
   if (!S.akId) return buka('beranda');
   if (!S.fa) S.fa = { jk: '', kota: '', grup: '', pengalaman: '', wa: '', urut: 'nama', buka: false };
   S.filterPeserta = S.filterPeserta || 'semua';
-  muatSegar(el, 'adminAngkatan', { id: S.akId }, function (d) {
+  muatSegar(el, 'adminAngkatan', { id: S.akId }, function gambar(d) {
+    /* Menyaring, mencari, dan berpindah tab memakai data yang sudah ada di HP (tanpa meminta ke server lagi). */
+    var saring = el._saring = function () { gambar(d); };
+    var fokus = fokusCari('cari-peserta'); if (fokus) S.cariPeserta = fokus.nilai;
     var a = d.angkatan, fa = S.fa, cari = S.cariPeserta || '';
     var adaGrup = !!(a.grupIkhwan || a.grupAkhawat), adaBayar = d.peserta.some(function (p) { return !!p.bayar; });
     var adaLulus = d.peserta.some(function (p) { return p.status === 'lulus'; });
@@ -131,7 +135,7 @@ VIEW.angkatan = function (el) {
     var nP = d.peserta.length - nL;
     var nGrup = d.peserta.filter(function (p) { return p.grupPada; }).length;
     var nLulus = d.peserta.filter(function (p) { return p.status === 'lulus'; }).length;
-    var nPerhatian = d.peserta.filter(function (p) { return p.tertinggal > 3 || p.bayar === 'menunggu' || p.waTidakAktif; }).length;
+    var nPerhatian = d.peserta.filter(function (p) { return p.tertinggal > BATAS_TERTINGGAL || p.bayar === 'menunggu' || p.waTidakAktif; }).length;
     var nSaran = d.peserta.filter(function (p) { return p.saran; }).length;
 
     /* daftar pengalaman belajar unik */
@@ -150,7 +154,7 @@ VIEW.angkatan = function (el) {
       return !cari || (p.nama + ' ' + p.wa + ' ' + p.kota).toLowerCase().indexOf(cari.toLowerCase()) >= 0;
     };
     var cocokStatus = function (p, f) {
-      if (f === 'tertinggal') return p.tertinggal > 3;
+      if (f === 'tertinggal') return p.tertinggal > BATAS_TERTINGGAL;
       if (f === 'bayar') return p.bayar === 'menunggu';
       if (f === 'ujian') return !!p.tinggalUjian;
       if (f === 'lulus') return p.status === 'lulus';
@@ -205,39 +209,40 @@ VIEW.angkatan = function (el) {
       '<div class="judul-bag" style="margin-top:6px"><h2>' + (terfilter ? list.length + ' dari ' + d.peserta.length + ' peserta' : d.peserta.length + ' peserta') + '</h2>' + (list.length ? '<button class="btn btn-teks btn-kecil" id="b-csv">' + ik('unduh', 'mini') + (terfilter ? 'Unduh hasil filter' : 'Unduh CSV') + '</button>' : '') + '</div>' +
       (list.length ? daftarRingkasPeserta(list) + '<div class="gulir-x adm-tabel-p"><table class="tabel-mini"><thead><tr><th>Nama</th><th>Bab</th><th>Tes</th><th>Nilai</th><th>Status</th></tr></thead><tbody>' + list.map(function (p) {
         return '<tr data-p="' + p.pid + '" style="cursor:pointer"><td style="min-width:120px;max-width:150px;white-space:normal"><b>' + h(p.nama) + '</b><br><span class="hint">' + (p.jk === 'P' ? 'Akhawat' : 'Ikhwan') + (p.kota ? ' · ' + h(p.kota) : '') + (p.waTidakAktif ? ' · <span style="color:var(--merah)">WA nonaktif</span>' : '') + '</span></td>' +
-          '<td>' + p.babSelesai + '/' + p.totalBab + (p.tertinggal ? '<br><span style="color:var(--' + (p.tertinggal > 3 ? 'merah' : 'oranye') + ');font-size:12px">tertinggal ' + p.tertinggal + '</span>' : '') + '</td>' +
+          '<td>' + p.babSelesai + '/' + p.totalBab + (p.tertinggal ? '<br><span style="color:var(--' + (p.tertinggal > BATAS_TERTINGGAL ? 'merah' : 'oranye') + ');font-size:12px">tertinggal ' + p.tertinggal + '</span>' : '') + '</td>' +
           '<td>' + p.tesSelesai + '/' + p.totalTes + '</td><td>' + fNilai(p.nilaiAkhir) + '</td><td>' + (p.bayar && p.bayar !== 'terverifikasi' ? chipBayar(p.bayar) : chipStatus(p.status)) + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="hint" style="margin-top:8px">"Tertinggal" = jumlah bab yang sudah terbuka tetapi belum disimak (satu bab per hari aktif). Ketuk baris untuk tindakan.</p>' :
         kosongHtml('kartu', d.peserta.length ? 'Tidak ada yang cocok' : 'Belum ada peserta', d.peserta.length ? 'Ubah filter atau kata pencarian.' : 'Peserta yang mendaftar akan tampil di sini.')));
 
     var ulang = function () { VIEW.angkatan(el); };
-    pasangKepalaAngkatanV2(el, a, d, ulang, { adaLulus: adaLulus, list: list, terfilter: terfilter });
+    pasangKepalaAngkatanV2(el, a, d, ulang, { saring: saring, adaLulus: adaLulus, list: list, terfilter: terfilter });
     if (tab !== 'peserta') return;
-    var resetSemua = function () { S.filterPeserta = 'semua'; S.cariPeserta = ''; S.fa = { jk: '', kota: '', grup: '', pengalaman: '', wa: '', urut: 'nama', buka: S.fa.buka }; ulang(); };
-    $$('[data-fp]', el).forEach(function (b) { b.onclick = function () { S.filterPeserta = b.dataset.fp; ulang(); }; });
-    if ($('#b-filter-ak', el)) $('#b-filter-ak', el).onclick = function () { fa.buka = !fa.buka; ulang(); };
-    if ($('#fa-jk', el)) $('#fa-jk', el).onchange = function () { fa.jk = this.value; ulang(); };
-    if ($('#fa-kota', el)) $('#fa-kota', el).onchange = function () { fa.kota = this.value; ulang(); };
-    if ($('#fa-grup', el)) $('#fa-grup', el).onchange = function () { fa.grup = this.value; ulang(); };
-    if ($('#fa-peng', el)) $('#fa-peng', el).onchange = function () { fa.pengalaman = this.value; ulang(); };
-    if ($('#fa-wa', el)) $('#fa-wa', el).onchange = function () { fa.wa = this.value; ulang(); };
-    if ($('#fa-urut', el)) $('#fa-urut', el).onchange = function () { fa.urut = this.value; ulang(); };
+    var resetSemua = function () { S.filterPeserta = 'semua'; S.cariPeserta = ''; S.fa = { jk: '', kota: '', grup: '', pengalaman: '', wa: '', urut: 'nama', buka: S.fa.buka }; lepasFokus(); saring(); };
+    $$('[data-fp]', el).forEach(function (b) { b.onclick = function () { S.filterPeserta = b.dataset.fp; saring(); }; });
+    if ($('#b-filter-ak', el)) $('#b-filter-ak', el).onclick = function () { fa.buka = !fa.buka; saring(); };
+    if ($('#fa-jk', el)) $('#fa-jk', el).onchange = function () { fa.jk = this.value; saring(); };
+    if ($('#fa-kota', el)) $('#fa-kota', el).onchange = function () { fa.kota = this.value; saring(); };
+    if ($('#fa-grup', el)) $('#fa-grup', el).onchange = function () { fa.grup = this.value; saring(); };
+    if ($('#fa-peng', el)) $('#fa-peng', el).onchange = function () { fa.pengalaman = this.value; saring(); };
+    if ($('#fa-wa', el)) $('#fa-wa', el).onchange = function () { fa.wa = this.value; saring(); };
+    if ($('#fa-urut', el)) $('#fa-urut', el).onchange = function () { fa.urut = this.value; saring(); };
     if ($('#fa-reset', el)) $('#fa-reset', el).onclick = resetSemua;
     if ($('#fa-reset-chip', el)) $('#fa-reset-chip', el).onclick = resetSemua;
     $$('[data-hapus-fa]', el).forEach(function (b) {
-      b.onclick = function () { var k = b.dataset.hapusFa; fa[k] = k === 'urut' ? 'nama' : ''; ulang(); };
+      b.onclick = function () { var k = b.dataset.hapusFa; fa[k] = k === 'urut' ? 'nama' : ''; saring(); };
     });
-    if ($('#r-hadir', el)) $('#r-hadir', el).onclick = function () { fa.grup = fa.grup === 'belum' ? '' : 'belum'; ulang(); };
+    if ($('#r-hadir', el)) $('#r-hadir', el).onclick = function () { fa.grup = fa.grup === 'belum' ? '' : 'belum'; saring(); };
     if ($('#r-perhatian', el)) $('#r-perhatian', el).onclick = function () {
       if (adaBayar && d.peserta.some(function (p) { return p.bayar === 'menunggu'; })) S.filterPeserta = 'bayar';
-      else if (d.peserta.some(function (p) { return p.tertinggal > 3; })) S.filterPeserta = 'tertinggal';
+      else if (d.peserta.some(function (p) { return p.tertinggal > BATAS_TERTINGGAL; })) S.filterPeserta = 'tertinggal';
       else if (d.peserta.some(function (p) { return p.waTidakAktif; })) fa.wa = 'tidak_aktif';
       else return toast('Semua peserta aman, belum ada yang perlu perhatian.', 'sukses');
-      ulang();
+      saring();
     };
     var ci = $('#cari-peserta', el), tmr;
-    if (ci) ci.oninput = function () { clearTimeout(tmr); tmr = setTimeout(function () { S.cariPeserta = ci.value; ulang(); setTimeout(function () { var c = $('#cari-peserta', el); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }, 0); }, 350); };
+    if (ci) ci.oninput = function () { clearTimeout(tmr); tmr = setTimeout(function () { el._saring(); }, 350); };
     if ($('#b-csv', el)) $('#b-csv', el).onclick = function () { unduhRekap(a, list, terfilter); };
+    fokusLagi('cari-peserta', fokus);
     a.kelasKode = (S.adminRingkas && (S.adminRingkas.kelas.filter(function (k) { return k.id === a.kelasId; })[0] || {}).kode) || a.kelasId;
     if ($('#b-hadir', el)) $('#b-hadir', el).onclick = function () { lembarHadir(a, d, function () { delete S.cache; hapusLokal(); ulang(); }); };
     if ($('#b-pengingat', el)) $('#b-pengingat', el).onclick = function () { lembarPengingat(a, d, ulang); };
@@ -595,7 +600,7 @@ function labelPenuh(q) {
 
 /** Atur ulang password akun mana pun (peserta angkatan, daftar tunggu, alumni): 6 angka acak, tampil sekali + tombol kirim WA. */
 function aturUlangPassword(akunId, nama) {
-  konfirmasi({ judul: 'Atur ulang password?', pesan: 'Password ' + h(nama) + ' diganti dengan 6 angka acak.', ya: 'Atur ulang' }).then(function (y) {
+  konfirmasi({ judul: 'Atur ulang password?', pesan: 'Password ' + h(nama) + ' diganti dengan 6 angka acak. Semua HP yang sedang masuk dengan akun ini harus masuk ulang.', ya: 'Atur ulang' }).then(function (y) {
             if (!y) return;
             call('adminResetPassword', { akunId: akunId }).then(function (r) {
               var pesan = 'Assalamu\'alaikum ' + r.nama + '. Password KHOBAR Kelas Online Anda sekarang: ' + r.password + ' . Silakan masuk dengan nomor WA ini, lalu ganti password di menu Profil.';

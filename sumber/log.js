@@ -1,6 +1,6 @@
 
 /* ================= catatan otomatis (log berkelompok, hemat beban server) ================= */
-var VERSI_TAMPILAN = '1.25.0';
+var VERSI_TAMPILAN = '__VERSI_TAMPILAN__'; /* diisi bangun.py dari CACHE di sw.js */
 var KUNCI_LOG = 'kho_log_q';
 var LOG_MAKS = 50;
 

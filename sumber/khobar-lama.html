@@ -836,7 +836,7 @@ function lembar(o) {
   w.innerHTML = '<div class="lembar ' + (o.lebar ? 'lebar' : '') + '" role="dialog" aria-modal="true"><div class="pegangan"></div><div class="lembar-kepala"><h3>' + (o.judulHtml || h(o.judul)) +
     '</h3><button class="btn-ikon" data-tutup aria-label="Tutup">' + ik('x') + '</button></div><div class="lembar-isi">' + (o.isi || '') + '</div>' +
     (o.kaki ? '<div class="lembar-kaki">' + o.kaki + '</div>' : '') + '</div>';
-  var tutup = function (diam) { w.remove(); tumpukan = tumpukan.filter(function (x) { return x !== tutup; }); if (o.saatTutup && diam !== true && S.boot) o.saatTutup(); };
+  var tutup = function (diam) { if (diam !== true && w.dataset.kotor && S.boot) { tanyaBuang(function () { delete w.dataset.kotor; tutup(); }); return; } w.remove(); tumpukan = tumpukan.filter(function (x) { return x !== tutup; }); if (o.saatTutup && diam !== true && S.boot) o.saatTutup(); };
   w.addEventListener('click', function (e) { if (e.target === w && !o.wajib) tutup(); });
   w.querySelector('[data-tutup]').onclick = tutup;
   if (o.wajib) w.querySelector('[data-tutup]').classList.add('hidden');

@@ -17,7 +17,7 @@ ok(g.api('adminKelasSimpan', { id: 'PIS', kode: 'PIS', nama: 'Pengantar Ilmu Sha
 r = ok(g.api('adminUnitSimpan', { kelasId: 'PIS', tipe: 'materi', bab: 21, pekan: 5, hariKe: 26, judul: 'Tambahan' }, TA)); console.log('unit baru', r.id);
 ok(g.api('adminUnitHapus', { id: r.id }, TA));
 // peserta
-const T = ok(g.api('daftar', { nama: 'Ahmad', jk: 'L', wa: '081200001111', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS' })).token;
+let T = ok(g.api('daftar', { nama: 'Ahmad', jk: 'L', wa: '081200001111', password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS' })).token;
 const pid = ok(g.api('bootstrap', { beranda: true }, T)).beranda.id;
 g.setJam(W('2026-12-12', '09:00')); g.ctx.bersihkanCache();
 let b = ok(g.api('beranda', { pid }, T)); console.log('KL1', JSON.stringify(b.units.find(u => u.id === 'PIS-KL1')));
@@ -31,6 +31,8 @@ const d = ok(g.api('adminAngkatan', { id: 'PIS-A01' }, TA)); console.log('dash',
 const ps = ok(g.api('adminPeserta', { pid }, TA)); console.log('percobaan TH01', JSON.stringify(ps.units.find(u => u.id === 'PIS-TH01')));
 console.log('reset', JSON.stringify(ok(g.api('adminResetTes', { pid, unitId: 'PIS-TH01' }, TA))), ok(g.api('beranda', { pid }, T)).units.find(u => u.id === 'PIS-TH01').dikerjakan);
 console.log('perpanjang', ok(g.api('adminPerpanjang', { pid, tanggal: '2027-03-01' }, TA)), ok(g.api('adminPeserta', { pid }, TA)).periode);
-console.log('pw', ok(g.api('adminResetPassword', { akunId: ps.baris.akunId }, TA)).password.length);
+const pwBaru = ok(g.api('adminResetPassword', { akunId: ps.baris.akunId }, TA)).password; console.log('pw', pwBaru.length);
+if (g.api('bootstrap', {}, T).ok) throw new Error('sesi lama harus putus setelah password diatur ulang'); /* sejak Kode.gs 1.57.0 */
+T = ok(g.api('login', { wa: ps.baris.wa, password: pwBaru })).token;
 const np = ok(g.api('adminPindah', { pid, angkatanId: 'PIS-A02' }, TA)); console.log('pindah', np.pid, ok(g.api('bootstrap', { beranda: true }, T)).pendaftaran.map(p => p.angkatan + ':' + p.status).join(', '));
 console.log('bukan admin:', g.api('adminKelas', {}, T).error);

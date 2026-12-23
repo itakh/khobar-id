@@ -4,7 +4,7 @@
    @nomor yang ditempel tidak menjadi mention sungguhan di WhatsApp; admin mengecek satu per satu mentionnya.
    Data dari adminAngkatan (p.tertinggal = bab terbuka − bab yang materinya sudah disimak). */
 function lembarMention(a, d) {
-  var o = { jk: 'L', min: 3 };
+  var o = { jk: 'L', min: BATAS_TERTINGGAL + 1 };
   var daftar = function () {
     return d.peserta.filter(function (p) { return (o.jk === 'P' ? p.jk === 'P' : p.jk !== 'P') && (p.tertinggal || 0) >= o.min; })
       .sort(function (x, y) { return (y.tertinggal || 0) - (x.tertinggal || 0) || (x.nama < y.nama ? -1 : 1); });
