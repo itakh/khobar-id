@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.55.0**, tampilan `khobar-online-1.65.0` (23 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.55.0**, tampilan `khobar-online-1.66.0` (23 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -19,6 +19,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 23 Des 2026, Claude (claude.ai) — **Banner buku di Beranda peserta: gelombang kedua + ebook** (permintaan Ustadz). `sumber/buku.js`: label `LABEL_PO` "PO GELOMBANG KEDUA"; bila ebook sudah diaktifkan admin, tampil baris harga "Ebook baru" (dari `bukuInfo`). Sebelum ebook aktif, hanya buku cetak yang diiklankan. Tampilan `khobar-online-1.66.0`; Kode.gs tidak berubah sejak 1.55.0.
 
 - 23 Des 2026, Claude (claude.ai) — **Buku: gambar bonus poster diganti versi yang benar** (Poster Rumus Sharaf A3 v2; yang sebelumnya salah versi). `buku/sharaf/poster-a3-v2.webp` menggantikan `poster-a3.webp`. Kode.gs tidak berubah.
 

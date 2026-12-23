@@ -310,11 +310,13 @@ function ambilBukuInfo() {
   if (BUKU_INFO && Date.now() - BUKU_INFO_PADA < 10 * 60e3) return Promise.resolve(BUKU_INFO);
   return kirim('bukuInfo', {}).then(function (r) { if (r && r.ok) { BUKU_INFO = r.data; BUKU_INFO_PADA = Date.now(); } return BUKU_INFO; }, function () { return null; });
 }
+var LABEL_PO = 'PO GELOMBANG KEDUA'; /* ganti bila ada PO berikutnya */
 function kartuPromoBuku(b) {
   var sisa = Math.ceil((b.poTutupMs - kini()) / 864e5);
   return '<div class="promo-buku"><a class="pb-sampul" href="' + URL_BUKU + '" target="_blank" rel="noopener" aria-label="Lihat buku"><img src="' + URL_BUKU + 'depan.webp" alt="" loading="lazy"></a>' +
-    '<span class="pb-isi"><small>PRE-ORDER BUKU BARU</small><b>' + h(b.judul) + '</b>' +
-    '<span class="pb-harga">' + rupiah(b.hargaBerlaku) + (b.harga > b.hargaBerlaku ? ' <s>' + rupiah(b.harga) + '</s>' : '') + '</span>' +
+    '<span class="pb-isi"><small>' + LABEL_PO + '</small><b>' + h(b.judul) + '</b>' +
+    '<span class="pb-harga">' + (b.ebook ? '<i>Buku cetak</i> ' : '') + rupiah(b.hargaBerlaku) + (b.harga > b.hargaBerlaku ? ' <s>' + rupiah(b.harga) + '</s>' : '') + '</span>' +
+    (b.ebook ? '<span class="pb-harga"><i>Ebook baru</i> ' + rupiah(b.ebookHarga) + (b.ebookNormal > b.ebookHarga ? ' <s>' + rupiah(b.ebookNormal) + '</s>' : '') + '</span>' : '') +
     '<span class="pb-kaki"><span>' + (sisa <= 1 ? 'Hari terakhir PO' : 'Sisa ' + sisa + ' hari · s.d. ' + h(b.poTutupLabel.replace(/^\w+, /, '').replace(/ \d{4}$/, '').replace(/ Desember/, ' Des'))) + '</span>' +
     '<a class="pb-tombol" href="' + URL_BUKU + '" target="_blank" rel="noopener">Lihat &amp; pesan</a></span></span>' +
     '<button class="pb-tutup" type="button" data-tutup-promo aria-label="Sembunyikan iklan">' + ik('x', 'mini') + '</button></div>';
@@ -342,8 +344,8 @@ function tempelPromoBuku(el) {
     '.promo-buku::after{content:"";position:absolute;right:-70px;bottom:-110px;width:170px;height:170px;border-radius:50%;border:1px solid rgba(200,162,74,.35)}' +
     '.promo-buku img{display:block;width:70px;height:99px;object-fit:cover;border-radius:2px 4px 4px 2px;box-shadow:0 6px 14px rgba(0,0,0,.35);flex:none}' +
     '.pb-isi{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;position:relative;z-index:1}.pb-isi small{font-size:10.5px;letter-spacing:.12em;color:#E8CC80;font-weight:600}' +
-    '.pb-isi b{font-size:14.5px;line-height:1.3;color:#fff;font-weight:600}.pb-harga{font-size:15px;font-weight:600;color:#E8CC80}.pb-harga s{font-size:12px;font-weight:400;color:rgba(246,239,221,.6)}' +
-    '.pb-kaki{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:rgba(246,239,221,.8);margin-top:2px}' +
+    '.pb-isi b{font-size:14.5px;line-height:1.3;color:#fff;font-weight:600}.pb-harga{font-size:15px;font-weight:600;color:#E8CC80}.pb-harga i{font-style:normal;font-weight:500;font-size:12.5px;color:rgba(246,239,221,.85);display:inline-block;min-width:76px}.pb-harga{white-space:nowrap}.pb-harga s{font-size:12px;font-weight:400;color:rgba(246,239,221,.6)}' +
+    '@media(max-width:374px){.pb-harga i ~ s{display:none}}.pb-kaki{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:rgba(246,239,221,.8);margin-top:2px}' +
     '.lembar a.btn-blok{white-space:normal;text-align:center;line-height:1.35;height:auto;min-height:44px;padding-top:9px;padding-bottom:9px}' +
     '.pb-tombol{display:inline-flex;align-items:center;background:#C8A24A;color:#06362F!important;font-weight:600;font-size:12.5px;padding:7px 12px;border-radius:99px;text-decoration:none;white-space:nowrap}' +
     '.pb-isi b{padding-right:22px}.pb-tutup{position:absolute;top:8px;right:8px;z-index:2;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer}.pb-tutup .i{width:15px;height:15px}';
