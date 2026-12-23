@@ -229,7 +229,7 @@ footer img{height:44px;display:block;margin:0 auto 8px}
       <div><b>Pembatas buku</b><p>Bolak-balik. Di baliknya ada rumus menghafal enam bab tsulatsi mujarrad: <b style="white-space:nowrap">aiu-aiu-aiu 321</b>.</p></div>
     </div>
     <div class="pel">
-      <div class="pel-gbr"><button type="button" data-pel="2"><img src="poster-a3.webp" alt="Poster A3 Peta Rumus Sharaf" loading="lazy"></button></div>
+      <div class="pel-gbr"><button type="button" data-pel="2"><img src="poster-a3-v2.webp" alt="Poster A3 Peta Rumus Sharaf" loading="lazy"></button></div>
       <div><b>Bonus poster “Peta Rumus Sharaf”</b><p id="ketPoster"></p></div>
     </div>
     <p class="catatan" style="margin-bottom:0">Ketuk gambar untuk memperbesar.</p>
@@ -418,7 +418,7 @@ footer img{height:44px;display:block;margin:0 auto 8px}
   function lbTampil() { lb.querySelector('img').src = lbDaftar[lbPos][0]; lb.querySelector('.ket-lb').textContent = lbDaftar[lbPos][1] + (lbDaftar.length > 1 ? ' · ' + (lbPos + 1) + '/' + lbDaftar.length : ''); lb.querySelectorAll('.nav').forEach(function (n) { n.hidden = lbDaftar.length < 2; }); }
   function lbBuka(daftar, i) { lbDaftar = daftar; lbPos = i; lbTampil(); lb.classList.add('tampil'); }
   document.querySelectorAll('[data-isi]').forEach(function (b) { b.onclick = function () { lbBuka(CONTOH, +b.getAttribute('data-isi')); }; });
-  var PELENGKAP = [['pembatas-1.webp', 'Pembatas buku · sisi depan'], ['pembatas-2.webp', 'Pembatas buku · sisi belakang'], ['poster-a3.webp', 'Poster A3 · Peta Rumus Sharaf']];
+  var PELENGKAP = [['pembatas-1.webp', 'Pembatas buku · sisi depan'], ['pembatas-2.webp', 'Pembatas buku · sisi belakang'], ['poster-a3-v2.webp', 'Poster A3 · Peta Rumus Sharaf']];
   document.querySelectorAll('[data-pel]').forEach(function (b) { b.onclick = function () { lbBuka(PELENGKAP, +b.getAttribute('data-pel')); }; });
   $('ketPoster').innerHTML = BUKU.bonusPoster === 'pdf' ? 'Persediaan poster cetaknya sudah habis. Sebagai gantinya, Anda mendapat <b>file PDF</b> ukuran A3 untuk dicetak sendiri.' :
     'Seluruh rumus buku dalam satu lembar A3, kertas AP 120 gsm, untuk ditempel di dinding. <b>Selama persediaan masih ada</b>; bila habis, diganti file PDF untuk dicetak sendiri.';
