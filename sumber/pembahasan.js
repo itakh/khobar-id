@@ -41,9 +41,10 @@ function lembarPembahasan(pid, u) {
     } });
 }
 /** Admin: jawaban satu peserta untuk satu tes, semua pengerjaan (dari detail peserta → Nilai tes). */
-function lembarJawabanPeserta(pid, unitId, namaPeserta) {
+/** saatReset (opsional): tampilkan tombol hapus pengerjaan terakhir; dipanggil setelah berhasil. */
+function lembarJawabanPeserta(pid, unitId, namaPeserta, saatReset) {
   lembar({ judul: 'Jawaban peserta', lebar: true, tanpaFokus: true, isi: '<div class="memuat" style="min-height:30vh"><div><div class="spin"></div>Memuat jawaban…</div></div>',
-    kaki: '<button class="btn btn-utama btn-blok" data-batal>Tutup</button>',
+    kaki: (saatReset ? '<button class="btn btn-garis" data-reset disabled>' + ik('ulang', 'mini') + 'Reset</button>' : '') + '<button class="btn btn-utama" data-batal>Tutup</button>',
     pasang: function (l) {
       call('adminJawabanPeserta', { pid: pid, unitId: unitId }).then(function (d) {
         var gambar = function (ke) {
@@ -53,11 +54,17 @@ function lembarJawabanPeserta(pid, unitId, namaPeserta) {
           l.$('.lembar-isi').innerHTML = htmlPilihKe(d.percobaan, c.ke) +
             '<div class="pb-ringkas"><div><small>Pengerjaan ke-' + c.ke + '</small><b>' + fNilai(c.nilai) + '</b></div><div><small>Benar</small><b>' + benar + '<span>/' + dinilai + '</span></b></div>' +
               (c.durasi ? '<div><small>Durasi</small><b>' + fDurasi(c.durasi * 1000) + '</b></div>' : '') + '</div>' +
-            '<p class="hint" style="margin:10px 2px 14px">' + (c.waktu ? 'Dikirim ' + h(fTglJam(c.waktu)) + '. ' : '') + (c.habisWaktu ? 'Waktu habis sebelum jawaban terkirim, nilai 0. ' : '') + 'Jawaban isian yang bisa ditoleransi diterima lewat Dashboard → Lainnya → Periksa jawaban isian.</p>' +
+            '<p class="hint" style="margin:10px 2px 14px">' + (c.waktu ? 'Dikirim ' + h(fTglJam(c.waktu)) + '. ' : '') + (c.habisWaktu ? 'Waktu habis sebelum jawaban terkirim, nilai 0. ' : '') + 'Jawaban isian yang bisa ditoleransi diterima lewat tab Alat → Periksa jawaban isian.</p>' +
             htmlSoalBahas(c.soal, 'Jawaban peserta');
           l.$$('[data-ke]').forEach(function (b) { b.onclick = function () { gambar(+b.dataset.ke); l.$('.lembar-isi').scrollTop = 0; }; });
         };
-        gambar(d.percobaan[d.percobaan.length - 1].ke);
+        var akhir = d.percobaan[d.percobaan.length - 1], br = l.$('[data-reset]');
+        gambar(akhir.ke);
+        if (br) { br.disabled = false; br.onclick = function () {
+          konfirmasi({ judul: 'Reset ' + h(d.nama) + '?', pesan: 'Pengerjaan terakhir (nilai ' + fNilai(akhir.nilai) + ') dihapus. Peserta mendapat satu kesempatan lagi.', ya: 'Reset', bahaya: true }).then(function (y) {
+            if (y) proses(br, function () { return call('adminResetTes', { pid: pid, unitId: unitId }); }).then(function () { l.tutup(true); saatReset('Pengerjaan terakhir dihapus'); }, function () {});
+          });
+        }; }
       }, function (e) { l.$('.lembar-isi').innerHTML = '<div class="info">' + ik('awas') + '<span>' + h(e.message) + '</span></div>'; });
     } });
 }

@@ -4,7 +4,7 @@
    dan lembar yang sedang dibuka (materi, pembahasan, tes berjalan; detail peserta, akun, pesanan buku).
    Aplikasi yang dibuka baru, atau ditinggal lebih dari 6 jam, tetap mulai dari Beranda. */
 var KUNCI_TEMPAT = 'kho_tempat', UMUR_TEMPAT = 6 * 3600e3, TUJUAN = null, TEMPAT_LAMA = null;
-var ISI_TEMPAT = ['akId', 'tabAk', 'tabAtur', 'tabTesti', 'tabKelas', 'tabBuku', 'tabUnit', 'kelasId', 'filterPeserta', 'cariPeserta', 'fa', 'unitTutup'];
+var ISI_TEMPAT = ['akId', 'tabAk', 'tabAtur', 'tabTesti', 'tabKelas', 'tabBuku', 'tabUnit', 'kelasId', 'filterPeserta', 'cariPeserta', 'fa', 'tampilAk', 'unitTutup'];
 /* Tautan khusus (?u=, ?hadir=, ?daftar=, …) punya tujuan sendiri, jadi tempat lama diabaikan. */
 if (!/[?&](u|hadir|ke|daftar|info|kode)(=|&|$)/.test(location.search)) {
   try { TEMPAT_LAMA = JSON.parse(sessionStorage.getItem(KUNCI_TEMPAT) || 'null'); } catch (e) {}
@@ -75,8 +75,8 @@ function bukaTempat(b) {
   if (!atr) return true;
   var baris = $$('#konten [' + atr + ']').filter(function (x) { return x.getAttribute(atr) === b.id; })[0];
   if (baris) { baris.click(); return true; }
-  /* Detail peserta yang dibuka dari tempat lain (mis. Tindak lanjut): barisnya tidak ada di halaman. */
-  var dash = b.j === 'peserta' && S.view === 'angkatan' && (S.tabAk || 'peserta') !== 'peserta' && ambilLokal(kunciLokal('adminAngkatan', { id: S.akId }));
+  /* Detail peserta yang dibuka dari tempat lain (mis. tab Alat) atau yang belum ditampilkan (daftar dibatasi 40): barisnya tidak ada di halaman. */
+  var dash = b.j === 'peserta' && S.view === 'angkatan' && ((S.tabAk || 'peserta') !== 'peserta' || $('#konten [data-p]')) && ambilLokal(kunciLokal('adminAngkatan', { id: S.akId }));
   if (!dash) return false;
   lembarPeserta(b.id, dash, function () { hapusLokal(); render(); });
   return true;

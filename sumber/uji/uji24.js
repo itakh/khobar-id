@@ -1,0 +1,30 @@
+// Uji adminNotifPilih (notifikasi ke peserta terpilih) dan adminPeserta.terakhir. Jalankan: node uji/uji24.js
+const crypto = require('crypto'), buat = require('./gas');
+const W = (s, j) => Date.parse(s + 'T' + j + ':00+07:00'), ok = (c, m) => { console.log((c ? 'OK   ' : 'SALAH') + ' ' + m); if (!c) process.exitCode = 1; };
+const g = buat({ kini: W('2026-12-01', '10:00') }); g.ctx.siapkanSheet();
+g.api('setup', { nama: 'Admin', wa: '0811111111', password: 'rahasia', ulang: 'rahasia' });
+const TA = g.api('login', { wa: '0811111111', password: 'rahasia' }).data.token, A = (a, d) => g.api(a, d, TA);
+A('adminAngkatanSimpan', { id: 'PIS-A01', kelasId: 'PIS', nama: 'Angkatan 1', mulai: '2026-12-07', status: 'buka', kuota: 250 });
+const T = []; for (let i = 0; i < 4; i++) T.push(g.api('daftar', { nama: 'Peserta ' + i, jk: 'L', wa: '08127000000' + i, password: 'abcdef', ulang: 'abcdef', kelasId: 'PIS', email: i + '@x.id' }).data.token);
+const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+g.ctx.PropertiesService.getScriptProperties().setProperty('FCM_SA', JSON.stringify({ project_id: 'p', client_email: 'a@b.c', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) }));
+[0, 1, 2].forEach(i => g.api('notifDaftar', { token: 'token' + i + '_aaaaaaaaaaaaaaaaaaaa' }, T[i]));
+g.api('notifDaftar', { token: 'tokenB1_aaaaaaaaaaaaaaaaaaaa' }, T[1]);
+const ps = A('adminAngkatan', { id: 'PIS-A01' }).data.peserta, pid = i => ps.filter(p => p.nama === 'Peserta ' + i)[0].pid, kirim = () => g.ctx.__fetch.filter(x => /messages:send/.test(x.url)).map(x => JSON.parse(x.prm.payload).message);
+g.ctx.__fetch = [];
+let r = A('adminNotifPilih', { id: 'PIS-A01', pids: [pid(1), pid(3)], cek: true });
+ok(r.ok && r.data.siap && r.data.peserta === 2 && r.data.aktif === 1 && !kirim().length, 'cek: 1 dari 2 aktif, tidak mengirim');
+r = A('adminNotifPilih', { id: 'PIS-A01', pids: [pid(1), pid(3)], judul: 'Halo', isi: 'Isi' });
+ok(r.ok && r.data.peserta === 1 && r.data.terkirim === 2, 'terkirim ke 2 HP milik 1 peserta');
+ok(kirim().every(m => /^token(1|B1)_/.test(m.token)) && kirim()[0].data.judul === 'Halo', 'peserta lain tidak menerima'); g.ctx.__fetch = [];
+ok(!A('adminNotifPilih', { id: 'PIS-A01', pids: [], judul: 'Halo' }).ok && !A('adminNotifPilih', { id: 'PIS-A01', judul: 'Halo' }).ok, 'tanpa pilihan ditolak');
+ok(!A('adminNotifPilih', { id: 'PIS-A02', pids: [pid(1)], judul: 'Halo' }).ok, 'peserta angkatan lain tidak ikut');
+ok(!A('adminNotifPilih', { id: 'PIS-A01', pids: [pid(3)], judul: 'Halo' }).ok, 'semua belum aktif → pesan galat');
+ok(!A('adminNotifPilih', { id: 'PIS-A01', pids: [pid(1)], judul: '' }).ok, 'tanpa judul ditolak');
+ok(!g.api('adminNotifPilih', { id: 'PIS-A01', pids: [pid(1)], judul: 'Halo' }, T[0]).ok && !kirim().length, 'peserta biasa ditolak, tidak ada yang terkirim');
+ok(A('adminPeserta', { pid: pid(0) }).data.terakhir === 0, 'belum belajar → terakhir 0');
+g.setJam(W('2026-12-07', '09:00')); g.ctx.MEMO = {};
+const b = g.api('beranda', { pid: pid(0) }, T[0]), u = b.ok && b.data.units.filter(x => x.tipe === 'materi' && x.terbuka)[0];
+if (u) { g.api('materiBuka', { pid: pid(0), unitId: u.id }, T[0]); const s = g.api('materiSelesai', { pid: pid(0), unitId: u.id }, T[0]); if (!s.ok) console.log('     materiSelesai:', s.error); }
+g.sheetObj('Progres').length || console.log('     (progres kosong)');
+r = A('adminPeserta', { pid: pid(0) }).data; ok(g.sheetObj('Progres').some(x => +x.selesai_pada) ? r.terakhir === W('2026-12-07', '09:00') : false, 'terakhir belajar = waktu menyimak ' + r.terakhir);

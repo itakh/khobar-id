@@ -113,6 +113,9 @@ g.setJam(W('2026-12-16', '09:10'));
 A('adminAngkatanSimpan', { kelasId: 'PIS', nama: 'Angkatan 2', mulai: '2027-01-04', status: 'buka', kuotaJk:true, kuotaL:200, kuotaP:200, kuota:0, daftarBuka:'2026-12-15', daftarTutup:'2026-12-31' });
 for(let i=0;i<40;i++)g.api('daftar',{nama:'Calon '+(i+1),jk:i%3?'P':'L',wa:'0813000'+String(10000+i),password:'abcdef',ulang:'abcdef',kelasId:'PIS',email:'c'+i+'@contoh.id',kota:'Bandung'});
 g.setJam(W('2026-12-23', '10:30'));g.ctx.MEMO={};g.ctx.bersihkanCache();
+// notifikasi: kunci Firebase tiruan; peserta 0, 9, 18, … mengaktifkan pengingat (UrlFetchApp tiruan, tidak ada yang benar-benar terkirim)
+g.ctx.PropertiesService.getScriptProperties().setProperty('FCM_SA', JSON.stringify({ project_id: 'contoh', client_email: 'a@b.c', private_key: require('crypto').generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }) }));
+P.forEach((p, i) => { if (i % 9 === 0) g.api('notifDaftar', { token: 'contoh' + i + '_aaaaaaaaaaaaaaaaaaaa' }, p.token); });
 let JEDA = 60;
 const root = path.join(__dirname, '..', '..');
 http.createServer((req, res) => {

@@ -4,7 +4,7 @@
    - Tindak lanjut mengumpulkan alat susulan: masa percobaan, mention, pengingat WA, progres, presensi grup,
      nomor di grup, ceklis keluar grup, periksa isian.
    - Detail peserta tampil sebagai halaman penuh (lembar layar penuh). */
-var TAB_AK = [{ id: 'peserta', t: 'Peserta' }, { id: 'progres', t: 'Progres' }, { id: 'peringkat', t: 'Peringkat' }, { id: 'tindak', t: 'Tindak lanjut' }];
+var TAB_AK = [{ id: 'peserta', t: 'Peserta' }, { id: 'progres', t: 'Progres' }, { id: 'peringkat', t: 'Peringkat' }, { id: 'tindak', t: 'Alat' }];
 function hitungTindakAk(a, d) {
   var jp = a.percobaan, n = 0;
   if (jp && a.fase === 'aktif' && kini() < jp.batasMs + 9 * 864e5 && calonPercobaan(d).length) n++;
@@ -13,40 +13,15 @@ function hitungTindakAk(a, d) {
   if (d.peserta.some(function (p) { return (p.tertinggal || 0) > BATAS_TERTINGGAL; })) n++;
   return n;
 }
-function kepalaAngkatanV2(a, d) {
-  var tab = S.tabAk || 'peserta', nT = hitungTindakAk(a, d);
-  return '<button class="btn btn-teks btn-kecil" id="b-kembali-ak" style="margin-bottom:4px">' + ik('kiri', 'mini') + 'Semua angkatan</button>' +
-    '<div class="ak-kepala"><div style="flex:1;min-width:0"><h2>' + h(a.nama) + ' ' + chipFase(a.fase) + '</h2><div class="hint">' + h(a.kelas) + ' · mulai ' + h(a.mulaiLabel) + (a.tolLabel ? ' · toleransi s.d. ' + h(a.tolLabel) : '') + '</div></div>' +
-    '<button class="btn btn-garis btn-kecil ak-menu" id="b-menu-ak" aria-label="Menu angkatan">' + ik('lain') + '</button></div>' +
-    '<div class="tab-seg ak-tab">' + TAB_AK.map(function (t) {
-      return '<button data-tab-ak="' + t.id + '" class="' + (tab === t.id ? 'on' : '') + '"' + (t.id === 'tindak' && nT ? ' aria-label="Tindak lanjut, ' + nT + ' perlu perhatian"' : '') + '>' + t.t + (t.id === 'tindak' && nT ? '<span class="ak-badge" aria-hidden="true"></span>' : '') + '</button>';
-    }).join('') + '</div>';
-}
-function pasangKepalaAngkatanV2(el, a, d, ulang, o) {
-  var segar = function () { delete S.cache; hapusLokal(); ulang(); };
-  $('#b-kembali-ak', el).onclick = function () { buka('daftarAk'); };
-  $$('[data-tab-ak]', el).forEach(function (b) { b.onclick = function () { S.tabAk = b.dataset.tabAk; o.saring(); }; });
-  $('#b-menu-ak', el).onclick = function () {
-    var opsi = S.adminRingkas ? [{ id: 'ubah', t: 'Ubah angkatan', sub: 'Nama, tanggal mulai, kuota, tautan grup' }] : [];
-    if (o.adaLulus) opsi.push({ id: 'sert', t: 'Sertifikat angkatan', sub: 'Cetak sertifikat peserta yang lulus' });
-    if (d.peserta.length) opsi.push({ id: 'csv', t: 'Unduh rekap (' + (o.terfilter ? o.list.length + ' sesuai filter' : d.peserta.length + ' peserta') + ')', sub: 'Format CSV untuk Excel / Google Sheet' });
-    pilihanBawah(a.nama, opsi, '', function (id) {
-      if (id === 'ubah') formAngkatan(S.adminRingkas.angkatan.filter(function (x) { return x.id === a.id; })[0] || a, S.adminRingkas, ulang);
-      else if (id === 'sert') lembarPilihCetak(function () { return call('adminSertifikatAngkatan', { id: a.id }); }, 'Sertifikat ' + a.kelas + ' ' + a.nama);
-      else if (id === 'csv') unduhRekap(a, o.terfilter ? o.list : d.peserta, o.terfilter);
-    });
-  };
-  var box = $('#tab-ak-isi', el); if (!box) return;
-  var tab = S.tabAk;
-  if (tab === 'progres') { box.innerHTML = '<div class="memuat" style="min-height:24vh"><div><div class="spin"></div>Menghitung progres…</div></div>'; isiProgresBab(box, a, d); }
-  else if (tab === 'peringkat') isiPeringkatAdm(box, a, d, segar);
-  else if (tab === 'tindak') isiTindakLanjut(box, a, d, segar, o.saring);
-}
 function isiPeringkatAdm(box, a, d, segar) {
   box.innerHTML = '<div class="memuat" style="min-height:24vh"><div><div class="spin"></div>Menyusun peringkat…</div></div>';
   call('adminPeringkat', { id: a.id }).then(function (r) {
     box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="chip ' + (r.final ? 'hijau' : 'aksen') + '">' + (r.final ? 'Final' : 'Sementara') + '</span><button class="btn btn-teks btn-kecil" data-csv-rk>' + ik('unduh', 'mini') + 'Unduh</button></div>' + htmlPeringkat(r, true);
-    $$('[data-p]', box).forEach(function (b) { b.onclick = function () { lembarPeserta(b.dataset.p, d, segar); }; });
+    $$('.rk-panel', box).forEach(function (pn) {
+      var br = $$('[data-p]', pn), deret = br.map(function (b) { return b.dataset.p; });
+      br.forEach(function (b) { b.onclick = function () { lembarPeserta(b.dataset.p, d, segar, deret); }; });
+      batasiBaris(br);
+    });
     $('[data-csv-rk]', box).onclick = function () {
       var csv = '﻿' + ['Peringkat;Nama;Kota;Nilai akhir;Tes selesai;Jumlah mengerjakan;Total durasi (detik);Status'].concat(r.daftar.map(function (p) { return [p.peringkat, p.nama, p.kota, String(p.nilai).replace('.', ','), p.tesSelesai + '/' + p.totalTes, p.percobaan, p.durasi, (LABEL_STATUS[p.status] || [p.status])[0]].map(function (v) { v = String(v === undefined ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';'); })).join('\n');
       var x = document.createElement('a'); x.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); x.download = 'Peringkat ' + a.kelas + ' ' + a.nama + '.csv'; document.body.appendChild(x); x.click(); x.remove();

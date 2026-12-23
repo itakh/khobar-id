@@ -118,11 +118,11 @@ VIEW.saya = (function (asli) {
   };
 })(VIEW.saya);
 
-/* ---------- Admin: Tindak lanjut → Notifikasi ke HP peserta ---------- */
+/* ---------- Admin: tab Alat → Notifikasi ke HP peserta ---------- */
 if (typeof isiTindakLanjut === 'function') {
   isiTindakLanjut = (function (asli) {
-    return function (box, a, d, segar) {
-      asli(box, a, d, segar);
+    return function (box, a, d, segar, saring) {
+      asli(box, a, d, segar, saring);
       if (!VAPID_KEY) return;
       var ref = $('[data-alat=progres]', box); if (!ref) return;
       ref.insertAdjacentHTML('afterend', barisAlat('notif', 'lonceng', '', 'Notifikasi ke HP peserta', 'Pengingat otomatis pagi & malam, dan pengumuman', 0));

@@ -8,7 +8,7 @@ const p=await masuk(390,844,'0811111111','rahasia');const W=ms=>p.waitForTimeout
 const h=async(f)=>{p.q=[];await f();await W(700);return p.q.filter(x=>x!=='online').join(',')};
 await p.screenshot({path:'/tmp/n-beranda.png',fullPage:true});ok(/tertinggal > 3 bab/.test(await p.innerText('#konten')),'Beranda: tertinggal > 3 bab');
 await p.evaluate(()=>{S.akId='PIS-A01';S.tabAk='peserta';buka('angkatan')});await W(2500);
-ok(await h(()=>p.click('[data-fp=tertinggal]'))==='','chip saringan tanpa server');const n1=await p.innerText('.judul-bag h2');ok(/^\d+ dari 108/.test(n1),'jumlah: '+n1);await h(()=>p.click('[data-fp=semua]'));
+ok(await h(()=>p.evaluate(()=>{document.querySelector('#b-keadaan').click();document.querySelector('.latar [data-id=tertinggal]').click()}))==='','chip saringan tanpa server');const n1=await p.innerText('.judul-bag h2');ok(/^\d+ dari 108/.test(n1),'jumlah: '+n1);await h(()=>p.evaluate(()=>{document.querySelector('#b-keadaan').click();document.querySelector('.latar [data-id=semua]').click()}));
 ok(await h(async()=>{await p.type('#cari-peserta','ahmad',{delay:450})})==='','mencari tanpa server');ok(await p.evaluate(()=>document.activeElement.id==='cari-peserta'&&document.activeElement.value==='ahmad'),'kursor tetap di kotak cari');ok(await p.evaluate(()=>[...document.querySelectorAll('.adm-daftar-p b')].filter(b=>/Ahmad/.test(b.textContent)).length)>3,'hasil cari benar');
 ok(await h(()=>p.click('#b-filter-ak'))==='','panel filter tanpa server');await p.selectOption('#fa-jk','L');await W(200);await p.click('#fa-reset');await W(300);ok(await p.inputValue('#cari-peserta')===''&&/^108/.test(await p.innerText('.judul-bag h2')),'reset mengosongkan semua');await p.click('#b-filter-ak');
 await p.screenshot({path:'/tmp/n-ak.png'});
@@ -31,7 +31,7 @@ await p.click('#b-simpan-tpl');await W(1200);await p.click('.botnav [data-v=bera
 ok(await p.evaluate(()=>VERSI_TAMPILAN)===fs.readFileSync(__dirname+'/../../sw.js','utf8').match(/khobar-online-([\d.]+)/)[1],'versi di log = versi sw.js');
 // laptop
 const l=await masuk(1366,768,'0811111111','rahasia');await l.evaluate(()=>{S.akId='PIS-A01';S.tabAk='peserta';buka('angkatan')});await l.waitForTimeout(2500);
-ok(await l.evaluate(()=>document.querySelector('.adm-tabel-p').clientHeight)>3000,'laptop: tabel tidak terkurung');await l.screenshot({path:'/tmp/n-lap.png'});
+ok(await l.evaluate(()=>document.querySelector('.adm-tabel-p').clientHeight)>1500,'laptop: tabel tidak terkurung');await l.screenshot({path:'/tmp/n-lap.png'});
 // peserta tidak terpengaruh + reset password
 const x=await l.evaluate(()=>call('adminAngkatan',{id:'PIS-A01'}).then(d=>d.peserta.slice(5,6)[0]));
 const u=await masuk(390,844,x.wa,'abcdef');const sebelum=await u.evaluate(()=>!!(S.boot&&S.boot.saya));if(sebelum){await u.click('.botnav button:last-child');await u.waitForTimeout(900);

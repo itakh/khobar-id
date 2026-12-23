@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.57.0';
+var VERSI = '1.58.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1610,9 +1610,11 @@ adminAksi_('adminProgresBab', function (d) {
 adminAksi_('adminPeserta', function (d) {
   var p = baca_('Pendaftaran').filter(function (x) { return x.id === d.pid; })[0];
   if (!p) throw Galat('Data pendaftaran tidak ditemukan.');
-  var st = hitung_(p), coba = {};
+  var st = hitung_(p), coba = {}, akhir = 0;
+  baca_('Progres').forEach(function (r) { if (r.pendaftaran_id === p.id) akhir = Math.max(akhir, +r.selesai_pada || 0); });
   baca_('Percobaan').forEach(function (c) { if (c.pendaftaran_id === p.id && c.dikirim_pada !== '') (coba[c.unit_id] = coba[c.unit_id] || []).push({ ke: +c.ke, nilai: +c.nilai, waktu: +c.dikirim_pada || 0 }); });
-  return { baris: barisPeserta_(p, petaAkun_()), periode: st.periode ? { normal: labelTgl_(st.periode.normal, true), tol: labelTgl_(st.periode.tol, true) } : null,
+  Object.keys(coba).forEach(function (u) { coba[u].forEach(function (c) { akhir = Math.max(akhir, c.waktu); }); });
+  return { baris: barisPeserta_(p, petaAkun_()), terakhir: akhir, periode: st.periode ? { normal: labelTgl_(st.periode.normal, true), tol: labelTgl_(st.periode.tol, true) } : null,
     units: st.units.filter(function (x) { return !x.pemanasan && x.tipe !== 'kuis_latihan'; }).map(function (x) {
       return { id: x.id, tipe: x.tipe, nama: x.nama, selesai: x.selesai, nilai: x.nilai, dikerjakan: x.dikerjakan, maks: x.maks, percobaan: (coba[x.id] || []).sort(function (a, b) { return a.ke - b.ke; }) };
     }) };
@@ -2635,6 +2637,27 @@ AKSI.adminNotifKirim = function (d, saya) {
   if (d.ujiSaya) { akun = {}; akun[saya.id] = 1; if (!tok[saya.id]) throw Galat('Notifikasi belum diaktifkan di HP Anda. Aktifkan dulu di Profil.'); }
   Object.keys(akun).forEach(function (a) { tok[a].forEach(function (t) { daftar.push({ token: t, judul: judul, isi: isi, url: URL_APLIKASI, tag: 'umum-' + Date.now() }); }); });
   var h = kirimNotif_(daftar); h.peserta = Object.keys(akun).length;
+  return h;
+};
+/** Notifikasi ke peserta yang dicentang (d.pids) di satu angkatan. d.cek: hanya menghitung yang mengaktifkan pengingat.
+    Sengaja aksi tersendiri: server versi lama menolaknya, bukan mengirim ke semua peserta. */
+AKSI.adminNotifPilih = function (d, saya) {
+  wajibAdmin_(saya);
+  var mau = {}, n = 0;
+  if (!Array.isArray(d.pids) || !d.pids.length) throw Galat('Belum ada peserta yang dipilih.');
+  d.pids.forEach(function (x) { mau[String(x)] = 1; });
+  var tok = tokenAkun_(), akun = {};
+  baca_('Pendaftaran').forEach(function (p) {
+    if (!mau[p.id] || p.angkatan_id !== d.id || STATUS_TUTUP.indexOf(p.status) >= 0 || p.uji) return;
+    n++; if (tok[p.akun_id]) akun[p.akun_id] = 1;
+  });
+  var ids = Object.keys(akun);
+  if (d.cek) return { siap: !!fcmSA_(), peserta: n, aktif: ids.length };
+  var judul = teks_(d.judul).slice(0, 80), isi = teks_(d.isi).slice(0, 240), daftar = [], tag = 'umum-' + Date.now();
+  if (judul.length < 3) throw Galat('Isi judul notifikasi.');
+  if (!ids.length) throw Galat('Peserta yang dipilih belum mengaktifkan notifikasi.');
+  ids.forEach(function (a) { tok[a].forEach(function (t) { daftar.push({ token: t, judul: judul, isi: isi, url: URL_APLIKASI, tag: tag }); }); });
+  var h = kirimNotif_(daftar); h.peserta = ids.length;
   return h;
 };
 /* ================= penjualan buku (pre-order) =================

@@ -1,5 +1,5 @@
 /* ================= mention peserta tertinggal (admin) =================
-   Halaman angkatan → Tindak lanjut → "Mention di grup". Menyusun teks @<awalan> <nama lengkap>
+   Halaman angkatan → Alat → "Mention di grup". Menyusun teks @<awalan> <nama lengkap>
    per grup, mis. "@PIS1I Abdullah Hakim" (ikhwan) / "@PIS1A Siti Aminah" (akhawat) — keputusan Ustadz 11 Des 2026.
    @nomor yang ditempel tidak menjadi mention sungguhan di WhatsApp; admin mengecek satu per satu mentionnya.
    Data dari adminAngkatan (p.tertinggal = bab terbuka − bab yang materinya sudah disimak). */
