@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.58.0**, tampilan `khobar-online-1.70.0` (23 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.59.0**, tampilan `khobar-online-1.71.0` (24 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -20,6 +20,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 24 Des 2026, Claude (claude.ai) — **Nomor beda dengan di grup: tombol tindakan** (diminta Ustadz). `lembarNomorGrup` di `sumber/admin-v2.js`: per peserta ada 1) WA ke nomor di grup, minta keluar; 2) WA ke nomor terdaftar berisi tautan grup ikhwan/akhawat (lewat email bila nomornya ditandai tidak aktif); 3) Tandai selesai → server `adminWaGrupSelesai` mengosongkan `wa_grup`, mention kembali memakai nomor terdaftar. Tanda "sudah dibuka" hanya di HP itu. Tampilan `khobar-online-1.71.0`. **Kode.gs perlu dipasang ulang: ya, 1.59.0** (tanpa itu hanya "Tandai selesai" yang belum bisa). Uji: `e2e52` (14), e2e 39, 41, 42, 48, 51, uji 18, 19, 23, 24 lulus.
 
 - 23 Des 2026, Claude (claude.ai) — **Admin v3 tahap 4: halaman angkatan + detail peserta** (disetujui Ustadz). `VIEW.angkatan` dan `lembarPeserta` pindah ke `sumber/admin-v3.js` (yang lama di `admin.js`, `admin-ui.js`, `admin-v2.js` dihapus). **Angkatan**: judul = pengganti angkatan; tab "Tindak lanjut" menjadi "Alat" (id tetap `tindak`); satu tombol saringan keadaan (`SARING_AK`; `grup` dan `wa` kini nilai `S.filterPeserta`, bukan `S.fa`); 40 baris lalu "Tampilkan lagi" (`S.tampilAk`); centang (`S.pilihAk`, tidak disimpan) → bilah Salin mention (per grup), Notifikasi HP, Email BCC, Unduh CSV. Tidak ada WA massal. Peringkat admin juga 40 baris dulu. **Detail**: tampil seketika dari data daftar lalu dilengkapi `adminPeserta`; kalimat keadaan (`kalimatKeadaan`); panah sebelum/berikut mengikuti urutan daftar (`deret`); reset tes pindah ke lembar jawaban tes; setelah tindakan, lembar tetap terbuka dan daftar disegarkan saat ditutup. **Server 1.58.0**: `adminNotifPilih` (aksi tersendiri supaya server lama menolak, bukan mengirim ke semua peserta), `adminPeserta.terakhir`. Pengaman ketukan ganda tidak lagi mengunci centang dan lipatan. Tampilan `khobar-online-1.70.0`. **Kode.gs perlu dipasang ulang: ya** (tanpa itu hanya Notifikasi HP ke peserta terpilih yang belum bisa). Uji: `uji24`, `e2e51` (46), uji 1–24, e2e 23, 38–42, 44–50 lulus. Pengiriman notifikasi hanya diuji dengan Firebase tiruan. Belum: tahap 5.
 

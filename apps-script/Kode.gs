@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.58.0';
+var VERSI = '1.59.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -3001,6 +3001,17 @@ AKSI.waGrupSimpan = function (d, saya) {
     return { waGrup: wa };
   });
 };
+/** Admin: masalah "nomor beda dengan di grup" selesai → laporan nomor lain dihapus, mention kembali memakai nomor terdaftar.
+    d.wa = nomor yang dilihat admin; bila peserta baru saja melapor nomor lain lagi, ditolak supaya laporan barunya tidak hilang. */
+adminAksi_('adminWaGrupSelesai', function (d) {
+  return kunciTulis_(function () {
+    var p = baca_('Pendaftaran').filter(function (x) { return x.id === d.pid; })[0]; if (!p) throw Galat('Peserta tidak ditemukan.');
+    var kini = String(p.wa_grup || '').replace(/\D/g, '');
+    if (kini && kini !== String(d.wa || '').replace(/\D/g, '')) throw Galat('Peserta baru melapor nomor lain. Muat ulang halaman ini dulu.');
+    if (kini) ubah_('Pendaftaran', p, { wa_grup: '' });
+    return { ok: true };
+  });
+});
 AKSI.donasiKirim = function (d, saya) {
   var n = Math.round(+String(d.nominal || '').replace(/\D/g, '') || 0);
   if (n <= 0) throw Galat('Isi nominal donasi.');

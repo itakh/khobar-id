@@ -62,26 +62,54 @@ function isiTindakLanjut(box, a, d, segar, saring) {
       else if (id === 'pengingat') lembarPengingat(a, d, segar);
       else if (id === 'progres') { S.tabAk = 'progres'; saring(); }
       else if (id === 'hadir') lembarHadir(a, d, segar);
-      else if (id === 'nomor') lembarNomorGrup(a, d);
+      else if (id === 'nomor') lembarNomorGrup(a, d, segar);
       else if (id === 'ceklis') lembarCeklisGrup(a, d, segar);
       else if (id === 'isian') lembarIsianDaftar(a, segar);
     };
   });
 }
-function lembarNomorGrup(a, d) {
-  var list = d.peserta.filter(function (p) { return p.waGrup; }).sort(function (x, y) { return x.nama < y.nama ? -1 : 1; });
-  lembar({ judul: 'Nomor beda dengan di grup', lebar: true, tanpaFokus: true, isi:
-    '<p class="hint" style="margin:0 2px 12px">Peserta ini melapor masuk grup dengan nomor selain yang didaftarkan. Mention dan ceklis grup otomatis memakai nomor di grup.</p>' +
-    (list.length ? '<div class="kartu adm-grup">' + list.map(function (p) {
-      return '<div class="pc-baris" style="cursor:default"><span></span><span><b>' + h(p.nama) + '</b><small>' + (p.jk === 'P' ? 'Akhawat' : 'Ikhwan') + ' · terdaftar ' + h(fWa(p.wa)) + ' → di grup <b style="display:inline;font-size:12px">' + h(fWa(p.waGrup)) + '</b></small></span>' +
-        '<button class="btn-ikon" data-salin-no="' + h(p.waGrup) + '" aria-label="Salin nomor di grup">' + ik('salin') + '</button></div>';
-    }).join('') + '</div>' : '<p class="hint" style="margin:6px 2px">Belum ada peserta yang melapor nomor lain.</p>'),
-    kaki: '<button class="btn btn-utama btn-blok" data-batal>Tutup</button>',
-    pasang: function (l) { l.$$('[data-salin-no]').forEach(function (b) { b.onclick = function () { salin(fWa(b.dataset.salinNo)); }; }); } });
+/** Peserta yang melapor masuk grup dengan nomor lain. Tiga langkah per orang: minta nomor itu keluar grup (WA ke nomor di grup),
+    kirim tautan grup ke nomor terdaftar (WA; lewat email bila nomornya tidak aktif), lalu tandai selesai (server: adminWaGrupSelesai).
+    Tanda "sudah dibuka" hanya disimpan di HP ini. */
+function lembarNomorGrup(a, d, segar) {
+  var berubah = false, awalan = function (p) { return 'Assalamu\'alaikum ' + p.nama + ',\n\n'; }, penutup = '\n\nJazakumullahu khairan.\nAdmin KHOBAR';
+  var kunci = function (p, x) { return 'kho_nb_' + p.pid + '_' + p.waGrup + '_' + x; }, sudah = function (p, x) { try { return !!store.get(kunci(p, x)); } catch (e) { return false; } };
+  var link = function (p) { return p.jk === 'P' ? a.grupAkhawat : a.grupIkhwan; }, kelas = a.kelas + ' ' + a.nama, sisi = function (p) { return p.jk === 'P' ? 'akhawat' : 'ikhwan'; };
+  var teksKeluar = function (p) { return awalan(p) + 'Anda tercatat masuk grup ' + sisi(p) + ' ' + kelas + ' dengan nomor ini (' + fWa(p.waGrup) + '), sedangkan nomor yang terdaftar di aplikasi adalah ' + fWa(p.wa) + '.\n\nSupaya data dan panggilan (mention) di grup sesuai, mohon keluar dari grup dengan nomor ini. Tautan grupnya kami kirim ke nomor terdaftar Anda, silakan masuk lagi dengan nomor tersebut.' + penutup; };
+  var teksLink = function (p) { return awalan(p) + 'Berikut tautan grup ' + sisi(p) + ' ' + kelas + '. Mohon masuk dengan nomor terdaftar Anda (' + fWa(p.wa) + '):\n' + link(p) + '\n\n' + (p.grupPada ? '' : 'Setelah masuk, buka deskripsi grup dan ketuk tautan presensi agar kehadiran Anda tercatat.\n\n') + 'Nomor ' + fWa(p.waGrup) + ' yang sebelumnya dipakai mohon dikeluarkan dari grup.' + penutup; };
+  lembar({ judul: 'Nomor beda dengan di grup', lebar: true, tanpaFokus: true, isi: '<div id="nb-isi"></div>', kaki: '<button class="btn btn-garis btn-blok" data-batal>Tutup</button>',
+    saatTutup: function () { if (berubah && segar) segar(); },
+    pasang: function (l) {
+      var gambar = function () {
+        var list = d.peserta.filter(function (p) { return p.waGrup; }).sort(function (x, y) { return x.nama < y.nama ? -1 : 1; });
+        var tombol = function (p, x, teks, url, ikon) { var ok = sudah(p, x); return '<a class="btn btn-garis nb-tbl' + (ok ? ' sudah' : '') + '" target="_blank" rel="noopener" href="' + h(url) + '" data-nb="' + x + '" data-pid="' + p.pid + '">' + ik(ok ? 'centang' : ikon, 'mini') + '<span>' + teks + (ok ? '<small>sudah dibuka</small>' : '') + '</span></a>'; };
+        l.$('#nb-isi').innerHTML = list.length ? '<p class="hint" style="margin:0 2px 12px">Peserta ini masuk grup dengan nomor selain yang didaftarkan. Sampai ditandai selesai, mention memakai nomor di grup.</p>' + list.map(function (p) {
+          var surat = p.waTidakAktif && p.email ? 'mailto:' + encodeURIComponent(p.email) + '?subject=' + encodeURIComponent('Tautan grup ' + kelas) + '&body=' + encodeURIComponent(teksLink(p)) : '';
+          return '<div class="kartu nb-kartu"><b>' + h(p.nama) + '</b><div class="nb-no"><span>Di grup</span><b>' + h(fWa(p.waGrup)) + '</b><button class="btn-ikon" data-salin-no="' + h(p.waGrup) + '" aria-label="Salin nomor di grup">' + ik('salin', 'mini') + '</button></div>' +
+            '<div class="nb-no"><span>Terdaftar</span><b>' + h(fWa(p.wa)) + (p.waTidakAktif ? ' <small style="color:var(--merah)">tidak aktif</small>' : '') + '</b><button class="btn-ikon" data-salin-no="' + h(p.wa) + '" aria-label="Salin nomor terdaftar">' + ik('salin', 'mini') + '</button></div>' +
+            tombol(p, 'keluar', '1. Minta nomor ini keluar grup', waLink(p.waGrup, teksKeluar(p)), 'pesan') +
+            (!link(p) ? '<p class="hint" style="margin:0">Tautan grup ' + sisi(p) + ' belum diisi. Isi dulu di menu ⋮ → Ubah angkatan.</p>' : p.waTidakAktif && !surat ? '<p class="hint" style="margin:0">Nomor terdaftar tidak aktif dan tidak ada email, jadi tautan grup belum bisa dikirim.</p>' :
+              tombol(p, 'link', '2. Kirim link grup ' + (surat ? 'lewat email' : 'ke no. terdaftar'), surat || waLink(p.wa, teksLink(p)), surat ? 'surat' : 'pesan')) +
+            '<button class="btn btn-utama" data-nb-selesai="' + p.pid + '">' + ik('centang', 'mini') + 'Tandai selesai</button></div>';
+        }).join('') : '<div class="kartu" style="display:flex;gap:10px;align-items:center">' + ik('centang') + '<span>Tidak ada nomor yang berbeda.</span></div>';
+        var cari = function (id) { return list.filter(function (p) { return p.pid === id; })[0]; };
+        l.$$('[data-salin-no]').forEach(function (b) { b.onclick = function () { salin(fWa(b.dataset.salinNo)); }; });
+        l.$$('[data-nb]').forEach(function (b) { b.onclick = function () { try { store.set(kunci(cari(b.dataset.pid), b.dataset.nb), '1'); } catch (e) {} setTimeout(function () { if (document.body.contains(l.el)) gambar(); }, 400); }; });
+        l.$$('[data-nb-selesai]').forEach(function (b) { b.onclick = function () {
+          var p = cari(b.dataset.nbSelesai);
+          konfirmasi({ judul: 'Tandai selesai?', pesan: 'Pastikan ' + h(p.nama) + ' sudah masuk grup dengan nomor terdaftar dan nomor ' + h(fWa(p.waGrup)) + ' sudah keluar. Setelah ini mention memakai nomor terdaftar.', ya: 'Selesai' }).then(function (y) {
+            if (!y) return;
+            proses(b, function () { return call('adminWaGrupSelesai', { pid: p.pid, wa: p.waGrup }).catch(function (e) { throw /tidak dikenal/i.test(e.message) ? new Error('Tombol ini perlu Kode.gs 1.59.0. Pasang dulu di Apps Script.') : e; }); }).then(function () { p.waGrup = ''; berubah = true; toast('Selesai. Mention memakai nomor terdaftar.', 'sukses'); gambar(); }, function () {});
+          });
+        }; });
+      };
+      gambar();
+    } });
 }
 (function () {
   var st = document.createElement('style');
-  st.textContent = '.ak-kepala{display:flex;align-items:flex-start;gap:10px;margin:2px 0 12px}.ak-kepala h2{font-size:20px;line-height:1.35;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ak-kepala .hint{margin-top:2px}' +
+  st.textContent = '.nb-kartu{display:flex;flex-direction:column;gap:8px}.nb-kartu+.nb-kartu{margin-top:12px}.nb-kartu>b{font-size:15px;font-weight:600}.nb-no{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:-4px 0}.nb-no>span{width:74px;color:var(--muted);flex:none}.nb-no>b{flex:1;font-weight:600}.nb-no .btn-ikon{width:40px;height:40px;flex:none}.nb-tbl{justify-content:flex-start;text-align:left;height:auto;min-height:48px;padding:8px 14px;white-space:normal;font-size:13.5px}.nb-tbl small{display:block;font-size:12px;font-weight:400;color:var(--muted)}.nb-tbl.sudah{color:var(--hijau)}' +
+    '.ak-kepala{display:flex;align-items:flex-start;gap:10px;margin:2px 0 12px}.ak-kepala h2{font-size:20px;line-height:1.35;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ak-kepala .hint{margin-top:2px}' +
     '.ak-menu{width:40px;height:40px;padding:0;flex:none}.ak-tab{margin:0 0 14px}.ak-tab button{font-size:11.5px;padding:0 4px;text-overflow:clip}.ak-tab button{position:relative}.ak-badge{position:absolute;top:5px;right:5px;width:7px;height:7px;background:var(--oranye);border-radius:50%}@media(min-width:700px){.ak-badge{position:static;display:inline-block;margin-left:6px;vertical-align:2px}}' +
     '.ak-angka{flex:none;font-size:12px;font-weight:700;border-radius:99px;padding:1px 9px;background:var(--merek-muda);color:var(--merek)}.ak-angka.oranye{background:var(--oranye-muda);color:#9A4D00}.ak-angka.merah{background:var(--merah-muda);color:var(--merah)}' +
     '.ak-percobaan{border-color:#F5C89A;background:#FFFBF6;margin-bottom:6px}.ak-percobaan.lewat{border-color:#F3B9C3;background:#FFF8F9}' +
