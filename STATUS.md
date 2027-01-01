@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.60.0**, tampilan `khobar-online-1.72.1` (1 Jan 2027). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.60.0**, tampilan `khobar-online-1.72.2` (1 Jan 2027). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -20,6 +20,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 1 Jan 2027, Claude (claude.ai) — **Poin sebagian di pembahasan** (disetujui Ustadz; ada peserta yang bertanya). Label "Sebagian benar" kini diikuti besar poinnya, mis. "Sebagian benar · 1/3 dari poin soal" (`pecahanSkor` di `sumber/pembahasan.js`; berlaku di halaman peserta dan lembar jawaban admin). Rumus nilai tidak berubah. Tampilan `khobar-online-1.72.2`. **Kode.gs tidak berubah** (tetap 1.60.0).
 
 - 1 Jan 2027, Claude (claude.ai) — **Alamat pengirim label**: alamat bawaan `buku_ambil_alamat` salah desa (tertulis Batujajar Timur, Kp. Sinarjaya ada di Batujajar **Barat**). Nilai di Pengaturan **menunggu dibetulkan Ustadz** lewat Pesanan buku → Atur → Tempat pengambilan. Label kini selalu mengikuti pengaturan itu, kecuali alamatnya sengaja diubah di lembar label (`kho_pengirim2`). Tampilan 1.72.1. **Kode.gs belum diubah**: betulkan nilai bawaan di `BUKU_BAWAAN`-nya saat rilis Kode.gs berikutnya.
 

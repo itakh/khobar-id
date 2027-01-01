@@ -1,12 +1,17 @@
 
 /* ================= kunci jawaban & pembahasan tes (peserta) =================
    Terbuka bila kesempatan habis, pernah bernilai 100, atau Pemanasan (dicek di server: tesPembahasan). */
+/** Skor sebagian (0–1) sebagai pecahan sederhana: 0,333… → "1/3". Penyebut = jumlah kunci/pasangan, paling banyak 6. */
+function pecahanSkor(f) {
+  for (var b = 2; b <= 12; b++) { var a = Math.round(f * b); if (a > 0 && a < b && Math.abs(f - a / b) < 0.001) return a + '/' + b; }
+  return Math.round(f * 100) + '%';
+}
 /** Kartu-kartu soal (dipakai peserta dan admin). label = "Jawaban Anda" / "Jawaban peserta". */
 function htmlSoalBahas(soal, label) {
   var teks = function (t) { return String(t || '').split('\n').map(function (x) { return teksKaya(x); }).join('<br>'); };
   return soal.map(function (s, i) {
     var st = s.skor === null ? 'pb-netral' : s.skor >= 1 ? 'pb-benar' : s.skor > 0 ? 'pb-sebagian' : 'pb-salah';
-    var lbl = s.skor === null ? 'Tidak dinilai otomatis' : s.skor >= 1 ? 'Benar' : s.skor > 0 ? 'Sebagian benar' : (s.jawaban ? 'Salah' : 'Tidak dijawab');
+    var lbl = s.skor === null ? 'Tidak dinilai otomatis' : s.skor >= 1 ? 'Benar' : s.skor > 0 ? 'Sebagian benar · ' + pecahanSkor(s.skor) + ' dari poin soal' : (s.jawaban ? 'Salah' : 'Tidak dijawab');
     return '<div class="kartu pb-soal ' + st + '"><div class="pb-kepala"><span class="pb-no">' + (i + 1) + '</span><span class="pb-status">' + lbl + '</span></div>' +
       '<div class="pb-teks teks-soal">' + teks(s.teks) + '</div>' +
       '<div class="pb-baris"><small>' + label + '</small><div>' + (s.jawaban ? teks(s.jawaban) : '<i class="hint">tidak dijawab</i>') + '</div></div>' +
