@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.59.0';
+var VERSI = '1.60.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -1249,7 +1249,7 @@ function tesUnit_(d, saya, lewatiCekSisa, bolehLewatMasa) {
   })();
   if (!lewatMasa) wajibTerbuka_(x);
   if (!lewatiCekSisa && x.maks && x.dikerjakan >= x.maks) throw Galat('Kesempatan mengerjakan ' + x.nama + ' sudah habis.', 'HABIS');
-  var soal = paket_(x.u.paket_soal_id || x.id);
+  var soal = paket_(paketPeserta_(x.u, p));
   if (!soal.length) throw Galat('Soal ' + x.nama + ' belum disiapkan. Mohon tunggu, insyaallah segera.');
   return { p: p, st: st, x: x, soal: soal };
 }
@@ -1325,7 +1325,7 @@ adminAksi_('adminJawabanPeserta', function (d) {
   var p = pendaftaranAdmin_(d.pid), u = baca_('Unit').filter(function (x) { return x.id === d.unitId; })[0];
   if (!u) throw Galat('Tes tidak ditemukan.');
   percobaanLengkap_();
-  var soal = paket_(paketUnit_(u)), semua = percobaanTerkirim_(p.id, u.id).sort(function (a, b) { return (+a.ke || 0) - (+b.ke || 0); });
+  var soal = paket_(paketPeserta_(u, p)), semua = percobaanTerkirim_(p.id, u.id).sort(function (a, b) { return (+a.ke || 0) - (+b.ke || 0); });
   if (!semua.length) throw Galat('Belum ada pengerjaan untuk tes ini.');
   return { nama: namaUnit_(u), judul: u.judul || '', percobaan: semua.map(function (r) { return rincianPercobaan_(soal, r); }) };
 });
@@ -2043,11 +2043,32 @@ adminAksi_('adminResetTes', function (d) {
    Jawaban yang diterima ditambahkan ke kolom Kunci (dipisah "|"), lalu semua pengerjaan tes yang memakai
    paket soal itu dinilai ulang. Berlaku untuk semua peserta, termasuk yang mengerjakan nanti. */
 function paketUnit_(u) { return String(u.paket_soal_id || u.id).trim(); }
+/* ---------- versi soal per angkatan ----------
+   Jawaban peserta disimpan per nomor soal, jadi paket yang sedang dipakai angkatan berjalan tidak boleh diganti.
+   Revisi untuk angkatan berikutnya ditulis sebagai paket baru di tab Soal dengan akhiran @A<nomor angkatan>, mis.
+   "PIS-TH01@A02": dipakai Angkatan 2 dan seterusnya, sampai ada versi yang lebih baru. Angkatan sebelumnya tetap
+   memakai "PIS-TH01". Tanpa angkatan (pratinjau admin) = versi terbaru. */
+function versiPaket_(paket) {
+  var awal = String(paket).trim() + '@A', ada = {};
+  baca_('Soal').forEach(function (r) { var k = String(r.paket_soal_id).trim(); if (k.indexOf(awal) === 0 && /^\d+$/.test(k.slice(awal.length)) && String(r.Soal || '').trim()) ada[k] = +k.slice(awal.length); });
+  return Object.keys(ada).map(function (k) { return { nama: k, no: ada[k] }; }).sort(function (a, b) { return b.no - a.no; });
+}
+function pilihVersi_(paket, versi, angkatanId) {
+  var m = String(angkatanId || '').match(/-A(\d+)$/), no = m ? +m[1] : angkatanId ? 0 : Infinity;
+  var v = versi.filter(function (x) { return x.no <= no; })[0];
+  return v ? v.nama : paket;
+}
+function paketAngkatan_(paket, angkatanId) { return pilihVersi_(paket, versiPaket_(paket), angkatanId); }
+function paketPeserta_(u, p) { return paketAngkatan_(paketUnit_(u), p.angkatan_id); }
+function dasarPaket_(paket) { return String(paket).trim().replace(/@A\d+$/, ''); }
 function jawabanTerkirim_(paketId) {
-  var ids = {}; baca_('Unit').forEach(function (u) { if (u.tipe !== 'kuis_latihan' && TIPE_TES.indexOf(u.tipe) >= 0 && paketUnit_(u) === paketId) ids[u.id] = 1; });
+  var dasar = dasarPaket_(paketId), versi = versiPaket_(dasar), ak = {};
+  var ids = {}; baca_('Unit').forEach(function (u) { if (u.tipe !== 'kuis_latihan' && TIPE_TES.indexOf(u.tipe) >= 0 && paketUnit_(u) === dasar) ids[u.id] = 1; });
+  if (versi.length) baca_('Pendaftaran').forEach(function (p) { ak[p.id] = p.angkatan_id; });
   var out = [];
   percobaanLengkap_().forEach(function (r) {
     if (!ids[r.unit_id] || r.dikirim_pada === '' || r.dikirim_pada === undefined) return;
+    if (versi.length && pilihVersi_(dasar, versi, ak[r.pendaftaran_id]) !== paketId) return; /* angkatan ini memakai versi soal lain */
     var jw; try { jw = JSON.parse(r.jawaban_json || '{}'); } catch (e) { return; }
     if (jw && typeof jw === 'object' && !jw._) out.push({ r: r, jw: jw });
   });
@@ -2191,6 +2212,7 @@ adminAksi_('adminKelas', function () {
     return { id: k.id, kode: k.kode, nama: k.nama, deskripsi: k.deskripsi, aktif: String(k.aktif).toUpperCase() !== 'N', aturan: aturan_(k), biaya: +k.biaya || 0, landing: landingKelas_(k),
       units: baca_('Unit').filter(function (u) { return u.kelas_id === k.id && !isPemanasan_(u); }).sort(function (a, b) { return (+a.urutan || 0) - (+b.urutan || 0); }).map(function (u) {
         var paket = teks_(u.paket_soal_id) || (TIPE_TES.indexOf(u.tipe) >= 0 ? u.id : '');
+        if (paket) paket = paketAngkatan_(paket, ''); /* editor soal admin membuka versi terbaru */
         return { id: u.id, urutan: +u.urutan || 0, tipe: u.tipe, pemanasan: isPemanasan_(u), hariKe: isPemanasan_(u) ? 0 : (+u.hari_ke || 0), pekan: u.pekan, bab: u.bab, judul: u.judul, audio: u.audio_url || '', konten: String(u.konten || ''),
           paket: paket, wajib: !isPemanasan_(u) && String(u.wajib).toUpperCase() !== 'N', soal: paket ? hitungSoal[paket] || 0 : 0, nama: namaUnit_(u) };
       })
@@ -2271,7 +2293,8 @@ adminAksi_('adminUnitHapus', function (d) {
    diubah untuk angkatan berikutnya; nilai angkatan lama tetap aman karena sudah tersimpan. */
 function barisPaket_(paket, segar) { return baca_('Soal', segar).filter(function (r) { return teks_(r.paket_soal_id) === paket && teks_(r.Soal); }); }
 function kunciPaket_(paket) {
-  var unit = {}; baca_('Unit').forEach(function (u) { if (teks_(u.paket_soal_id) === paket && String(u.tipe).toLowerCase() !== 'kuis') unit[u.id] = u.kelas_id; });
+  var dasar = dasarPaket_(paket), versi = versiPaket_(dasar);
+  var unit = {}; baca_('Unit').forEach(function (u) { if (teks_(u.paket_soal_id) === dasar && String(u.tipe).toLowerCase() !== 'kuis') unit[u.id] = u.kelas_id; });
   if (!Object.keys(unit).length) return null;
   var pend = {}; pendNyata_().forEach(function (p) { pend[p.id] = p; });
   var ak = {}; baca_('Angkatan').forEach(function (a) { ak[a.id] = a; });
@@ -2280,7 +2303,7 @@ function kunciPaket_(paket) {
   baca_('Percobaan').forEach(function (c) {
     if (!unit[c.unit_id]) return;
     var p = pend[c.pendaftaran_id]; if (!p || STATUS_TUTUP.indexOf(p.status) >= 0) return;
-    var a = ak[p.angkatan_id]; if (!a) return;
+    var a = ak[p.angkatan_id]; if (!a || pilihVersi_(dasar, versi, p.angkatan_id) !== paket) return;
     var per = periode_(p, a, aturan_(kls[p.kelas_id]));
     if (per && kini <= per.tolMs) { nama[a.nama] = 1; n++; }
   });
@@ -3167,7 +3190,7 @@ function papanKuis_(p, unitId) {
 AKSI.kuisMulai = function (d, saya) {
   var t = kuisKonteks_(d.id, saya);
   wajibTerbuka_(t.x);
-  var soal = paket_(t.x.u.paket_soal_id || t.x.id);
+  var soal = paket_(paketPeserta_(t.x.u, t.p));
   if (!soal.length) throw Galat('Soal kuis belum disiapkan. Mohon tunggu, insyaallah segera.');
   var ke = baca_('KuisSkor').filter(function (r) { return r.pendaftaran_id === t.p.id && r.unit_id === t.x.id; }).length + 1;
   var token = Utilities.getUuid().replace(/-/g, '');
@@ -3180,7 +3203,7 @@ AKSI.kuisKirim = function (d, saya) {
   var c = CacheService.getScriptCache(), raw = c.get('kz_' + d.percobaanId);
   if (!raw) throw Galat('Sesi kuis kedaluwarsa. Main lagi dari awal.');
   var info = JSON.parse(raw); if (info.akun !== saya.id) throw Galat('Sesi kuis tidak cocok.');
-  var t = kuisKonteks_(info.id, saya), soal = paket_(t.x.u.paket_soal_id || t.x.id), batas = (+t.st.aturan.detik_kuis || 0) * 1000;
+  var t = kuisKonteks_(info.id, saya), soal = paket_(paketPeserta_(t.x.u, t.p)), batas = (+t.st.aturan.detik_kuis || 0) * 1000;
   var jaw = {}; (Array.isArray(d.jawaban) ? d.jawaban : []).forEach(function (j) { if (j && j.soalId) jaw[j.soalId] = j; });
   var skor = 0, benar = 0;
   soal.forEach(function (s) {
@@ -3202,7 +3225,7 @@ AKSI.kuisPapan = function (d, saya) {
 };
 AKSI.kuisInfo = function (d, saya) {
   var t = kuisKonteks_(d.id, saya), papan = papanKuis_(t.p, t.x.id), s = papan.filter(function (b) { return b.saya; })[0];
-  return { judul: t.x.judul || t.x.nama, waktuSoal: +t.st.aturan.detik_kuis || 0, jumlahSoal: paket_(t.x.u.paket_soal_id || t.x.id).length, rekor: s ? s.skor : null, peringkat: s ? s.peringkat : null, percobaan: s ? s.percobaan : 0, pemain: papan.length };
+  return { judul: t.x.judul || t.x.nama, waktuSoal: +t.st.aturan.detik_kuis || 0, jumlahSoal: paket_(paketPeserta_(t.x.u, t.p)).length, rekor: s ? s.skor : null, peringkat: s ? s.peringkat : null, percobaan: s ? s.percobaan : 0, pemain: papan.length };
 };
 
 /* ================= peserta & alumni (lintas kelas dan angkatan) ================= */

@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.59.0**, tampilan `khobar-online-1.71.0` (24 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.60.0**, tampilan `khobar-online-1.71.0` (24 Des 2026). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -20,6 +20,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 1 Jan 2027, Claude (claude.ai) — **Versi soal per angkatan** (Ustadz minta soal disesuaikan untuk Angkatan 2, sementara Angkatan 1 masih toleransi sampai 6 Feb 2027). Jawaban disimpan per nomor soal, jadi paket yang sedang dipakai tidak boleh diganti. Kini revisi ditulis sebagai paket baru di tab Soal dengan akhiran `@A<nomor>`, mis. `PIS-TH01@A02` = dipakai Angkatan 2 dan seterusnya; Angkatan 1 tetap `PIS-TH01`. Kolom `paket_soal_id` di tab Unit tidak diubah. Server: `versiPaket_`, `pilihVersi_`, `paketAngkatan_`, `paketPeserta_`; penguncian dan nilai ulang isian mengikuti versi; editor soal admin membuka versi terbaru. Isi revisi (7 paket: TH01–05, TP1, KL1) dikirim ke Ustadz sebagai skrip terpisah karena memuat kunci jawaban, **jangan ditaruh di repo**. **Kode.gs perlu dipasang ulang: ya, 1.60.0**; tampilan tidak berubah (1.71.0). Uji: `uji25` (13) dan uji 1–24 sama dengan sebelumnya.
 
 - 24 Des 2026, Claude (claude.ai) — **Nomor beda dengan di grup: tombol tindakan** (diminta Ustadz). `lembarNomorGrup` di `sumber/admin-v2.js`: per peserta ada 1) WA ke nomor di grup, minta keluar; 2) WA ke nomor terdaftar berisi tautan grup ikhwan/akhawat (lewat email bila nomornya ditandai tidak aktif); 3) Tandai selesai → server `adminWaGrupSelesai` mengosongkan `wa_grup`, mention kembali memakai nomor terdaftar. Tanda "sudah dibuka" hanya di HP itu. Tampilan `khobar-online-1.71.0`. **Kode.gs perlu dipasang ulang: ya, 1.59.0** (tanpa itu hanya "Tandai selesai" yang belum bisa). Uji: `e2e52` (14), e2e 39, 41, 42, 48, 51, uji 18, 19, 23, 24 lulus.
 
