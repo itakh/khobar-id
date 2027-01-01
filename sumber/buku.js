@@ -403,7 +403,7 @@ function tempelPromoBuku(el) {
 var UKURAN_LABEL = { 8: { k: 2, b: 4, f: 13 }, 4: { k: 2, b: 2, f: 17 }, 10: { k: 2, b: 5, f: 11.5 } };
 function alamatRapi(t) { return String(t || '').split(/\r?\n/).map(function (b) { return b.replace(/\s+/g, ' ').trim(); }).filter(Boolean).join('\n'); }
 function pengirimLabel(a) {
-  var o = {}; try { o = JSON.parse(localStorage.getItem('kho_pengirim') || '{}') || {}; } catch (e) {}
+  var o = {}; try { o = JSON.parse(localStorage.getItem('kho_pengirim2') || '{}') || {}; } catch (e) {}
   return { nama: o.nama || 'KHOBAR', wa: o.wa || (S.boot && S.boot.kontakWa ? fWa(wa62(S.boot.kontakWa)) : ''), alamat: o.alamat !== undefined ? o.alamat : a.ambilAlamat || '' };
 }
 function lembarLabel(semua, a) {
@@ -435,7 +435,7 @@ function lembarLabel(semua, a) {
       l.$('[data-lb-semua]').onclick = function () { var n = pilih().length; cek.forEach(function (c) { c.checked = !n; }); segar(); };
       l.$('[data-cetak]').onclick = function () {
         var v = nilaiForm(l.$('form')), ids = pilih().map(function (c) { return c.dataset.lb; }), kirim = { nama: v.nama || 'KHOBAR', wa: v.wa || '', alamat: alamatRapi(v.alamat) };
-        try { localStorage.setItem('kho_pengirim', JSON.stringify(kirim)); } catch (e) {}
+        try { localStorage.setItem('kho_pengirim2', JSON.stringify({ nama: kirim.nama, wa: kirim.wa, alamat: kirim.alamat === alamatRapi(a.ambilAlamat || '') ? undefined : kirim.alamat })); localStorage.removeItem('kho_pengirim'); } catch (e) {}
         bukaLabel(list.filter(function (x) { return ids.indexOf(x.id) >= 0; }), kirim, +v.ukuran || 8);
       };
     } });
