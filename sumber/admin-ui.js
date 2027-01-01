@@ -301,7 +301,7 @@ function tindakanAkunAdm(a) {
   document.addEventListener('click', function (e) {
     if (!S.boot || !isAdmin() || !e.target.closest) return;
     var el = e.target.closest('[data-p],[data-akun],[data-dash],[data-u],[data-ln],[data-tindak],[data-ke-ak],.adm-pil-aksi button,.adm-baris,.btn');
-    if (!el || el.closest('#ujian') || e.target.closest('.pl-cek,summary')) return; /* centang & lipatan boleh diketuk berulang */
+    if (!el || el.closest('#ujian') || e.target.closest('.pl-cek,summary,[data-bebas]')) return; /* centang & lipatan boleh diketuk berulang */
     if (kunci === el) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     lepas(); kunci = el; el.classList.add('adm-tunggu'); t = setTimeout(lepas, 8000);
   }, true);
