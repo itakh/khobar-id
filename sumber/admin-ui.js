@@ -2,6 +2,7 @@
 /* ================= tampilan admin baru · tahap 1 (usulan desain 6 Des 2026, docs/desain-admin) =================
    Menu admin: Beranda · Kelas · Peserta · Lainnya. Testimoni dan Pengaturan pindah ke dalam "Lainnya".
    Tahap berikut (lihat docs/desain-admin/README.md): menu Angkatan terpisah + Beranda "hari ini". */
+IK.angkatan = '<path d="M12 5 2.5 9.5 12 14l9.5-4.5Z"/><path d="M6.5 11.5V16c1.5 1.7 3.4 2.5 5.5 2.5s4-.8 5.5-2.5v-4.5"/><path d="M21.5 9.5V15"/>'; /* toga */
 IK.grup = IK.grup || '<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.6-3 3-5 6-5s5.4 2 6 5"/><path d="M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14.6c1.8.7 3 2.4 3.5 4.9"/>';
 IK.luar = IK.luar || '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>';
 IK.kanan = IK.kanan || '<path d="m9 6 6 6-6 6"/>';
@@ -74,7 +75,7 @@ menuSaya = (function (asli) {
   return function () {
     var m = asli(); if (!isAdmin()) return m;
     m[0] = { id: 'beranda', t: 'Beranda', i: 'home' };
-    m.splice(1, 0, { id: 'daftarAk', t: 'Angkatan', i: 'grafik' });
+    m.splice(1, 0, { id: 'daftarAk', t: 'Angkatan', i: 'angkatan' });
     return m;
   };
 })(menuSaya);
@@ -98,7 +99,7 @@ function kartuAngkatanAdm(a, d) {
     '<span><i class="titik ' + warnaTitik + '"></i>' + h(teksDaftar) + '</span>' +
     (a.jumlah && (a.grupIkhwan || a.grupAkhawat) && a.fase !== 'selesai' ? '<span>' + a.diGrup + '/' + a.jumlah + ' hadir di grup</span>' : '') + '</div>' +
     (pct !== null ? '<div class="adm-bar-kuota' + (penuh ? ' penuh' : '') + '"><i style="width:' + pct + '%"></i></div>' : '') +
-    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn btn-utama btn-kecil" data-dash="' + a.id + '">' + ik('grafik', 'mini') + 'Buka angkatan</button><button class="btn btn-garis btn-kecil" data-ubah-ak="' + a.id + '">' + ik('pensil', 'mini') + 'Ubah</button>' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn btn-utama btn-kecil" data-dash="' + a.id + '">' + ik('angkatan', 'mini') + 'Buka angkatan</button><button class="btn btn-garis btn-kecil" data-ubah-ak="' + a.id + '">' + ik('pensil', 'mini') + 'Ubah</button>' +
     '<button class="btn btn-garis btn-kecil btn-ikon-k" data-lain-ak="' + a.id + '" aria-label="Tindakan lain">' + ik('lain', 'mini') + '</button>' +
     (penuh && d.antre ? '<button class="btn-teks-kecil" style="margin-left:auto" data-lihat-antre>' + d.antre + ' di daftar tunggu ›</button>' : '') + '</div></div>';
 }

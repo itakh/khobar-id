@@ -251,7 +251,7 @@ function muatBoot() {
 }
 function isAdmin() { return !!(S.boot && S.boot.saya && S.boot.saya.admin); }
 function menuSaya() {
-  if (isAdmin()) return [{ id: 'beranda', t: 'Angkatan', i: 'grafik' }, { id: 'kelas', t: 'Kelas & Materi', i: 'buku', pendek: 'Kelas' }, { id: 'peserta', t: 'Peserta & Alumni', i: 'kartu', pendek: 'Peserta' }, { id: 'testimoni', t: 'Testimoni', i: 'bintang' }, { id: 'sertifikat', t: 'Pengaturan', i: 'gir' }];
+  if (isAdmin()) return [{ id: 'beranda', t: 'Angkatan', i: 'angkatan' }, { id: 'kelas', t: 'Kelas & Materi', i: 'buku', pendek: 'Kelas' }, { id: 'peserta', t: 'Peserta & Alumni', i: 'kartu', pendek: 'Peserta' }, { id: 'testimoni', t: 'Testimoni', i: 'bintang' }, { id: 'sertifikat', t: 'Pengaturan', i: 'gir' }];
   return [{ id: 'beranda', t: 'Beranda', i: 'home' }, { id: 'unit', t: 'Materi & Tes', i: 'buku', pendek: 'Materi' }, { id: 'peringkat', t: 'Peringkat', i: 'piala' }, { id: 'riwayat', t: 'Riwayat & Nilai', i: 'bintang', pendek: 'Riwayat' }, { id: 'saya', t: 'Profil & Akun', i: 'kartu', pendek: 'Profil' }];
 }
 function buka(v) { catatView(v); S.view = v; render(); }
