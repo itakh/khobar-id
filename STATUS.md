@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.61.0**, tampilan `khobar-online-1.73.0` (2 Jan 2027). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.62.0**, tampilan `khobar-online-1.74.0` (2 Jan 2027). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -20,6 +20,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 2 Jan 2027, Claude (claude.ai) — **KHOBAR Plus** (target dibuka 4 Jan; keputusan Ustadz: Rp49.000 sekali bayar per angkatan; isi: materi lebih awal, PDF rangkuman/worksheet/kunci per bab, Google Meet; ada bab contoh gratis). Tampilan di `sumber/plus.js`, server di bagian "KHOBAR Plus" Kode.gs. **Tersembunyi total** sampai dinyalakan di Lainnya → KHOBAR Plus → Atur. Status di kolom Pendaftaran `plus_status` (''/menunggu/aktif/ditolak), bukti di tab Berkas kunci `plus_<pid>`. **Aturan**: untuk Plus aktif, semua unit `materi` terbuka selama fase aktif/toleransi; `kunciWaktu` tetap berisi jadwal asli (dipakai hitungan "tertinggal"); tes tetap mengikuti jadwal dan urutan; lencana Mubakkir/Istiqamah untuk bab yang disimak sebelum rilis dihitung dari waktu kirim tes hariannya supaya adil. PDF privat di satu folder Drive, bernama `PIS-01-rangkuman.pdf` dst., halaman A4, wajib punya celah `%KHOBARSLOTA` 180 byte berposisi kelipatan 3 (sama seperti induk ebook); nama peserta diisikan saat diunduh. **Isi worksheet dan kuncinya berbayar: jangan ditaruh di repo.** Pindah angkatan membawa Plus yang aktif. Tampilan `khobar-online-1.74.0`. **Kode.gs perlu dipasang ulang: ya, 1.62.0** (tanpa itu Plus tidak muncul, yang lain tetap jalan). Uji: `uji27` (32), `e2e55` (15), uji 1–26 sama dengan sebelumnya, e2e 40, 42, 44–54 lulus (49–52 memakai `server-ramai.js`).
 
 - 2 Jan 2027, Claude (claude.ai) — **Nomor resi J&T** (permintaan Ustadz). Pesanan buku → "Nomor resi & kabari pembeli" (`lembarResi` di `sumber/buku.js`): tempel daftar `SHF-0001 JX…` atau ketik per pesanan, simpan, lalu kabari satu per satu lewat WA. Pesan memuat resi, tautan resmi `https://jet.co.id/track`, dan 4 digit terakhir nomor pembeli (situs J&T memintanya). Foto resi tidak disimpan di sistem. **Server**: kolom baru PesananBuku `resi`, `resi_pada`, `resi_kabar` (dibuat otomatis); aksi `adminResiSimpan` (semua atau tidak sama sekali; resi kembar ditolak; lunas → dikirim) dan `adminResiKabar`. `resi` ditulis berawalan apostrof supaya tetap teks. Nilai bawaan `buku_ambil_alamat` dibetulkan menjadi Batujajar Barat. Tampilan `khobar-online-1.73.0`. **Kode.gs perlu dipasang ulang: ya, 1.61.0** (tanpa itu tombol resi memberi tahu untuk memasangnya). Uji: `uji26` (10), `e2e54` (7), uji 17, 21, 22, 25, e2e 40, 47, 48, 53 lulus.
 

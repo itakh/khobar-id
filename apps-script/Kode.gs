@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.61.0';
+var VERSI = '1.62.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -20,7 +20,7 @@ var TABEL = {
   Unit: ['id', 'kelas_id', 'urutan', 'tipe', 'hari_ke', 'pekan', 'bab', 'judul', 'audio_url', 'konten', 'paket_soal_id', 'wajib'],
   Soal: ['paket_soal_id', 'Tipe', 'Bab', 'Soal', 'A', 'B', 'C', 'D', 'E', 'F', 'Kunci', 'Pembahasan', 'Poin'],
   Angkatan: ['id', 'kelas_id', 'nama', 'tanggal_mulai', 'batas_normal', 'batas_toleransi', 'link_grup_ikhwan', 'link_grup_akhawat', 'status', 'kuota', 'kode_hadir', 'kuota_jk', 'kuota_l', 'kuota_p', 'daftar_buka', 'daftar_tutup'],
-  Pendaftaran: ['id', 'akun_id', 'angkatan_id', 'kelas_id', 'percobaan_ke', 'status', 'nilai_akhir', 'tanggal_daftar', 'tanggal_lulus', 'no_sertifikat', 'batas_khusus', 'bayar_status', 'bayar_catatan', 'uji', 'grup_pada', 'keluar_pada', 'keluar_grup', 'keluar_alasan', 'wa_grup'],
+  Pendaftaran: ['id', 'akun_id', 'angkatan_id', 'kelas_id', 'percobaan_ke', 'status', 'nilai_akhir', 'tanggal_daftar', 'tanggal_lulus', 'no_sertifikat', 'batas_khusus', 'bayar_status', 'bayar_catatan', 'uji', 'grup_pada', 'keluar_pada', 'keluar_grup', 'keluar_alasan', 'wa_grup', 'plus_status', 'plus_pada', 'plus_harga', 'plus_catatan'],
   Progres: ['pendaftaran_id', 'unit_id', 'selesai_pada', 'posisi_audio'],
   Percobaan: ['id', 'pendaftaran_id', 'unit_id', 'ke', 'nilai', 'jawaban_json', 'dikirim_pada', 'mulai_pada', 'durasi'],
   KuisSkor: ['id', 'pendaftaran_id', 'unit_id', 'skor', 'benar', 'jumlah', 'dimainkan_pada'],
@@ -916,8 +916,9 @@ function hitung_(p, opsi) {
   });
   var selesai = function (u) { return !u ? true : u.tipe === 'materi' ? !!(prog[u.id] && prog[u.id].selesai_pada) : !!(coba[u.id] && coba[u.id].length); };
 
+  var plus = plusAktif_(p) && (fase === 'aktif' || fase === 'toleransi');
   var hasil = units.map(function (u) {
-    var pem = isPemanasan_(u);
+    var pem = isPemanasan_(u), awal = plus && !pem && u.tipe === 'materi'; /* Plus: materi terbuka lebih awal, jadwal dan urutan tes tetap */
     var rilisTgl = pem ? (pm ? tglDariMs_(pm.bukaMs) : '') : (per ? tglHariKe_(per.mulai, Math.max(1, +u.hari_ke || 1), at.hari_aktif) : '');
     var rilisMs = pem ? (pm ? pm.bukaMs : 0) : (per ? msTgl_(rilisTgl, at.jam_rilis) : 0);
     var kurang = [];
@@ -931,6 +932,7 @@ function hitung_(p, opsi) {
       else if (t0 && !selesai(t0)) kurang.push('tes harian Bab ' + (+u.bab - 1));
     } else if (u.tipe === 'tes_harian') {
       var m1 = idx['materi|' + u.bab]; if (m1 && !selesai(m1)) kurang.push('materi Bab ' + u.bab);
+      else if (plus && +u.bab > 1) { var tl = idx['tes_harian|' + (+u.bab - 1)]; if (tl && !selesai(tl)) kurang.push('tes harian Bab ' + (+u.bab - 1)); } /* tanpa Plus sudah terjamin lewat urutan materi */
     } else if (u.tipe === 'tes_pekanan') {
       var bl = units.filter(function (x) { return !isPemanasan_(x) && x.tipe === 'tes_harian' && +x.pekan === +u.pekan && !selesai(x); }).map(function (x) { return x.bab; });
       if (bl.length) kurang.push('tes harian Bab ' + gabungKata_(bl));
@@ -938,12 +940,12 @@ function hitung_(p, opsi) {
       var pk = units.filter(function (x) { return !isPemanasan_(x) && x.tipe === 'tes_pekanan' && !selesai(x); }).map(function (x) { return x.pekan; });
       if (pk.length) kurang.push('tes pekanan ' + gabungKata_(pk));
     }
-    if (pratinjau) kurang = [];
+    if (pratinjau || awal) kurang = [];
     var kunciWaktu = pem ? (!pratinjau && (!pm || kini < pm.bukaMs || kini > pm.tutupMs)) : (!per || kini < rilisMs);
     var tes = TIPE_TES.indexOf(u.tipe) >= 0;
     var list = coba[u.id] || [], maks = tes && !pratinjau ? (+at.kesempatan[u.tipe] || 0) : 0;
     var terbaik = list.length ? Math.max.apply(null, list.map(function (c) { return +c.nilai || 0; })) : null;
-    var pesan = '', pesanProgres = kurang.length ? (u.tipe === 'tes_harian' ? 'Simak dulu ' : u.tipe === 'materi' && kurang[0].indexOf('materi') === 0 ? 'Selesaikan dulu ' : 'Kerjakan dulu ') + kurang.join('') + '.' : '';
+    var pesan = '', pesanProgres = kurang.length ? (u.tipe === 'tes_harian' && kurang[0].indexOf('materi') === 0 ? 'Simak dulu ' : u.tipe === 'materi' && kurang[0].indexOf('materi') === 0 ? 'Selesaikan dulu ' : 'Kerjakan dulu ') + kurang.join('') + '.' : '';
     if (tutupStatus) pesan = 'Pendaftaran ini sudah ditutup.';
     else if (fase === 'antre') pesan = 'Menunggu angkatan berikutnya dibuka.';
     else if (fase === 'bayar') pesan = p.bayar_status === 'menunggu' ? 'Menunggu verifikasi pembayaran oleh admin.' : 'Selesaikan pembayaran dulu, lalu kirim bukti transfer di Beranda.';
@@ -953,12 +955,12 @@ function hitung_(p, opsi) {
       if (pesanProgres) pesan += (pesan ? ' ' : '') + pesanProgres;
     } else if (fase === 'tutup') pesan = 'Masa angkatan sudah berakhir.';
     else {
-      if (kunciWaktu) pesan = namaUnit_(u) + ' terbuka ' + labelTgl_(rilisTgl, true).replace(/ \d{4}$/, '') + ', ' + labelJam_(rilisMs) + '.';
+      if (kunciWaktu && !awal) pesan = namaUnit_(u) + ' terbuka ' + labelTgl_(rilisTgl, true).replace(/ \d{4}$/, '') + ', ' + labelJam_(rilisMs) + '.';
       if (pesanProgres) pesan += (pesan ? ' ' : '') + pesanProgres;
     }
     var terbuka = pem
       ? (!tutupStatus && fase !== 'antre' && fase !== 'bayar' && !kunciWaktu && !kurang.length)
-      : (!tutupStatus && (fase === 'aktif' || fase === 'toleransi') && !kunciWaktu && !kurang.length);
+      : (!tutupStatus && (fase === 'aktif' || fase === 'toleransi') && (!kunciWaktu || awal) && !kurang.length);
     return {
       u: u, id: u.id, tipe: u.tipe, pemanasan: pem, nama: namaUnit_(u), judul: u.judul || '', bab: u.bab, pekan: u.pekan, wajib: wajib_(u),
       rilis: rilisMs, rilisTgl: rilisTgl, kunciWaktu: kunciWaktu, kunciProgres: kurang.length > 0, terbuka: terbuka, pesan: pesan, pesanProgres: pesanProgres,
@@ -1001,7 +1003,7 @@ function hitung_(p, opsi) {
   });
   Object.keys(patch).forEach(function (x) { p[x] = patch[x]; });
 
-  return { p: p, kelas: k, aturan: at, angkatan: ak, periode: per, pemanasan: pm, fase: fase, units: hasil, nilaiAkhir: nilaiAkhir, rinci: rinci, status: status, semuaTes: semua,
+  return { p: p, kelas: k, aturan: at, angkatan: ak, periode: per, pemanasan: pm, fase: fase, plus: plus, units: hasil, nilaiAkhir: nilaiAkhir, rinci: rinci, status: status, semuaTes: semua,
     lencana: per && !p.uji ? lencana_(hasil, at, status) : [] };
 }
 
@@ -1020,11 +1022,14 @@ function lencana_(hasil, at, status) {
   var materi = hasil.filter(function (x) { return !x.pemanasan && x.tipe === 'materi' && x.wajib; }).sort(function (a, b) { return a.bab - b.bab; });
   var tes = hasil.filter(function (x) { return !x.pemanasan && x.wajib && TIPE_TES.indexOf(x.tipe) >= 0; });
   var tglWib = function (ms) { return tglDariMs_(ms); };
+  /* Peserta Plus bisa menyimak sebelum jadwal. Supaya lencana tetap adil, bab itu dihitung selesai saat tes hariannya dikirim. */
+  var tesBab = {}; tes.forEach(function (x) { if (x.tipe === 'tes_harian') tesBab[x.bab] = x.selesaiMs || 0; });
+  var saatSelesai = function (x) { return x.selesaiMs && x.rilis && x.selesaiMs < x.rilis && x.tipe === 'materi' ? tesBab[x.bab] || 0 : x.selesaiMs; };
   // mubakkir: materi selesai <= 3 jam setelah rilis
-  var awal = materi.filter(function (x) { return x.selesaiMs && x.rilis && x.selesaiMs - x.rilis <= 3 * 3600e3; }).length;
+  var awal = materi.filter(function (x) { var t = saatSelesai(x); return t && x.rilis && t - x.rilis <= 3 * 3600e3; }).length;
   // istiqamah: rantai bab yang selesai di hari rilisnya (berurutan menurut bab)
   var rantai = 0, terpanjang = 0;
-  materi.forEach(function (x) { if (x.selesaiMs && x.rilisTgl && tglWib(x.selesaiMs) === x.rilisTgl) { rantai++; terpanjang = Math.max(terpanjang, rantai); } else if (!x.kunciWaktu) rantai = 0; });
+  materi.forEach(function (x) { var t = saatSelesai(x); if (t && x.rilisTgl && tglWib(t) === x.rilisTgl) { rantai++; terpanjang = Math.max(terpanjang, rantai); } else if (!x.kunciWaktu) rantai = 0; });
   // tamam: pekan yang semua unit wajibnya selesai sebelum hari rilis terakhir pekan itu berakhir
   var pekan = {}; hasil.forEach(function (x) { if (!x.pemanasan && x.wajib && x.tipe !== 'ujian' && x.pekan) (pekan[x.pekan] = pekan[x.pekan] || []).push(x); });
   var tuntas = Object.keys(pekan).filter(function (pk) {
@@ -1063,7 +1068,8 @@ function ringkas_(st, saya) {
       kunciProgres: x.kunciProgres, pesan: x.pesan, pesanProgres: x.pesanProgres, fase: st.fase, durasi: TIPE_TES.indexOf(x.tipe) >= 0 && x.tipe !== 'kuis_latihan' ? +st.aturan.durasi[x.tipe] || 0 : 0, selesai: x.selesai, nilai: x.nilai, dikerjakan: x.dikerjakan, maks: x.maks, sisa: x.sisa, adaAudio: x.adaAudio };
   });
   var materi = units.filter(function (x) { return !x.pemanasan && x.tipe === 'materi'; });
-  var berikut = units.filter(function (x) { return !x.pemanasan && x.wajib && !x.selesai; })[0] || null;
+  var sisaU = units.filter(function (x) { return !x.pemanasan && x.wajib && !x.selesai; });
+  var berikut = (st.plus ? sisaU.filter(function (x) { return x.terbuka; })[0] : null) || sisaU[0] || null;
   var lencanaDef = LENCANA.map(function (l) { return { id: l.id, ar: l.ar, nama: l.nama, arti: l.arti, syarat: l.syarat }; });
   var pmUnits = units.filter(function (x) { return x.pemanasan; }), pm = st.pemanasan, pemanasanObj = null;
   if (pmUnits.length && pm && st.fase !== 'antre' && st.fase !== 'bayar') {
@@ -1094,6 +1100,7 @@ function ringkas_(st, saya) {
       tol: per.tol, tolMs: per.tolMs, tolLabel: labelTgl_(per.tol, true) } : null,
     progres: { materi: materi.filter(function (x) { return x.selesai; }).length, totalMateri: materi.length },
     berikut: berikut ? berikut.id : null,
+    plus: plusRingkas_(st),
     bayar: +st.kelas.biaya > 0 ? { biaya: +st.kelas.biaya, status: st.p.bayar_status || 'belum', catatan: st.p.bayar_catatan || '', rekening: st.fase === 'bayar' ? infoRekening_() : null } : null,
     units: units
   };
@@ -1510,7 +1517,7 @@ function barisPeserta_(p, akun) {
     tertinggal: berjalan && STATUS_IKUT.indexOf(st.status) >= 0 ? Math.max(0, babRilis - babSelesai.length) : 0,
     tinggalUjian: belum.length === 1 && belum[0].tipe === 'ujian', tesSelesai: tesWajib.length - belum.length, totalTes: tesWajib.length,
     batasKhusus: tgl_(p.batas_khusus), tanggalDaftar: +p.tanggal_daftar || 0, tanggalLulus: +p.tanggal_lulus || 0,
-    bayar: +st.kelas.biaya > 0 ? (p.bayar_status || 'belum') : '', bayarCatatan: p.bayar_catatan || '', saran: saranPengingat_(st, babRilis, babSelesai.length, p), babTerbuka: babRilis,
+    plus: String(p.plus_status || ''), bayar: +st.kelas.biaya > 0 ? (p.bayar_status || 'belum') : '', bayarCatatan: p.bayar_catatan || '', saran: saranPengingat_(st, babRilis, babSelesai.length, p), babTerbuka: babRilis,
     tesBerikut: (u.filter(function (x) { return x.wajib && TIPE_TES.indexOf(x.tipe) >= 0 && x.terbuka && !x.dikerjakan; })[0] || {}).nama || '',
     grupPada: grupPada_(p), grupManual: String(p.grup_pada || '').indexOf('m') === 0, waGrup: String(p.wa_grup || '').replace(/\D/g, ''),
     tesHarian: u.filter(function (x) { return x.tipe === 'tes_harian' && x.dikerjakan > 0; }).length,
@@ -1533,6 +1540,7 @@ AKSI.adminRingkas = function (d, saya) {
   var ps = pendNyata_();
   return {
     urlSheet: ss_().getUrl(), akun: baca_('Akun').filter(function (a) { return !isAdmin_(a); }).length,
+    plusMenunggu: ps.filter(function (p) { return p.plus_status === 'menunggu' && STATUS_TUTUP.indexOf(p.status) < 0; }).length,
     antre: ps.filter(function (p) { return !p.angkatan_id && STATUS_TUTUP.indexOf(p.status) < 0; }).length,
     kelas: baca_('Kelas').map(function (k) { return { id: k.id, nama: k.nama, kode: k.kode }; }),
     angkatan: baca_('Angkatan').map(function (ak) {
@@ -2013,6 +2021,7 @@ adminAksi_('adminPindah', function (d) {
     if (!p.angkatan_id) { ubah_('Pendaftaran', p, { angkatan_id: ak.id }); return { pid: p.id, kelas: p.kelas_id }; }
     ubah_('Pendaftaran', p, { status: 'dipindah' });
     var baru = { id: idBaru_('P'), akun_id: p.akun_id, angkatan_id: ak.id, kelas_id: p.kelas_id, percobaan_ke: p.percobaan_ke, status: 'menunggu', nilai_akhir: '', tanggal_daftar: Date.now() };
+    if (plusAktif_(p)) ['plus_status', 'plus_pada', 'plus_harga'].forEach(function (x) { baru[x] = p[x]; }); /* Plus yang sudah dibayar ikut pindah */
     tambah_('Pendaftaran', baru);
     return { pid: baru.id, kelas: p.kelas_id };
   });
@@ -2929,16 +2938,20 @@ function b64Teks_(t) { return Utilities.base64Encode(t); }
 function isiEbook_(idBerkas, nama, no) {
   var s;
   try { s = Utilities.base64Encode(DriveApp.getFileById(idBerkas).getBlob().getBytes()); } catch (e) { console.error('ebook', e); throw Galat('PDF induk ebook tidak bisa dibuka. Mohon hubungi admin KHOBAR.'); }
-  var nm = namaEbook_(nama), kiri = 'Ebook ini milik: ' + (nm ? nm + '  ' : ''), kanan = '  ' + no, lebar = lebarTeks_(kiri + kanan, 6.5) + 278 * 6.5 / 1000;
+  return isiCelah_(s, 'Ebook ini milik: ', nama, no, 419.53, true);
+}
+/** Isi celah watermark pada PDF (teks base64). lebarHal = lebar halaman dalam pt; wajibB = PDF juga harus punya celah kode tersembunyi. */
+function isiCelah_(s, awalan, nama, no, lebarHal, wajibB) {
+  var nm = namaEbook_(nama), kiri = awalan + (nm ? nm + '  ' : ''), kanan = '  ' + no, lebar = lebarTeks_(kiri + kanan, 6.5) + 278 * 6.5 / 1000;
   var aman = function (t) { return t.replace(/([\\()])/g, '\\$1'); };
-  var a = '1 0 0 1 ' + ((419.53 - lebar) / 2).toFixed(2) + ' 11 Tm (' + aman(kiri) + '\\267' + aman(kanan) + ') Tj';
+  var a = '1 0 0 1 ' + ((lebarHal - lebar) / 2).toFixed(2) + ' 11 Tm (' + aman(kiri) + '\\267' + aman(kanan) + ') Tj';
   var isi = function (tanda, panjang, teks) {
     var cari = b64Teks_(tanda), ganti = b64Teks_(genap_(teks, panjang)), P = panjang / 3 * 4, i = 0, n = 0, bag = [], dari = 0;
     while ((i = s.indexOf(cari, i)) >= 0) { if (i % 4) { i++; continue; } bag.push(s.slice(dari, i), ganti); dari = i = i + P; n++; }
     bag.push(s.slice(dari)); s = bag.join('');
     return n;
   };
-  if (!isi(CELAH_A, PANJANG_A, a) || !isi(CELAH_B, PANJANG_B, no)) throw Galat('PDF induk ebook belum disiapkan untuk watermark.');
+  if (!isi(CELAH_A, PANJANG_A, a) || (wajibB && !isi(CELAH_B, PANJANG_B, no))) throw Galat(wajibB ? 'PDF induk ebook belum disiapkan untuk watermark.' : 'PDF ini belum disiapkan untuk tanda nama.');
   return s;
 }
 function batasEbook_(x) { var m = +x.ebook_mulai || +x.lunas_pada || 0; return m ? m + EBOOK_HARI * 864e5 : 0; }
@@ -3013,6 +3026,122 @@ adminAksi_('adminBayar', function (d) {
     else { if (!teks_(d.catatan)) throw Galat('Tulis alasan penolakan agar peserta tahu yang harus diperbaiki.'); ubah_('Pendaftaran', p, { bayar_status: 'ditolak', bayar_catatan: teks_(d.catatan) }); }
     return true;
   });
+});
+/* ================= KHOBAR Plus (2 Jan 2027) =================
+   Tambahan berbayar OPSIONAL di kelas gratis, sekali bayar per pendaftaran (per angkatan). Kelas, tes, dan sertifikat tetap gratis.
+   Isi: materi terbuka lebih awal (jadwal tes tetap), PDF per bab bertanda nama (rangkuman, worksheet, kunci), dan Google Meet.
+   Kolom Pendaftaran.plus_status: '' | menunggu | aktif | ditolak. Bukti transfer di tab Berkas, kunci 'plus_<pid>'.
+   PDF disimpan PRIVAT di satu folder Drive (jangan di repo), bernama <KODE KELAS>-<bab 2 angka>-<rangkuman|worksheet|kunci>.pdf. */
+var PLUS_BAWAAN = { plus_aktif: '0', plus_harga: '49000', plus_folder: '', plus_sampel: '1', plus_meet_link: '', plus_meet_jadwal: '' };
+var JENIS_PLUS = ['rangkuman', 'worksheet', 'kunci'];
+function plusAktif_(p) { return p.plus_status === 'aktif'; }
+function plusAtur_() {
+  var p = pengaturan_(), o = {}; Object.keys(PLUS_BAWAAN).forEach(function (k) { o[k] = p[k] !== undefined ? p[k] : PLUS_BAWAAN[k]; });
+  return { aktif: String(o.plus_aktif) === '1', harga: +o.plus_harga || 0, folder: String(o.plus_folder || ''), meetLink: String(o.plus_meet_link || ''), meetJadwal: String(o.plus_meet_jadwal || ''),
+    sampel: String(o.plus_sampel || '').split(/[^0-9]+/).filter(Boolean).map(Number) };
+}
+/** Boleh melihat penawaran dan membayar: kelas gratis, bukan akun uji, angkatan belum tutup, masih ikut atau sudah lulus. */
+function plusBoleh_(st) { return !(+st.kelas.biaya > 0) && !st.p.uji && !!st.angkatan && ['menunggu', 'aktif', 'toleransi'].indexOf(st.fase) >= 0 && STATUS_IKUT.concat('lulus').indexOf(st.status) >= 0; }
+function plusRingkas_(st) {
+  var a = plusAtur_(), s = String(st.p.plus_status || '');
+  if (!plusBoleh_(st) || (!s && !a.aktif)) return null;
+  return { status: s, harga: a.harga };
+}
+function idFolder_(s) { s = String(s || '').trim(); var m = s.match(/folders\/([\w-]{15,})/) || s.match(/[?&]id=([\w-]{15,})/) || s.match(/^([\w-]{15,})$/); return m ? m[1] : ''; }
+/** Daftar PDF di folder Plus: [{ kode, bab, jenis, id }]. Disimpan sementara 10 menit. */
+function berkasPlus_(folder, segar) {
+  var id = idFolder_(folder); if (!id) return [];
+  var c = segar ? null : cacheAmbil_('plf_' + id); if (c) return c;
+  var out = [], it;
+  try { it = DriveApp.getFolderById(id).getFiles(); } catch (e) { throw Galat('Folder PDF Plus tidak bisa dibuka. Periksa tautannya.'); }
+  while (it.hasNext()) {
+    var f = it.next(), m = String(f.getName()).match(/^([A-Z0-9]+)-(\d{2})-(rangkuman|worksheet|kunci)\.pdf$/i);
+    if (m) out.push({ kode: m[1].toUpperCase(), bab: +m[2], jenis: m[3].toLowerCase(), id: f.getId() });
+  }
+  cacheTaruh_('plf_' + id, out);
+  return out;
+}
+function pdfPlus_(id) {
+  var s = cacheAmbil_('plb_' + id); if (s) return s;
+  try { s = Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()); } catch (e) { console.error('plus', e); throw Galat('PDF ini belum bisa dibuka. Mohon kabari admin KHOBAR.'); }
+  cacheTaruh_('plb_' + id, s);
+  return s;
+}
+AKSI.plusInfo = function (d, saya) {
+  var st = hitung_(pendaftaranSaya_(saya, d.pid), { tanpaSimpan: true }), a = plusAtur_(), s = String(st.p.plus_status || '');
+  if (!plusRingkas_(st)) throw Galat('KHOBAR Plus belum dibuka.');
+  var aktif = s === 'aktif', judul = {}, bab = {}, berkas = [];
+  st.units.forEach(function (x) { if (x.tipe === 'materi' && !x.pemanasan) judul[x.bab] = x.judul && x.judul !== x.nama ? x.judul : ''; });
+  try { berkas = berkasPlus_(a.folder); } catch (e) { console.error('plus', e); }
+  berkas.forEach(function (f) { if (f.kode === String(st.kelas.kode).toUpperCase()) (bab[f.bab] = bab[f.bab] || {})[f.jenis] = 1; });
+  return { status: s, harga: a.harga, catatan: s === 'ditolak' ? String(st.p.plus_catatan || '') : '', totalBab: Object.keys(judul).length,
+    rekening: aktif ? null : AKSI.rekening(), meet: { jadwal: a.meetJadwal, link: aktif ? a.meetLink : '' },
+    bab: Object.keys(bab).map(Number).sort(function (x, y) { return x - y; }).map(function (n) { return { bab: n, judul: judul[n] || '', jenis: JENIS_PLUS.filter(function (j) { return bab[n][j]; }), sampel: a.sampel.indexOf(n) >= 0 }; }) };
+};
+AKSI.plusKirim = function (d, saya) {
+  var data = String(d.data || '');
+  if (!/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(data)) throw Galat('Pilih foto atau tangkapan layar bukti transfer.');
+  if (data.length > 900000) throw Galat('Gambar terlalu besar.');
+  return kunciTulis_(function () {
+    var p = pendaftaranSaya_(saya, d.pid), a = plusAtur_();
+    if (plusAktif_(p)) throw Galat('Plus Anda sudah aktif.');
+    if (!a.aktif || !plusBoleh_(hitung_(p, { tanpaSimpan: true }))) throw Galat('KHOBAR Plus sedang tidak dibuka.');
+    simpanBerkas_('plus_' + p.id, data);
+    ubah_('Pendaftaran', p, { plus_status: 'menunggu', plus_pada: Date.now(), plus_harga: a.harga, plus_catatan: teks_(d.catatan).slice(0, 300) });
+    return true;
+  });
+};
+/** Satu PDF bertanda nama. Bab sampel terbuka untuk semua peserta; bab lain hanya untuk Plus aktif. */
+AKSI.plusUnduh = function (d, saya) {
+  var st = hitung_(pendaftaranSaya_(saya, d.pid), { tanpaSimpan: true }), a = plusAtur_(), n = Math.floor(+d.bab), jenis = String(d.jenis || '');
+  if (!plusRingkas_(st)) throw Galat('KHOBAR Plus belum dibuka.');
+  var aktif = plusAktif_(st.p), sampel = a.sampel.indexOf(n) >= 0;
+  if (!aktif && !sampel) throw Galat('PDF bab ini khusus peserta Plus.', 'KUNCI');
+  var f = berkasPlus_(a.folder).filter(function (x) { return x.kode === String(st.kelas.kode).toUpperCase() && x.bab === n && x.jenis === jenis; })[0];
+  if (!f) throw Galat('PDF ini belum tersedia.');
+  return { nama: 'KHOBAR ' + st.kelas.kode + ' Bab ' + pad_(n) + ' ' + jenis.charAt(0).toUpperCase() + jenis.slice(1) + '.pdf',
+    b64: isiCelah_(pdfPlus_(f.id), aktif ? 'Milik peserta KHOBAR Plus: ' : 'Contoh gratis untuk: ', saya.nama, st.kelas.kode + ' ' + st.angkatan.nama, 595.28, false) };
+};
+adminAksi_('adminPlus', function () {
+  var akun = petaAkun_(), ak = {}, a = plusAtur_(), berkas = [], galat = '';
+  baca_('Angkatan').forEach(function (x) { ak[x.id] = x; });
+  try { berkas = berkasPlus_(a.folder, true); } catch (e) { galat = e.message; }
+  return { atur: a, berkas: berkas.map(function (f) { return { kode: f.kode, bab: f.bab, jenis: f.jenis }; }), galatFolder: galat,
+    daftar: pendNyata_().filter(function (p) { return p.plus_status; }).map(function (p) {
+      var x = akun[p.akun_id] || {};
+      return { pid: p.id, nama: x.nama || '(akun terhapus)', wa: String(x.no_wa || ''), jk: x.jenis_kelamin, kelas: p.kelas_id, angkatan: (ak[p.angkatan_id] || {}).nama || '', status: p.plus_status, statusKelas: p.status, pada: +p.plus_pada || 0, harga: +p.plus_harga || 0, catatan: p.plus_catatan || '' };
+    }).sort(function (x, y) { return y.pada - x.pada; }) };
+});
+adminAksi_('adminPlusBukti', function (d) { return { data: ambilBerkas_('plus_' + d.pid) }; });
+adminAksi_('adminPlusUbah', function (d) {
+  return kunciTulis_(function () {
+    var p = pendaftaranAdmin_(d.pid), ket = teks_(d.catatan).slice(0, 300);
+    if (d.ke === 'aktif') ubah_('Pendaftaran', p, { plus_status: 'aktif', plus_catatan: '' });
+    else if (d.ke === 'ditolak') { if (!ket) throw Galat('Tulis alasannya agar peserta tahu yang harus diperbaiki.'); ubah_('Pendaftaran', p, { plus_status: 'ditolak', plus_catatan: ket }); }
+    else throw Galat('Pilihan tidak dikenal.');
+    return true;
+  });
+});
+adminAksi_('adminPlusAtur', function (d) {
+  var o = {}, a = plusAtur_();
+  if (d.harga !== undefined) { var hr = +String(d.harga).replace(/\D/g, '') || 0; if (hr < 1000 || hr > 1e7) throw Galat('Harga belum benar.'); o.plus_harga = String(hr); }
+  if (d.folder !== undefined) { if (teks_(d.folder) && !idFolder_(d.folder)) throw Galat('Tautan folder Drive tidak dikenali.'); o.plus_folder = teks_(d.folder); }
+  if (d.sampel !== undefined) o.plus_sampel = teks_(d.sampel).slice(0, 40);
+  if (d.meetLink !== undefined) { if (teks_(d.meetLink) && !/^https:\/\//.test(teks_(d.meetLink))) throw Galat('Tautan Google Meet harus diawali https://'); o.plus_meet_link = teks_(d.meetLink).slice(0, 300); }
+  if (d.meetJadwal !== undefined) o.plus_meet_jadwal = teks_(d.meetJadwal).slice(0, 300);
+  if (d.aktif !== undefined) o.plus_aktif = d.aktif === true || String(d.aktif) === '1' ? '1' : '0';
+  /* Hanya boleh dibuka bila rekening ada dan semua PDF bab sampel terbaca dan punya celah tanda nama. */
+  if (o.plus_aktif === '1') {
+    var r = AKSI.rekening(); if (!r.no && !r.qris && !r.danaNo) throw Galat('Isi dulu rekening pembayaran di Pengaturan.');
+    var fs = berkasPlus_(o.plus_folder !== undefined ? o.plus_folder : a.folder, true), sm = o.plus_sampel !== undefined ? o.plus_sampel.split(/[^0-9]+/).filter(Boolean).map(Number) : a.sampel;
+    if (!fs.length) throw Galat('Belum ada PDF Plus di folder itu. Nama berkasnya harus seperti PIS-01-rangkuman.pdf.');
+    sm.forEach(function (n) { JENIS_PLUS.forEach(function (j) {
+      var f = fs.filter(function (x) { return x.bab === n && x.jenis === j; })[0]; if (!f) throw Galat('PDF contoh Bab ' + n + ' (' + j + ') belum ada di folder.');
+      isiCelah_(pdfPlus_(f.id), 'UJI ', 'UJI', 'UJI', 595.28, false);
+    }); });
+  }
+  kunciTulis_(function () { simpanPengaturan_(o); });
+  return plusAtur_();
 });
 /** Nama di testimoni publik sesuai pilihan peserta: lengkap / depan (nama depan + inisial) / inisial. */
 function namaTampil_(nama, pilih) {

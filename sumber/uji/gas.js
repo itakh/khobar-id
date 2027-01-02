@@ -41,7 +41,9 @@ function buat(opsi = {}) {
     CacheService: { getScriptCache: () => C },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ t, setMimeType() { return this; } }) },
-    DriveApp: { getFileById: id => ({ getBlob: () => ({ getBytes: () => Buffer.from('AUDIO-' + id), getContentType: () => 'audio/mpeg' }) }) },
+    DriveApp: { getFileById: id => ({ getBlob: () => ({ getBytes: () => Buffer.from(String(id).startsWith('PLUS:') ? 'PDF' + '%KHOBARSLOTA'.padEnd(180) + 'AKHIR' + id : 'AUDIO-' + id), getContentType: () => 'audio/mpeg' }) }),
+      /* tiruan folder PDF Plus: opsi.folder = ['PIS-01-rangkuman.pdf', …]; isinya PDF palsu bercelah tanda nama */
+      getFolderById: id => { if (id !== 'FOLDERPLUS1234567') throw new Error('tidak ada'); const fs = (opsi.folder || []).slice(); return { getFiles: () => ({ hasNext: () => fs.length > 0, next: () => { const n = fs.shift(); return { getName: () => n, getId: () => 'PLUS:' + n }; } }) }; } },
     Utilities: {
       getUuid: () => crypto.randomUUID(), formatDate: fmt,
       computeDigest: (alg, t) => Array.from(crypto.createHash('sha256').update(t, 'utf8').digest()),
