@@ -2,7 +2,7 @@
 /* ================= KHOBAR Plus (2 Jan 2027) =================
    Tambahan berbayar opsional di kelas gratis. Server: plusInfo, plusKirim, plusUnduh, adminPlus, adminPlusBukti, adminPlusUbah, adminPlusAtur.
    Peserta: d.plus = null (belum dibuka / server lama) | { status: ''|menunggu|aktif|ditolak, harga }. Selama null, tidak ada yang tampil. */
-IK.plus = '<path d="M7 5h10l4 5-9 10L3 10Z"/><path d="M3 10h18"/>'; /* permata: sengaja beda dari bintang testimoni */
+IK.plus = '<path d="m4 8 4 3.5L12 5l4 6.5L20 8l-1.5 9.5h-13Z"/>'; /* mahkota: pilihan Ustadz, sengaja beda dari bintang testimoni */
 var NAMA_JENIS = { rangkuman: 'Rangkuman', worksheet: 'Worksheet', kunci: 'Kunci worksheet' };
 var KET_KUNCI = 'Kunci worksheet hanya berisi jawaban worksheet, <b>bukan</b> jawaban tes harian, tes pekanan, atau ujian akhir.';
 var LABEL_PLUS = { menunggu: ['Menunggu verifikasi', 'aksen'], aktif: ['Aktif', 'hijau'], ditolak: ['Bukti ditolak', 'merah'] };
