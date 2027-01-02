@@ -4976,7 +4976,7 @@ cetakSertifikatSaya = (function (asli) {
 })(cetakSertifikatSaya);
 
 /* ================= catatan otomatis (log berkelompok, hemat beban server) ================= */
-var VERSI_TAMPILAN = '1.75.0'; /* diisi bangun.py dari CACHE di sw.js */
+var VERSI_TAMPILAN = '1.75.1'; /* diisi bangun.py dari CACHE di sw.js */
 var KUNCI_LOG = 'kho_log_q';
 var LOG_MAKS = 50;
 
@@ -8272,7 +8272,7 @@ function isiTawaranPlus(d, p) {
       tanya('Apakah Plus memengaruhi nilai?', 'Tidak. Soal, jumlah kesempatan, syarat lulus, dan aturan masa percobaan sama untuk semua peserta.') +
       tanya('Berlaku sampai kapan?', 'Sampai kelas ' + h(d.angkatan.nama) + ' ditutup' + (d.periode ? ', ' + h(d.periode.tolLabel) : '') + '. PDF yang sudah Anda unduh tetap bisa dipakai setelahnya.') +
       tanya('Saya sudah membeli buku atau ebook. Apakah otomatis mendapat Plus?', 'Tidak. Plus, buku, dan ebook adalah tiga hal yang terpisah. Pembeli buku atau ebook diperlakukan sama dengan peserta lainnya.') +
-      tanya('Apakah ada kunci jawaban tes?', 'Tidak ada. Tes dikerjakan sendiri oleh semua peserta, baik Plus maupun bukan. Kunci yang ada hanya untuk mencocokkan worksheet.') +
+      tanya('Apakah Plus mendapat kunci jawaban tes?', 'Tidak. Kunci yang diberikan hanya untuk mencocokkan worksheet. Tes dikerjakan sendiri, dan pembahasannya terbuka di aplikasi setelah kedua kesempatan dipakai. Ini berlaku sama untuk semua peserta.') +
       tanya('Apakah PDF boleh dibagikan?', 'Mohon dipakai sendiri. Setiap PDF memuat nama pemiliknya.') + '</div>' +
     '<div id="plus-bayar" class="plus-bayar"><b>Cara mengambil Plus</b><p class="hint">1. Transfer ' + rupiah(p.harga) + ' ke salah satu rekening di bawah.<br>2. Kirim foto bukti transfernya di sini.<br>3. Plus aktif setelah admin memeriksanya.</p>' +
       htmlDonasiMetode(p.rekening || {}) + '<div class="field" style="margin-top:12px"><label>Bukti transfer</label><input type="file" accept="image/*" id="in-plus" class="input"></div>' +
