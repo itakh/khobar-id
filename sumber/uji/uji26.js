@@ -1,0 +1,20 @@
+// Uji nomor resi (Kode.gs 1.61.0). Jalankan: node uji/uji26.js
+const buat = require('./gas');
+const W = (s, j) => Date.parse(s + 'T' + (j || '08:00') + ':00+07:00'), ok = (c, m) => { console.log((c ? 'OK   ' : 'SALAH') + ' ' + m); if (!c) process.exitCode = 1; };
+const g = buat({ kini: W('2026-12-24') }); g.ctx.siapkanSheet(); g.api('setup', { nama: 'Admin', wa: '0811111111', password: 'rahasia', ulang: 'rahasia' });
+const TA = g.api('login', { wa: '0811111111', password: 'rahasia' }).data.token, A = (a, d) => { g.ctx.MEMO = {}; return g.api(a, d, TA); };
+const pesan = (i, o) => g.api('bukuPesan', Object.assign({ nama: 'Pembeli ' + i, wa: '08120000000' + i, alamat: 'Jl. Contoh No. 1, Batujajar, Bandung Barat', jumlah: 1 }, o)).data.id;
+const a = pesan(1), b = pesan(2), c = pesan(3, { ambil: true }), e = pesan(4);
+[a, b].forEach(id => A('adminPesananUbah', { id, ongkir: 10000, status: 'lunas' })); A('adminPesananUbah', { id: c, status: 'lunas' });
+const lihat = id => A('adminPesananBuku', {}).data.pesanan.find(x => x.id === id);
+let r = A('adminResiSimpan', { isi: [{ id: a, resi: 'jx 1234567890' }, { id: b, resi: '1234567890123' }] });
+ok(r.ok && lihat(a).resi === 'JX1234567890' && lihat(b).resi === '1234567890123', 'dua resi tersimpan; angka 13 digit tetap utuh');
+ok(lihat(a).status === 'dikirim' && lihat(a).dikirimPada > 0 && lihat(a).total === 92000, 'status dikirim, total tidak berubah');
+A('adminPesananUbah', { id: b, catatanAdmin: 'cek' }); ok(lihat(b).resi === '1234567890123', 'resi utuh setelah data lain diubah');
+ok(!A('adminResiSimpan', { isi: [{ id: a, resi: 'JX9999999999' }, { id: b, resi: 'JX9999999999' }] }).ok && lihat(a).resi === 'JX1234567890', 'resi kembar ditolak, tidak ada yang berubah');
+ok(!A('adminResiSimpan', { isi: [{ id: b, resi: 'JX1234567890' }] }).ok, 'resi milik pesanan lain ditolak');
+ok(!A('adminResiSimpan', { isi: [{ id: c, resi: 'JX1111111111' }] }).ok && !A('adminResiSimpan', { isi: [{ id: e, resi: 'JX1111111111' }] }).ok && !A('adminResiSimpan', { isi: [{ id: a, resi: 'abc' }] }).ok, 'ambil sendiri, belum lunas, dan format salah ditolak');
+ok(A('adminResiKabar', { id: a }).data.resiKabar > 0 && !A('adminResiKabar', { id: c }).ok, 'kabar tercatat');
+A('adminResiSimpan', { isi: [{ id: a, resi: 'JX1234567899' }] }); ok(lihat(a).resi === 'JX1234567899' && !lihat(a).resiKabar, 'resi dibetulkan → tanda kabar hilang');
+A('adminResiSimpan', { isi: [{ id: a, resi: '' }] }); ok(lihat(a).resi === '', 'resi bisa dihapus');
+ok(!g.api('adminResiSimpan', { isi: [{ id: b, resi: 'JX1' }] }).ok && !g.api('adminResiKabar', { id: b }).ok, 'bukan admin ditolak');

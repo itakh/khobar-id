@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.60.0';
+var VERSI = '1.61.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -33,7 +33,7 @@ var TABEL = {
   PesanKirim: ['angkatan_id', 'kunci', 'jk', 'waktu'],
   Log: ['waktu', 'id_akun', 'angkatan', 'unit', 'langkah', 'status', 'pesan', 'perangkat', 'versi_tampilan'],
   Kendala: ['waktu', 'id_akun', 'angkatan', 'pilihan', 'isian', 'perangkat'],
-  PesananBuku: ['id', 'no', 'waktu', 'nama', 'no_wa', 'alamat', 'jumlah', 'harga', 'ongkir', 'packing', 'total', 'cara_bayar', 'catatan', 'status', 'invoice_pada', 'lunas_pada', 'dikirim_pada', 'selesai_pada', 'catatan_admin', 'kirim', 'dibayar', 'produk', 'harga_ebook', 'setuju_pada', 'ebook_mulai', 'ebook_unduh', 'ebook_unduh_pada', 'gelombang'],
+  PesananBuku: ['id', 'no', 'waktu', 'nama', 'no_wa', 'alamat', 'jumlah', 'harga', 'ongkir', 'packing', 'total', 'cara_bayar', 'catatan', 'status', 'invoice_pada', 'lunas_pada', 'dikirim_pada', 'selesai_pada', 'catatan_admin', 'kirim', 'dibayar', 'produk', 'harga_ebook', 'setuju_pada', 'ebook_mulai', 'ebook_unduh', 'ebook_unduh_pada', 'gelombang', 'resi', 'resi_pada', 'resi_kabar'],
   Notif: ['token', 'akun_id', 'perangkat', 'dibuat_pada', 'terakhir', 'aktif']
 };
 /* Tabel yang jarang berubah: disimpan sementara di cache (dibersihkan otomatis saat Sheet diedit). */
@@ -370,6 +370,7 @@ function kepala_(nama) { lembar_(nama); return KEPALA[nama]; }
 var KOLOM_TEKS = ['no_wa'];
 /* Angka 1e12–1e13 (milidetik) ditulis sebagai tanggal supaya terbaca di Sheet, KECUALI kolom teks. */
 function tulisNilai_(v, kol) {
+  if (kol === 'resi') return v === '' ? '' : "'" + String(v).replace(/^'/, ''); /* resi bisa berupa angka panjang: apostrof = tetap teks */
   if (kol && KOLOM_TEKS.indexOf(kol) >= 0) return v === '' ? '' : String(v);
   return typeof v === 'number' && v > 1e12 && v < 1e13 ? new Date(v) : v;
 }
@@ -2694,7 +2695,7 @@ var BUKU_BAWAAN = { buku_judul: 'Pengantar Ilmu Sharaf · Edisi Lengkap', buku_h
   buku_ebook: '0', buku_ebook_harga: '49000', buku_ebook_promo: '39000', buku_ebook_promo_sampai: '2026-12-31', buku_ebook_tambah: '15000', buku_ebook_file: '',
   /* nomor gelombang PO yang sedang/terakhir dibuka; dicatat di tiap pesanan baru */
   buku_gelombang: '2',
-  buku_ambil: '1', buku_ambil_alamat: 'Kontrakan Al-Barkah, Kp. Sinarjaya, Ds. Batujajar Timur, Kec. Batujajar, Kab. Bandung Barat' };
+  buku_ambil: '1', buku_ambil_alamat: 'Kontrakan Al-Barkah, Kp. Sinarjaya, Ds. Batujajar Barat, Kec. Batujajar, Kab. Bandung Barat' };
 var STATUS_PESANAN = ['baru', 'invoice', 'lunas', 'dikirim', 'selesai', 'batal'];
 function tglAtur_(v) { var t = String(v || '').trim(); return /^\d{12,}$/.test(t) ? tglDariMs_(+t) : tgl_(t); }
 function bukuAtur_() {
@@ -2772,7 +2773,8 @@ function pesananPublik_(x) {
   return { id: x.id, no: x.no, waktu: +x.waktu || 0, nama: x.nama, wa: normalWa_(x.no_wa), alamat: x.alamat, jumlah: +x.jumlah || 0, harga: +x.harga || 0,
     ongkir: ongkir, packing: pk, subtotal: sub, total: total, dibayar: dibayar, kurang: total === null || !dibayar ? null : total - dibayar, caraBayar: x.cara_bayar, catatan: x.catatan, status: x.status || 'baru', ambil: x.kirim === 'ambil',
     produk: produk_(x), gelombang: gelombang_(x), hargaEbook: hE, unduh: +x.ebook_unduh || 0, unduhPada: +x.ebook_unduh_pada || 0, ebookBatas: produk_(x) === 'cetak' ? 0 : batasEbook_(x), unduhMaks: EBOOK_MAKS,
-    invoicePada: +x.invoice_pada || 0, lunasPada: +x.lunas_pada || 0, dikirimPada: +x.dikirim_pada || 0, selesaiPada: +x.selesai_pada || 0, catatanAdmin: x.catatan_admin || '' };
+    invoicePada: +x.invoice_pada || 0, lunasPada: +x.lunas_pada || 0, dikirimPada: +x.dikirim_pada || 0, selesaiPada: +x.selesai_pada || 0, catatanAdmin: x.catatan_admin || '',
+    resi: String(x.resi || '').replace(/^'/, ''), resiPada: +x.resi_pada || 0, resiKabar: +x.resi_kabar || 0 };
 }
 AKSI.adminPesananBuku = function (d, saya) {
   wajibAdmin_(saya);
@@ -2832,6 +2834,49 @@ AKSI.adminPesananUbah = function (d, saya) {
     var gab = {}; Object.keys(x).forEach(function (k) { gab[k] = x[k]; }); Object.keys(patch).forEach(function (k) { gab[k] = patch[k]; });
     if (gab.ongkir !== '' && gab.ongkir !== undefined && gab.ongkir !== null) patch.total = (+gab.jumlah) * (+gab.harga) + (+gab.harga_ebook || 0) + (+gab.ongkir) + (+gab.packing || 0);
     ubah_('PesananBuku', x, patch);
+    return pesananPublik_(x);
+  });
+};
+/** Simpan nomor resi beberapa pesanan sekaligus: { isi: [{ id, resi }] }. Semua diperiksa dulu; satu salah = tidak ada yang disimpan.
+    Resi kosong = dihapus. Pesanan lunas yang diberi resi otomatis berstatus "dikirim". */
+AKSI.adminResiSimpan = function (d, saya) {
+  wajibAdmin_(saya);
+  var isi = Array.isArray(d.isi) ? d.isi.slice(0, 300) : [];
+  if (!isi.length) throw Galat('Belum ada resi yang diisi.');
+  return kunciTulis_(function () {
+    var semua = baca_('PesananBuku', true), kini = Date.now(), peta = {}, baru = {}, pakai = {};
+    semua.forEach(function (x) { peta[x.id] = x; });
+    isi.forEach(function (o) {
+      var x = peta[o.id], r = String(o.resi || '').toUpperCase().replace(/[\s-]/g, '');
+      if (!x) throw Galat('Pesanan tidak ditemukan.');
+      if (r) {
+        if (!/^(?=.*\d)[A-Z0-9]{8,20}$/.test(r)) throw Galat('Resi ' + x.no + ' belum benar: ' + r.slice(0, 30));
+        if (produk_(x) === 'ebook' || x.kirim === 'ambil') throw Galat(x.no + ' tidak dikirim lewat ekspedisi.');
+        if (STATUS_LUNAS.indexOf(x.status) < 0) throw Galat(x.no + ' belum lunas.');
+      }
+      baru[x.id] = r;
+    });
+    semua.forEach(function (x) {
+      var r = baru[x.id] !== undefined ? baru[x.id] : String(x.resi || '').replace(/^'/, ''); if (!r) return;
+      if (pakai[r]) throw Galat('Resi ' + r + ' terpakai dua kali: ' + pakai[r] + ' dan ' + x.no + '.');
+      pakai[r] = x.no;
+    });
+    Object.keys(baru).forEach(function (id) {
+      var x = peta[id], r = baru[id], lama = String(x.resi || '').replace(/^'/, ''); if (r === lama) return;
+      var patch = { resi: r, resi_pada: r ? kini : '', resi_kabar: '' };
+      if (r && x.status === 'lunas') { patch.status = 'dikirim'; if (!+x.dikirim_pada) patch.dikirim_pada = kini; }
+      ubah_('PesananBuku', x, patch);
+    });
+    return { pesanan: Object.keys(baru).map(function (id) { return pesananPublik_(peta[id]); }) };
+  });
+};
+/** Catat bahwa pesan WA berisi resi sudah dibuka admin untuk pesanan ini. */
+AKSI.adminResiKabar = function (d, saya) {
+  wajibAdmin_(saya);
+  return kunciTulis_(function () {
+    var x = baca_('PesananBuku', true).filter(function (r) { return r.id === d.id; })[0];
+    if (!x || !x.resi) throw Galat('Resi pesanan ini belum diisi.');
+    ubah_('PesananBuku', x, { resi_kabar: Date.now() });
     return pesananPublik_(x);
   });
 };

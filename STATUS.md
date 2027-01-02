@@ -4,7 +4,7 @@ Dibaca di awal setiap sesi, ditulis di akhir setiap sesi (aturannya di `AGENTS.m
 Riwayat fitur lengkap per versi ada di `README.md`.
 
 ## Keadaan sekarang
-- Versi terakhir: **Kode.gs 1.60.0**, tampilan `khobar-online-1.72.2` (1 Jan 2027). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
+- Versi terakhir: **Kode.gs 1.61.0**, tampilan `khobar-online-1.73.0` (2 Jan 2027). Pemicu `panaskanServer` tiap 5 menit sudah dipasang Ustadz (5 Des).
 - Kelas berjalan: **Pengantar Ilmu Sharaf (PIS), Angkatan 1**, mulai **Senin 7 Des 2026**, ±205 peserta, kuota 250 gabungan, dua grup WA (ikhwan & akhawat). Pendaftaran PIS ditutup bila kuota penuh.
 - Nomor WA admin sedang dibatasi WhatsApp sementara; peserta dijangkau lewat email BCC, saluran WA, IG, dan tombol grup di aplikasi.
 
@@ -20,6 +20,8 @@ Riwayat fitur lengkap per versi ada di `README.md`.
 ## Catatan sesi
 Tulis yang terbaru di paling atas. Format:
 `- [tanggal] [siapa: Claude/Antigravity] — apa yang dikerjakan; versi; Kode.gs perlu dipasang ulang? (ya/tidak); yang belum selesai.`
+
+- 2 Jan 2027, Claude (claude.ai) — **Nomor resi J&T** (permintaan Ustadz). Pesanan buku → "Nomor resi & kabari pembeli" (`lembarResi` di `sumber/buku.js`): tempel daftar `SHF-0001 JX…` atau ketik per pesanan, simpan, lalu kabari satu per satu lewat WA. Pesan memuat resi, tautan resmi `https://jet.co.id/track`, dan 4 digit terakhir nomor pembeli (situs J&T memintanya). Foto resi tidak disimpan di sistem. **Server**: kolom baru PesananBuku `resi`, `resi_pada`, `resi_kabar` (dibuat otomatis); aksi `adminResiSimpan` (semua atau tidak sama sekali; resi kembar ditolak; lunas → dikirim) dan `adminResiKabar`. `resi` ditulis berawalan apostrof supaya tetap teks. Nilai bawaan `buku_ambil_alamat` dibetulkan menjadi Batujajar Barat. Tampilan `khobar-online-1.73.0`. **Kode.gs perlu dipasang ulang: ya, 1.61.0** (tanpa itu tombol resi memberi tahu untuk memasangnya). Uji: `uji26` (10), `e2e54` (7), uji 17, 21, 22, 25, e2e 40, 47, 48, 53 lulus.
 
 - 1 Jan 2027, Claude (claude.ai) — **Poin sebagian di pembahasan** (disetujui Ustadz; ada peserta yang bertanya). Label "Sebagian benar" kini diikuti besar poinnya, mis. "Sebagian benar · 1/3 dari poin soal" (`pecahanSkor` di `sumber/pembahasan.js`; berlaku di halaman peserta dan lembar jawaban admin). Rumus nilai tidak berubah. Tampilan `khobar-online-1.72.2`. **Kode.gs tidak berubah** (tetap 1.60.0).
 

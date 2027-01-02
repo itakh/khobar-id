@@ -27,7 +27,7 @@ function hitungUang(lunas, modal) {
 function urlUnduh(x) { return new URL(URL_BUKU + 'unduh.html?no=' + x.no, location.href).href; }
 function teksUnduh(x) { return 'Ebook bisa diunduh di:\n' + urlUnduh(x) + '\nMasukkan nomor pesanan ' + x.no + ' dan nomor WhatsApp ini. Batasnya ' + (x.unduhMaks || 5) + ' kali unduh dalam 14 hari.\n\nEbook ini khusus untuk Anda dan memuat nama Anda di setiap halaman. Mohon tidak dibagikan.'; }
 var LABEL_PESANAN = { baru: ['Pesanan baru', 'aksen'], invoice: ['Menunggu bayar', 'oranye'], lunas: ['Lunas', 'hijau'], dikirim: ['Siap dikirim', 'merek'], selesai: ['Sampai', ''], batal: ['Dibatalkan', 'merah'] };
-function chipPesanan(s, ambil, eb) { if (eb && (s === 'dikirim' || s === 'selesai')) return '<span class="chip">Terkirim</span>'; if (ambil && (s === 'dikirim' || s === 'selesai')) return '<span class="chip ' + (s === 'dikirim' ? 'merek' : '') + '">' + (s === 'dikirim' ? 'Siap diambil' : 'Sudah diambil') + '</span>'; var x = LABEL_PESANAN[s] || [s, '']; return '<span class="chip ' + x[1] + '">' + h(x[0]) + '</span>'; }
+function chipPesanan(s, ambil, eb, resi) { if (resi && s === 'dikirim') return '<span class="chip merek">Dikirim</span>'; if (eb && (s === 'dikirim' || s === 'selesai')) return '<span class="chip">Terkirim</span>'; if (ambil && (s === 'dikirim' || s === 'selesai')) return '<span class="chip ' + (s === 'dikirim' ? 'merek' : '') + '">' + (s === 'dikirim' ? 'Siap diambil' : 'Sudah diambil') + '</span>'; var x = LABEL_PESANAN[s] || [s, '']; return '<span class="chip ' + x[1] + '">' + h(x[0]) + '</span>'; }
 IK.tas = IK.tas || '<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>';
 IK.unduh = IK.unduh || '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>';
 SUB_LAINNYA.pesananBuku = 'Pesanan buku';
@@ -73,6 +73,7 @@ VIEW.pesananBuku = function (el) {
         '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn btn-garis btn-kecil" href="' + URL_BUKU + '" target="_blank" rel="noopener">' + ik('luar', 'mini') + 'Halaman pemesanan</a>' +
         '<button class="btn btn-garis btn-kecil" data-salin-tautan>Salin tautan</button></div></div>' +
       '<button class="btn btn-utama btn-blok" data-label style="margin-top:12px">' + ik('unduh', 'mini') + 'Cetak label alamat</button>' +
+      '<button class="btn btn-garis btn-blok" data-resi style="margin-top:8px">' + ik('pesan', 'mini') + 'Nomor resi & kabari pembeli</button>' +
       '<div class="tab-seg" style="margin:12px 0">' + gels.concat(['semua']).map(function (g) { return '<button data-gel="' + g + '" class="' + (gSel === g ? 'on' : '') + '">' + (g === 'semua' ? 'Semua' : namaGel(g)) + '</button>'; }).join('') + '</div>' +
       '<div class="kartu adm-angka-grid testi-angka">' +
         '<div class="adm-angka"><small>Pesanan</small><b>' + aktif.length + '</b><span>' + aktif.reduce(function (s, x) { return s + x.jumlah; }, 0) + ' buku' + nEb(aktif) + '</span></div>' +
@@ -90,10 +91,11 @@ VIEW.pesananBuku = function (el) {
         .map(function (t) { return '<button data-tab-b="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       (list.length ? '<div class="kartu adm-grup">' + list.map(function (x) {
         return '<button class="adm-baris" data-pesanan="' + h(x.id) + '"><span class="adm-baris-isi"><b>' + h(x.nama) + ' <span class="hint" style="font-weight:400">· ' + h(x.no) + '</span></b>' +
-          '<small>' + (gSel === 'semua' ? namaGel(gelPesanan(x)) + ' · ' : '') + isiPesanan(x) + ' · ' + (x.ambil ? 'ambil sendiri · ' : '') + (x.total === null ? 'ongkir belum diisi' : rupiah(x.total) + (x.ongkir ? ' (ongkir ' + rupiah(x.ongkir) + ')' : '')) + (x.dibayar ? ' · sudah bayar ' + rupiah(x.dibayar) : '') + ' · ' + h(tglKecil(x.waktu)) + '</small></span>' + chipPesanan(x.status, false, x.produk === 'ebook') + '</button>';
+          '<small>' + (gSel === 'semua' ? namaGel(gelPesanan(x)) + ' · ' : '') + isiPesanan(x) + ' · ' + (x.ambil ? 'ambil sendiri · ' : '') + (x.total === null ? 'ongkir belum diisi' : rupiah(x.total) + (x.ongkir ? ' (ongkir ' + rupiah(x.ongkir) + ')' : '')) + (x.dibayar ? ' · sudah bayar ' + rupiah(x.dibayar) : '') + ' · ' + h(tglKecil(x.waktu)) + '</small></span>' + chipPesanan(x.status, false, x.produk === 'ebook', x.resi) + '</button>';
       }).join('') + '</div>' : kosongHtml('tas', tab === 'semua' ? 'Belum ada pesanan' : 'Tidak ada pesanan di sini', 'Pesanan dari halaman pemesanan muncul di sini.'));
     $('[data-atur]', isi).onclick = function () { lembarAturBuku(a, ulang); };
     $('[data-label]', isi).onclick = function () { lembarLabel(semua, a); };
+    $('[data-resi]', isi).onclick = function () { lembarResi(semua, d, ulang); };
     $('[data-salin-tautan]', isi).onclick = function () { salin(new URL(URL_BUKU, location.href).href); };
     $$('[data-gel]', isi).forEach(function (b) { b.onclick = function () { S.gelBuku = b.dataset.gel === 'semua' ? 'semua' : +b.dataset.gel; S.tabBuku = 'semua'; VIEW.pesananBuku(el); }; });
     var bm = $('[data-modal]', isi); if (bm) bm.onclick = function () { lembarModal(gSel, (a.modal || {})[gSel] || {}, ulang); };
@@ -117,6 +119,7 @@ function teksSisa(x) {
   if (!x.dibayar || x.kurang === null) return '';
   return '\nSudah kami terima: ' + rupiah(x.dibayar) + (x.kurang > 0 ? '\n*Sisa yang perlu dibayar: ' + rupiah(x.kurang) + '*' : x.kurang < 0 ? '\nKelebihan transfer: ' + rupiah(-x.kurang) + ' (mohon kabari: dijadikan infak atau dikembalikan?)' : '\nPembayaran sudah pas.');
 }
+var URL_JNT = 'https://jet.co.id/track';
 function pesanBuku(jenis, x, d) {
   var eb = x.produk === 'ebook', adaEb = eb || x.produk === 'paket', judul = d.atur.judul, salam = 'Assalamu’alaikum, ' + x.nama + '.\n\n';
   if (jenis === 'invoice') return salam + 'Terima kasih telah memesan ' + (eb ? 'ebook' : adaEb ? 'buku dan ebook' : 'buku') + ' *' + judul + '*.\n\n' +
@@ -128,6 +131,7 @@ function pesanBuku(jenis, x, d) {
     'Buku sedang dalam masa cetak' + (d.atur.estimasi ? ' (perkiraan selesai: ' + d.atur.estimasi + ')' : '') + '. Mohon ditunggu; kami akan mengabari Anda begitu buku siap ' + (x.ambil ? 'diambil' : 'dikirim') + '.');
   if (jenis === 'unduh') return salam + teksUnduh(x);
   if (jenis === 'dikirim' && x.ambil) return salam + 'Alhamdulillah, buku *' + judul + '* pesanan ' + x.no + ' sudah selesai dicetak dan siap diambil di ' + (d.atur.ambilAlamat || 'tempat pengambilan') + '.\n\nMohon kabari kami sebelum datang mengambil. Jazakumullahu khairan.';
+  if (jenis === 'resi') return salam + 'Alhamdulillah, buku *' + judul + '* pesanan ' + x.no + ' sudah kami kirim lewat J&T.\n\nNomor resi: *' + x.resi + '*\nCek perjalanan paket di situs resmi J&T:\n' + URL_JNT + '\n\nBila diminta 4 digit terakhir nomor HP, isi *' + String(x.wa).slice(-4) + '* (dari nomor WhatsApp ini).\n\nMohon kabari kami jika paket telah sampai. Jazakumullahu khairan.';
   if (jenis === 'dikirim') return salam + 'Alhamdulillah, buku *' + judul + '* pesanan ' + x.no + ' sudah selesai dicetak dan siap dikirim ke alamat Anda.\n\nMohon kabari kami jika paket telah sampai. Jazakumullahu khairan.';
   return salam;
 }
@@ -147,7 +151,7 @@ function lembarPesanan(x, d, ulang) {
   if (x.status === 'lunas') langkah = '<button class="btn btn-garis btn-blok" data-inv>' + ik('unduh', 'mini') + 'Unduh invoice lunas</button>' + wa('lunas', 'Kabari: lunas, mohon tunggu masa cetak') +
     '<p class="hint" style="margin:6px 0 0">Setelah buku selesai dicetak:</p>' + wa('dikirim', am ? 'Kabari: buku siap diambil' : 'Kabari: buku siap dikirim', 'btn-utama') + '<p class="hint" style="margin:0">Status otomatis menjadi “' + (am ? 'Siap diambil' : 'Siap dikirim') + '”.</p>';
   if (x.status === 'dikirim') langkah = '<div class="info" style="margin:0">' + ik('jam') + '<span>' + (am ? 'Menunggu pembeli datang mengambil buku.' : 'Menunggu kabar dari pembeli bahwa paket sudah sampai.') + '</span></div>' +
-    '<button class="btn btn-utama btn-blok" data-status="selesai">' + ik('centang', 'mini') + (am ? 'Buku sudah diambil' : 'Paket sudah sampai') + '</button>' + wa('dikirim', am ? 'Kirim ulang kabar siap diambil' : 'Kirim ulang kabar siap dikirim') +
+    '<button class="btn btn-utama btn-blok" data-status="selesai">' + ik('centang', 'mini') + (am ? 'Buku sudah diambil' : 'Paket sudah sampai') + '</button>' + (x.resi ? wa('resi', x.resiKabar ? 'Kirim ulang nomor resi' : 'Kabari nomor resi') : wa('dikirim', am ? 'Kirim ulang kabar siap diambil' : 'Kirim ulang kabar siap dikirim')) +
     '<button class="btn btn-garis btn-blok" data-inv>' + ik('unduh', 'mini') + 'Unduh invoice lunas</button>';
   if (x.status === 'selesai') langkah = '<div class="info" style="margin:0;background:var(--hijau-muda);color:var(--hijau)">' + ik('centang') + '<span>Selesai. ' + (am ? 'Buku diambil ' : 'Paket sampai ') + h(tglKecil(x.selesaiPada)) + '.</span></div><button class="btn btn-garis btn-blok" data-inv>' + ik('unduh', 'mini') + 'Unduh invoice lunas</button>';
   /* ebook saja: tanpa ongkir dan masa cetak; rekening sudah tampil ke pembeli sejak memesan */
@@ -159,11 +163,12 @@ function lembarPesanan(x, d, ulang) {
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-garis btn-kecil" data-eb-ulang>Buka lagi jatah unduh</button><button class="btn btn-garis btn-kecil" data-eb-salinan>Unduh salinan pembeli ini</button>' +
     (eb ? '' : '<a class="btn btn-garis btn-kecil" target="_blank" rel="noopener" href="' + h(waLink(x.wa, pesanBuku('unduh', x, d))) + '">Kirim tautan unduh</a>') + '</div></div>';
   if (x.status === 'batal') langkah = '<div class="info" style="margin:0">' + ik('x') + '<span>Pesanan dibatalkan.</span></div><button class="btn btn-garis btn-blok" data-status="baru">Pulihkan pesanan</button>';
-  var l = lembar({ judulHtml: h(x.no) + ' ' + chipPesanan(x.status, am, eb), lebar: true, tanpaFokus: true, isi:
+  var l = lembar({ judulHtml: h(x.no) + ' ' + chipPesanan(x.status, am, eb, x.resi), lebar: true, tanpaFokus: true, isi:
     '<div style="margin-top:-6px">' + baris('Nama', '<b>' + h(x.nama) + '</b>') +
       baris('WhatsApp', '<a href="' + h(waLink(x.wa)) + '" target="_blank" rel="noopener" style="color:var(--merek);font-weight:500">' + h(fWa(x.wa)) + '</a>') +
       (eb ? '' : am ? baris('Pengiriman', '<span class="chip aksen">Diambil sendiri</span><div class="hint" style="margin:4px 0 0">' + h(d.atur.ambilAlamat || '') + '</div>') :
         baris('Alamat', h(x.alamat) + ' <button class="btn-teks-kecil" data-salin-alamat>Salin</button>')) +
+      (x.resi ? baris('Resi J&amp;T', '<b>' + h(x.resi) + '</b> <button class="btn-teks-kecil" data-salin-resi>Salin</button> <a class="btn-teks-kecil" target="_blank" rel="noopener" href="' + URL_JNT + '">Cek</a>' + (x.resiKabar ? '<div class="hint" style="margin:2px 0 0">Dikabari ' + h(tglKecil(x.resiKabar)) + '</div>' : '')) : '') +
       baris('Pesanan', h(rinciHarga(x)).replace('\n', '<br>')) +
       baris('Cara bayar', h(x.caraBayar || '-')) + (x.catatan ? baris('Catatan', h(x.catatan)) : '') + baris('Dipesan', h(fTglJam(x.waktu))) + '</div>' +
     '<div class="kartu" style="margin-top:12px;background:#FAFBFD">' +
@@ -200,8 +205,10 @@ function lembarPesanan(x, d, ulang) {
       if (bb) bb.onclick = function () { proses(bb, function () { return ubah({ dibayar: inBy.value }, 'Tersimpan'); }).catch(function () {}); };
       var sa = l.$('[data-salin-alamat]'); if (sa) sa.onclick = function () { salin(x.nama + '\n' + fWa(x.wa) + '\n' + x.alamat); };
       l.$$('[data-inv]').forEach(function (b) { b.onclick = function () { proses(b, function () { return unduhInvoice(x, d); }).catch(function () {}); }; });
+      var sr = l.$('[data-salin-resi]'); if (sr) sr.onclick = function () { salin(x.resi); };
       l.$$('[data-wa]').forEach(function (a) {
         a.addEventListener('click', function () {
+          if (a.dataset.wa === 'resi') return catatKabarResi(x, d, ulang);
           var ke = a.dataset.wa === 'invoice' && x.status === 'baru' ? 'invoice' : (a.dataset.wa === 'dikirim' && x.status === 'lunas') ? 'dikirim' : eb && a.dataset.wa === 'lunas' && x.status === 'lunas' ? 'selesai' : '';
           if (ke) setTimeout(function () { ubah({ status: ke }).catch(function (e) { toast(e.message, 'galat'); }); }, 300);
         });
@@ -473,4 +480,63 @@ function bukaLabel(list, g, per) {
   toast('Label dibuka di tab baru', 'sukses');
   pas(); [300, 1200, 3000].forEach(function (ms) { setTimeout(pas, ms); });
   try { w.document.fonts.ready.then(pas); w.onbeforeprint = pas; } catch (e) {}
+}
+
+/* ---------- nomor resi J&T (permintaan Ustadz, 2 Jan 2027) ----------
+   Isi sekaligus: tempel daftar "SHF-0012 JX123…" atau ketik per pesanan, simpan, lalu kabari satu per satu lewat WA.
+   Pesan WA memuat resi, tautan resmi J&T, dan 4 digit terakhir nomor pembeli (diminta situs J&T untuk verifikasi). */
+function bacaDaftarResi(teks, list) {
+  var hasil = {}, gagal = [];
+  String(teks || '').split(/\r?\n/).forEach(function (b) {
+    var t = b.trim(); if (!t) return;
+    var m = t.match(/SHF[\s-]*(\d+)/i), x = m && list.filter(function (o) { return +String(o.no).replace(/\D/g, '') === +m[1]; })[0];
+    var r = (m ? t.replace(m[0], ' ') : t).toUpperCase().split(/[^A-Z0-9]+/).filter(function (k) { return /^(?=.*\d)[A-Z0-9]{8,20}$/.test(k); });
+    if (!x || r.length !== 1) gagal.push(t); else hasil[x.id] = r[0];
+  });
+  return { hasil: hasil, gagal: gagal };
+}
+function gantiPesanan(d, baru) { baru.forEach(function (r) { d.pesanan.forEach(function (x, i) { if (x.id === r.id) d.pesanan[i] = r; }); }); hapusLokal(); }
+function catatKabarResi(x, d, setelah) {
+  return call('adminResiKabar', { id: x.id }).then(function (r) { gantiPesanan(d, [r]); if (setelah) setelah(r); }, function (e) { toast(e.message, 'galat'); });
+}
+function lembarResi(semua, d, ulang) {
+  var list = d.pesanan.filter(function (x) { return x.produk !== 'ebook' && !x.ambil && ['lunas', 'dikirim'].indexOf(x.status) >= 0; }).sort(function (m, n) { return String(m.no).localeCompare(String(n.no)); });
+  if (!list.length) return toast('Belum ada pesanan lunas yang perlu dikirim.', 'galat');
+  if (list[0].resi === undefined) return toast('Fitur resi butuh Kode.gs 1.61.0. Pasang dulu, lalu coba lagi.', 'galat');
+  var adaResi = list.filter(function (x) { return x.resi; }).length;
+  lembar({ judul: 'Nomor resi J&T', tanpaFokus: true, lebar: true,
+    isi: '<details' + (adaResi ? '' : ' open') + ' style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;font-size:14px;padding:6px 0">Tempel daftar resi</summary>' +
+      '<div class="field" style="margin:8px 0 0"><textarea class="input" data-rs-teks rows="5" placeholder="SHF-0001 JX1234567890&#10;SHF-0002 JX1234567891"></textarea><p class="hint" style="margin:6px 0 10px">Satu baris satu pesanan: nomor pesanan, lalu nomor resi.</p><button class="btn btn-garis btn-kecil" data-rs-isi data-bebas>Masukkan ke daftar</button></div><div data-rs-gagal></div></details>' +
+      '<div class="kartu" style="box-shadow:none;border:1.5px solid var(--garis);padding:4px 14px">' + list.map(function (x, i) {
+        return '<div style="padding:12px 0' + (i ? ';border-top:1px solid #EEF1F5' : '') + '"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:6px"><b style="min-width:0;overflow-wrap:anywhere">' + h(x.nama) + '</b><span class="hint" style="margin:0;flex:none">' + h(x.no) + '</span></div>' +
+          '<input class="input" data-rs="' + h(x.id) + '" value="' + h(x.resi) + '" placeholder="Nomor resi" aria-label="Resi ' + h(x.no) + '" autocapitalize="characters" autocomplete="off" spellcheck="false">' +
+          '<div data-rs-wa="' + h(x.id) + '"></div></div>';
+      }).join('') + '</div>',
+    kaki: '<button class="btn btn-garis" data-batal>Tutup</button><button class="btn btn-utama" data-rs-simpan></button>',
+    pasang: function (l) {
+      var ambil = function (id) { return d.pesanan.filter(function (x) { return x.id === id; })[0]; }, rapi = function (v) { return v.toUpperCase().replace(/[\s-]/g, ''); };
+      var inp = l.$$('[data-rs]'), ubahan = function () { return inp.filter(function (i) { return rapi(i.value) !== ambil(i.dataset.rs).resi; }); };
+      var segar = function () {
+        var n = ubahan().length, b = l.$('[data-rs-simpan]'); b.textContent = n ? 'Simpan ' + n + ' resi' : 'Simpan'; b.disabled = !n;
+        inp.forEach(function (i) {
+          var x = ambil(i.dataset.rs), w = l.$('[data-rs-wa="' + x.id + '"]'), siap = x.resi && rapi(i.value) === x.resi;
+          w.innerHTML = siap ? '<a class="btn ' + (x.resiKabar ? 'btn-garis' : 'btn-wa') + ' btn-kecil" data-bebas style="margin-top:8px" target="_blank" rel="noopener" href="' + h(waLink(x.wa, pesanBuku('resi', x, d))) + '">' + ik('pesan', 'mini') + (x.resiKabar ? 'Kabari lagi' : 'Kabari lewat WA') + '</a>' + (x.resiKabar ? '<span class="hint" style="margin:0 0 0 10px">Sudah dikabari ' + h(tglKecil(x.resiKabar)) + '</span>' : '') : '';
+          var a = l.$('[data-rs-wa="' + x.id + '"] a'); if (a) a.addEventListener('click', function () { catatKabarResi(x, d, function () { segar(); ulang(); }); });
+        });
+      };
+      inp.forEach(function (i) { i.oninput = segar; }); segar();
+      l.$('[data-rs-isi]').onclick = function () {
+        var o = bacaDaftarResi(l.$('[data-rs-teks]').value, list), n = Object.keys(o.hasil).length;
+        inp.forEach(function (i) { if (o.hasil[i.dataset.rs]) i.value = o.hasil[i.dataset.rs]; }); segar();
+        l.$('[data-rs-gagal]').innerHTML = o.gagal.length ? '<div class="info" style="margin-top:10px">' + ik('x') + '<span><b>' + o.gagal.length + ' baris tidak dikenali:</b><br>' + o.gagal.map(h).join('<br>') + '</span></div>' : '';
+        toast(n ? n + ' resi dimasukkan. Periksa, lalu simpan.' : 'Tidak ada resi yang dikenali.', n ? 'sukses' : 'galat');
+      };
+      l.$('[data-rs-simpan]').onclick = function () {
+        proses(this, function () {
+          return call('adminResiSimpan', { isi: ubahan().map(function (i) { return { id: i.dataset.rs, resi: rapi(i.value) }; }) }).then(function (r) {
+            gantiPesanan(d, r.pesanan); toast('Resi tersimpan', 'sukses');
+          });
+        }).then(function () { inp.forEach(function (i) { i.value = ambil(i.dataset.rs).resi; }); segar(); ulang(); }, function () {});
+      };
+    } });
 }
