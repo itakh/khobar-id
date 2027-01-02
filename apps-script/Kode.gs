@@ -7,7 +7,7 @@
  * Fase 1: akun, pendaftaran, beranda, materi dengan dua kunci, tes harian/pekanan/ujian akhir, status otomatis.
  */
 
-var VERSI = '1.62.0';
+var VERSI = '1.63.0';
 var NAMA_APP = 'KHOBAR Kelas Online';
 var ZONA = 'Asia/Jakarta';
 var JAM_WIB = 7 * 3600e3;
@@ -2940,11 +2940,11 @@ function isiEbook_(idBerkas, nama, no) {
   try { s = Utilities.base64Encode(DriveApp.getFileById(idBerkas).getBlob().getBytes()); } catch (e) { console.error('ebook', e); throw Galat('PDF induk ebook tidak bisa dibuka. Mohon hubungi admin KHOBAR.'); }
   return isiCelah_(s, 'Ebook ini milik: ', nama, no, 419.53, true);
 }
-/** Isi celah watermark pada PDF (teks base64). lebarHal = lebar halaman dalam pt; wajibB = PDF juga harus punya celah kode tersembunyi. */
+/** Isi celah watermark pada PDF (teks base64). lebarHal = lebar halaman dalam pt (0 = tulis rata kiri di kaki halaman, untuk PDF Plus); wajibB = PDF juga harus punya celah kode tersembunyi. */
 function isiCelah_(s, awalan, nama, no, lebarHal, wajibB) {
   var nm = namaEbook_(nama), kiri = awalan + (nm ? nm + '  ' : ''), kanan = '  ' + no, lebar = lebarTeks_(kiri + kanan, 6.5) + 278 * 6.5 / 1000;
   var aman = function (t) { return t.replace(/([\\()])/g, '\\$1'); };
-  var a = '1 0 0 1 ' + ((lebarHal - lebar) / 2).toFixed(2) + ' 11 Tm (' + aman(kiri) + '\\267' + aman(kanan) + ') Tj';
+  var a = '1 0 0 1 ' + (lebarHal ? ((lebarHal - lebar) / 2).toFixed(2) + ' 11' : '51 34') + ' Tm (' + aman(kiri) + '\\267' + aman(kanan) + ') Tj';
   var isi = function (tanda, panjang, teks) {
     var cari = b64Teks_(tanda), ganti = b64Teks_(genap_(teks, panjang)), P = panjang / 3 * 4, i = 0, n = 0, bag = [], dari = 0;
     while ((i = s.indexOf(cari, i)) >= 0) { if (i % 4) { i++; continue; } bag.push(s.slice(dari, i), ganti); dari = i = i + P; n++; }
@@ -3082,6 +3082,7 @@ AKSI.plusKirim = function (d, saya) {
   var data = String(d.data || '');
   if (!/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(data)) throw Galat('Pilih foto atau tangkapan layar bukti transfer.');
   if (data.length > 900000) throw Galat('Gambar terlalu besar.');
+  if (d.setuju !== true) throw Galat('Centang dulu pernyataan persetujuannya.');
   return kunciTulis_(function () {
     var p = pendaftaranSaya_(saya, d.pid), a = plusAtur_();
     if (plusAktif_(p)) throw Galat('Plus Anda sudah aktif.');
@@ -3099,8 +3100,8 @@ AKSI.plusUnduh = function (d, saya) {
   if (!aktif && !sampel) throw Galat('PDF bab ini khusus peserta Plus.', 'KUNCI');
   var f = berkasPlus_(a.folder).filter(function (x) { return x.kode === String(st.kelas.kode).toUpperCase() && x.bab === n && x.jenis === jenis; })[0];
   if (!f) throw Galat('PDF ini belum tersedia.');
-  return { nama: 'KHOBAR ' + st.kelas.kode + ' Bab ' + pad_(n) + ' ' + jenis.charAt(0).toUpperCase() + jenis.slice(1) + '.pdf',
-    b64: isiCelah_(pdfPlus_(f.id), aktif ? 'Milik peserta KHOBAR Plus: ' : 'Contoh gratis untuk: ', saya.nama, st.kelas.kode + ' ' + st.angkatan.nama, 595.28, false) };
+  return { nama: 'KHOBAR ' + st.kelas.kode + ' Bab ' + pad_(n) + ' ' + ({ rangkuman: 'Rangkuman', worksheet: 'Worksheet', kunci: 'Kunci Worksheet' })[jenis] + '.pdf',
+    b64: isiCelah_(pdfPlus_(f.id), 'Salinan untuk: ', saya.nama, st.kelas.kode + ' ' + st.angkatan.nama, 0, false) };
 };
 adminAksi_('adminPlus', function () {
   var akun = petaAkun_(), ak = {}, a = plusAtur_(), berkas = [], galat = '';
@@ -3135,9 +3136,18 @@ adminAksi_('adminPlusAtur', function (d) {
     var r = AKSI.rekening(); if (!r.no && !r.qris && !r.danaNo) throw Galat('Isi dulu rekening pembayaran di Pengaturan.');
     var fs = berkasPlus_(o.plus_folder !== undefined ? o.plus_folder : a.folder, true), sm = o.plus_sampel !== undefined ? o.plus_sampel.split(/[^0-9]+/).filter(Boolean).map(Number) : a.sampel;
     if (!fs.length) throw Galat('Belum ada PDF Plus di folder itu. Nama berkasnya harus seperti PIS-01-rangkuman.pdf.');
+    /* Keputusan Ustadz 2 Jan 2027: Plus hanya dibuka bila PDF SEMUA bab sudah lengkap. */
+    var kd = {}; baca_('Kelas').forEach(function (k) { kd[k.id] = String(k.kode).toUpperCase(); });
+    var ada = {}; fs.forEach(function (x) { ada[x.kode + '|' + x.bab + '|' + x.jenis] = 1; });
+    var kurang = {}; baca_('Unit').forEach(function (u) {
+      if (u.tipe !== 'materi' || !(+u.bab > 0) || !fs.some(function (x) { return x.kode === kd[u.kelas_id]; })) return;
+      if (!JENIS_PLUS.every(function (j) { return ada[kd[u.kelas_id] + '|' + (+u.bab) + '|' + j]; })) kurang[+u.bab] = 1;
+    });
+    kurang = Object.keys(kurang).map(Number).sort(function (x, y) { return x - y; });
+    if (kurang.length) throw Galat('PDF belum lengkap untuk Bab ' + kurang.join(', ') + '. Setiap bab perlu rangkuman, worksheet, dan kunci.');
     sm.forEach(function (n) { JENIS_PLUS.forEach(function (j) {
       var f = fs.filter(function (x) { return x.bab === n && x.jenis === j; })[0]; if (!f) throw Galat('PDF contoh Bab ' + n + ' (' + j + ') belum ada di folder.');
-      isiCelah_(pdfPlus_(f.id), 'UJI ', 'UJI', 'UJI', 595.28, false);
+      isiCelah_(pdfPlus_(f.id), 'UJI ', 'UJI', 'UJI', 0, false);
     }); });
   }
   kunciTulis_(function () { simpanPengaturan_(o); });

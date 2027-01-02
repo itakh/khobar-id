@@ -3,7 +3,8 @@
    Tambahan berbayar opsional di kelas gratis. Server: plusInfo, plusKirim, plusUnduh, adminPlus, adminPlusBukti, adminPlusUbah, adminPlusAtur.
    Peserta: d.plus = null (belum dibuka / server lama) | { status: ''|menunggu|aktif|ditolak, harga }. Selama null, tidak ada yang tampil. */
 IK.plus = IK.plus || '<path d="M12 4.5l2.2 4.9 5.3.6-3.9 3.6 1.1 5.2L12 16.1l-4.7 2.7 1.1-5.2L4.5 10l5.3-.6Z"/>';
-var NAMA_JENIS = { rangkuman: 'Rangkuman', worksheet: 'Worksheet', kunci: 'Kunci' };
+var NAMA_JENIS = { rangkuman: 'Rangkuman', worksheet: 'Worksheet', kunci: 'Kunci worksheet' };
+var KET_KUNCI = 'Kunci worksheet hanya berisi jawaban worksheet, <b>bukan</b> jawaban tes harian, tes pekanan, atau ujian akhir.';
 var LABEL_PLUS = { menunggu: ['Menunggu verifikasi', 'aksen'], aktif: ['Aktif', 'hijau'], ditolak: ['Bukti ditolak', 'merah'] };
 function chipPlus(s) { var x = LABEL_PLUS[s]; return x ? '<span class="chip ' + x[1] + '">' + x[0] + '</span>' : ''; }
 
@@ -71,8 +72,9 @@ function lembarPlus(d, ulang) {
       var k = l.$('#b-plus-kirim'); if (!k) return;
       k.onclick = function () {
         var f = l.$('#in-plus').files[0]; if (!f) return toast('Pilih foto bukti transfer dulu.', 'galat');
+        if (!l.$('#in-plus-setuju').checked) return toast('Centang dulu pernyataan di atas tombol.', 'galat');
         var catatan = l.$('[name=catatanPlus]').value;
-        proses(k, function () { return gambarKecil(f, 1400, 'image/jpeg', .72).then(function (data) { return call('plusKirim', { pid: d.id, data: data, catatan: catatan }); }); })
+        proses(k, function () { return gambarKecil(f, 1400, 'image/jpeg', .72).then(function (data) { return call('plusKirim', { pid: d.id, data: data, catatan: catatan, setuju: true }); }); })
           .then(function () { l.tutup(true); toast('Bukti terkirim. Mohon tunggu verifikasi admin.', 'sukses'); ulang(); }, function () {});
       };
     }, function (e) { if (document.body.contains(l.el)) isi.innerHTML = '<div class="galat-blok"><b>Belum bisa dimuat</b><p>' + h(e.message) + '</p></div>'; });
@@ -80,10 +82,9 @@ function lembarPlus(d, ulang) {
 }
 function isiPlusAktif(d, p) {
   return '<div class="info" style="background:var(--hijau-muda);color:#0F5E3F;margin-bottom:16px">' + ik('centang') + '<span><b>Plus Anda aktif.</b> Semua materi sudah bisa dibuka' + (d.fase === 'menunggu' && d.periode ? ' mulai ' + h(d.periode.mulaiLabel) : '') + '. Tes tetap sesuai jadwal.</span></div>' +
-    '<div class="sub-judul">Google Meet</div><p class="plus-teks">' + (p.meet.jadwal ? h(p.meet.jadwal) : 'Jadwal pertama akan diumumkan di sini dan di grup WhatsApp.') + '</p>' + (p.meet.link ? '<a class="btn btn-utama btn-blok" style="margin-bottom:6px" href="' + h(p.meet.link) + '" target="_blank" rel="noopener">' + ik('luar') + 'Masuk Google Meet</a>' : '') +
-    '<div class="sub-judul" style="margin-top:18px">PDF per bab</div><p class="hint" style="margin:0 0 4px">Ketuk untuk mengunduh.</p>' + (p.bab.length ? p.bab.map(barisPdf).join('') : '<p class="hint">PDF belum tersedia.</p>') +
-    (p.bab.length < p.totalBab ? '<p class="hint" style="margin-top:12px">Bab berikutnya ditambahkan bertahap, sebelum pekannya dimulai.</p>' : '') +
-    '<p class="hint" style="margin-top:8px">Setiap PDF memuat nama Anda. Mohon dipakai sendiri dan tidak dibagikan.</p>';
+    '<div class="sub-judul">Google Meet</div><p class="plus-teks">' + (p.meet.jadwal ? h(p.meet.jadwal) : 'Pertemuan pertama pada pekan kedua kelas. Hari, jam, dan tautannya akan tampil di sini.') + '</p>' + (p.meet.link ? '<a class="btn btn-utama btn-blok" style="margin-bottom:6px" href="' + h(p.meet.link) + '" target="_blank" rel="noopener">' + ik('luar') + 'Masuk Google Meet</a>' : '') +
+    '<div class="sub-judul" style="margin-top:18px">PDF per bab</div><p class="hint" style="margin:0 0 4px;line-height:1.6">Diunduh satu per satu, sesuai bab yang sedang dipelajari. ' + KET_KUNCI + '</p>' + (p.bab.length ? p.bab.map(barisPdf).join('') : '<p class="hint">PDF belum tersedia.</p>') +
+    '<p class="hint" style="margin-top:12px">Setiap PDF memuat nama Anda. Mohon dipakai sendiri dan tidak dibagikan.</p>';
 }
 function isiTawaranPlus(d, p) {
   var sampel = p.bab.filter(function (b) { return b.sampel; }), poin = function (ikon, t, s) { return '<li>' + ik(ikon) + '<span><b>' + t + '</b><small>' + s + '</small></span></li>'; };
@@ -92,17 +93,21 @@ function isiTawaranPlus(d, p) {
     p.status === 'ditolak' ? '<div class="peringatan" style="margin-bottom:16px">' + ik('awas') + '<span><b>Bukti perlu dikirim ulang.</b> ' + h(p.catatan) + '</span></div>' : '';
   return status + '<p class="plus-teks">Kelas, tes, dan sertifikat <b>tetap gratis</b> untuk semua peserta. Plus adalah tambahan bagi yang ingin belajar lebih leluasa.</p>' +
     '<ul class="plus-poin">' + poin('buku', 'Materi terbuka lebih awal', 'Semua audio dan ringkasan bisa dibuka sejak hari pertama. Tes tetap sesuai jadwal.') +
-      poin('unduh', 'PDF untuk dicetak', 'Rangkuman, worksheet A4, dan kunci jawaban untuk setiap bab.' + (p.bab.length && p.bab.length < p.totalBab ? ' Sekarang tersedia ' + rentangBab(p.bab) + '; sisanya menyusul sebelum pekannya dimulai.' : '')) +
-      poin('grup', 'Google Meet dua pekan sekali', 'Tanya jawab dengan Ustadz selama 1 jam, tanpa rekaman.' + (p.meet.jadwal ? ' Terdekat: ' + h(p.meet.jadwal.replace(/\.$/, '')) + '.' : '')) + '</ul>' +
-    (sampel.length ? '<div class="plus-sampel"><b>Coba dulu contohnya, gratis</b><p class="hint" style="margin:2px 0 0">Ketuk untuk mengunduh.</p>' + sampel.map(barisPdf).join('') + '</div>' : '') +
+      poin('unduh', 'PDF untuk semua bab', 'Rangkuman, worksheet siap cetak (A4), dan kunci worksheet. Diunduh satu per satu per bab.') +
+      poin('grup', 'Google Meet dua pekan sekali', 'Tanya jawab dengan Ustadz selama 1 jam, tanpa rekaman. ' + (p.meet.jadwal ? 'Terdekat: ' + h(p.meet.jadwal.replace(/\.$/, '')) + '.' : 'Mulai pekan kedua kelas.')) + '</ul>' +
+    '<div class="plus-tahu"><b>Mohon diketahui sebelum membayar</b><ul><li>Plus <b>tidak termasuk</b> buku maupun ebook <i>Pengantar Ilmu Sharaf</i>. Keduanya dijual terpisah.</li><li>Pembeli buku atau ebook juga <b>tidak otomatis</b> mendapat Plus.</li><li>Kunci yang diberikan adalah <b>kunci worksheet</b>, bukan kunci tes harian, tes pekanan, atau ujian akhir.</li><li>Pembayaran <b>tidak bisa dikembalikan</b>. Silakan coba contohnya dulu.</li></ul></div>' +
+    (sampel.length ? '<div class="plus-sampel"><b>Coba dulu contohnya, gratis</b><p class="hint" style="margin:2px 0 0">Ketuk untuk mengunduh. ' + KET_KUNCI + '</p>' + sampel.map(barisPdf).join('') + '</div>' : '') +
     '<div class="plus-harga"><span><b>' + rupiah(p.harga) + '</b><small>sekali bayar untuk ' + h(d.angkatan.nama) + '</small></span></div>' +
     '<div class="plus-tanya">' + tanya('Apakah Plus wajib?', 'Tidak. Tanpa Plus pun Anda bisa menyelesaikan kelas, lulus, dan mendapat sertifikat.') +
       tanya('Apakah Plus memengaruhi nilai?', 'Tidak. Soal, jumlah kesempatan, syarat lulus, dan aturan masa percobaan sama untuk semua peserta.') +
       tanya('Berlaku sampai kapan?', 'Sampai kelas ' + h(d.angkatan.nama) + ' ditutup' + (d.periode ? ', ' + h(d.periode.tolLabel) : '') + '. PDF yang sudah Anda unduh tetap bisa dipakai setelahnya.') +
+      tanya('Saya sudah membeli buku atau ebook. Apakah otomatis mendapat Plus?', 'Tidak. Plus, buku, dan ebook adalah tiga hal yang terpisah. Pembeli buku atau ebook diperlakukan sama dengan peserta lainnya.') +
+      tanya('Apakah ada kunci jawaban tes?', 'Tidak ada. Tes dikerjakan sendiri oleh semua peserta, baik Plus maupun bukan. Kunci yang ada hanya untuk mencocokkan worksheet.') +
       tanya('Apakah PDF boleh dibagikan?', 'Mohon dipakai sendiri. Setiap PDF memuat nama pemiliknya.') + '</div>' +
     '<div id="plus-bayar" class="plus-bayar"><b>Cara mengambil Plus</b><p class="hint">1. Transfer ' + rupiah(p.harga) + ' ke salah satu rekening di bawah.<br>2. Kirim foto bukti transfernya di sini.<br>3. Plus aktif setelah admin memeriksanya.</p>' +
       htmlDonasiMetode(p.rekening || {}) + '<div class="field" style="margin-top:12px"><label>Bukti transfer</label><input type="file" accept="image/*" id="in-plus" class="input"></div>' +
       fld('Catatan (opsional)', 'catatanPlus', '', { ph: 'mis. transfer dari rekening a.n. …' }) +
+      '<label class="plus-setuju"><input type="checkbox" id="in-plus-setuju"><span>Saya paham bahwa Plus tidak termasuk buku atau ebook, tidak berisi kunci tes, dan pembayarannya tidak bisa dikembalikan.</span></label>' +
       '<button type="button" class="btn btn-utama btn-blok" id="b-plus-kirim">' + ik('unggah') + (p.status ? 'Kirim ulang bukti' : 'Kirim bukti transfer') + '</button></div>';
 }
 
@@ -181,7 +186,7 @@ function lembarBuktiPlus(x, ulang) {
     '.plus-kartu>div{display:flex;justify-content:space-between;align-items:center;gap:10px}.plus-kartu>div>span{font-weight:600;color:#E8CC80}.plus-kartu i{font-style:normal;font-weight:400;font-size:12px;color:rgba(246,239,221,.8)}.plus-kartu .pb-tombol{border:0;font-family:inherit;cursor:pointer;min-height:40px;padding:0 16px}' +
     '.plus-status{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;text-align:left;font:inherit;color:inherit;cursor:pointer}.plus-status>span{flex:1;min-width:0}.plus-status b,.plus-status small{display:block}.plus-status b{font-size:14px}.plus-status small{color:var(--muted);font-size:12.5px}.plus-status.tolak>.i:first-child{color:var(--merah)}' +
     '.plus-teks{line-height:1.6;margin:0 0 14px}.plus-poin{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:14px}.plus-poin li{display:flex;gap:12px}.plus-poin .i{flex:none;color:var(--merek);width:22px;height:22px;margin-top:1px}.plus-poin b,.plus-poin small{display:block}.plus-poin small{color:var(--muted);font-size:13px;line-height:1.5}' +
-    '.plus-sampel{background:var(--bg);border-radius:14px;padding:14px 14px 4px;margin-bottom:18px}.plus-bab{padding:12px 0;border-top:1px solid var(--garis)}.plus-sampel .plus-bab:first-of-type{border-top:0}.plus-bab small{color:var(--muted);font-size:12px;display:block}.plus-bab b{font-size:14.5px}.plus-bab>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.plus-bab .btn{min-height:42px;padding:0 4px;text-decoration:none;justify-content:center;font-size:13px}.plus-bab .sudah{color:var(--merek);border-color:var(--merek)}' +
-    '.plus-harga{margin-bottom:12px}.plus-harga b{font-size:24px;color:var(--merek);margin-right:8px}.plus-harga small{color:var(--muted)}.plus-tanya details{border-top:1px solid var(--garis);padding:12px 0}.plus-tanya summary{cursor:pointer;font-weight:500;font-size:14px}.plus-tanya p{margin:8px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6}.plus-bayar{border-top:1px solid var(--garis);padding-top:16px;margin-top:4px}.plus-bayar>b{font-size:16px}.plus-bayar>.hint{line-height:1.8;margin:6px 0 12px}';
+    '.plus-sampel{background:var(--bg);border-radius:14px;padding:14px 14px 4px;margin-bottom:18px}.plus-bab{padding:12px 0;border-top:1px solid var(--garis)}.plus-sampel .plus-bab:first-of-type{border-top:0}.plus-bab small{color:var(--muted);font-size:12px;display:block}.plus-bab b{font-size:14.5px}.plus-bab>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.plus-bab .btn{min-height:42px;padding:0 4px;text-decoration:none;justify-content:center;font-size:12.5px;line-height:1.25;white-space:normal;text-align:center}.plus-bab .sudah{color:var(--merek);border-color:var(--merek)}' +
+    '.plus-tahu{border:1px solid var(--garis);border-left:3px solid var(--emas,#C8A24A);border-radius:12px;padding:12px 14px;margin:0 0 18px;font-size:13.5px;line-height:1.55}.plus-tahu ul{margin:8px 0 0;padding-left:18px;display:grid;gap:6px}.plus-setuju{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.5;margin:14px 0}.plus-setuju input{flex:none;width:20px;height:20px;margin-top:1px}.plus-harga{margin-bottom:12px}.plus-harga b{font-size:24px;color:var(--merek);margin-right:8px}.plus-harga small{color:var(--muted)}.plus-tanya details{border-top:1px solid var(--garis);padding:12px 0}.plus-tanya summary{cursor:pointer;font-weight:500;font-size:14px}.plus-tanya p{margin:8px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6}.plus-bayar{border-top:1px solid var(--garis);padding-top:16px;margin-top:4px}.plus-bayar>b{font-size:16px}.plus-bayar>.hint{line-height:1.8;margin:6px 0 12px}';
   document.head.appendChild(st);
 })();

@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), buat = require('./gas');
 const W = (s, j='08:00') => Date.parse(s + 'T' + j + ':00+07:00');
 /* folder PDF Plus tiruan: Bab 1–5; env PLUSDIR = folder berisi PDF sungguhan */
-const PLUSDIR = process.env.PLUSDIR, folder = PLUSDIR ? fs.readdirSync(PLUSDIR) : [1, 2, 3, 4, 5].flatMap(n => ['rangkuman', 'worksheet', 'kunci'].map(j => 'PIS-0' + n + '-' + j + '.pdf'));
+const PLUSDIR = process.env.PLUSDIR, folder = PLUSDIR ? fs.readdirSync(PLUSDIR) : Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, '0')).flatMap(n => ['rangkuman', 'worksheet', 'kunci'].map(j => 'PIS-' + n + '-' + j + '.pdf'));
 const g = buat({ kini: W('2026-11-29', '10:00'), folder });
 function wav(sec) { const sr = 8000, n = sr * sec, b = Buffer.alloc(44 + n); b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40); for (let i = 0; i < n; i++) b[44 + i] = 128 + Math.round(40 * Math.sin(i / 8)); return b; }
 /* induk ebook tiruan (celah watermark); env INDUK = PDF sungguhan */
